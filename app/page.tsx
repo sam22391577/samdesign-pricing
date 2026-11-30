@@ -4885,7 +4885,7 @@ export default function Home() {
     const singlePdfTermsRows: EstimateRow[] = [
       {
         label: "合作重點",
-        value: "每案含 3 次細節修改；更換整體方向或超過次數將另行報價。\n確認合作後如取消，20% 訂金不退。",
+        value: "每案含 3 次細節修改；更換整體方向將另行報價。第 4 次起，每次修改費用 $300 起。\n確認合作後如取消，20% 訂金不退。",
       },
       { label: "付款方式", value: "20% 訂金、80% 尾款" },
     ];
@@ -4966,7 +4966,7 @@ export default function Home() {
         label: "合作重點",
         value: [
           ...(selectedServices.some((service) => service.category === "print") ? ["平面設計每月最多 2 組，未使用組數不累積。"] : []),
-          "每組含 3 次細節修改；更換整體方向或超過次數將另行報價。",
+          "每組含 3 次細節修改；更換整體方向將另行報價。第 4 次起，每次修改費用 $300 起。",
           "取消或調整請於製作前 2 日告知；已開始製作的部分不退款。",
           "原始檔與代辦印刷費用另計。",
         ].join("\n"),

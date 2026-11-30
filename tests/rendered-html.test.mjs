@@ -1602,8 +1602,8 @@ test("calculator and PDF state cooperation terms without tax and invoice wording
   assert.doesNotMatch(source, /進入製作後恕不退款/);
   assert.match(source, /月方案如需取消或調整，最晚於製作前 2 日告知；已開始製作的部分不予退款/);
   assert.match(source, /僅尚未開始製作的部分可依實際進度評估退款/);
-  assert.match(source, /const singlePdfTermsRows:[\s\S]*?每案含 3 次細節修改；更換整體方向或超過次數將另行報價。[\s\S]*?確認合作後如取消，20% 訂金不退。[\s\S]*?label: "付款方式"/);
-  assert.match(source, /const monthlyPdfTermsRows:[\s\S]*?每組含 3 次細節修改；更換整體方向或超過次數將另行報價。[\s\S]*?取消或調整請於製作前 2 日告知；已開始製作的部分不退款。[\s\S]*?原始檔與代辦印刷費用另計。[\s\S]*?label: "付款方式"/);
+  assert.match(source, /const singlePdfTermsRows:[\s\S]*?每案含 3 次細節修改；更換整體方向將另行報價。第 4 次起，每次修改費用 \$300 起。[\s\S]*?確認合作後如取消，20% 訂金不退。[\s\S]*?label: "付款方式"/);
+  assert.match(source, /const monthlyPdfTermsRows:[\s\S]*?每組含 3 次細節修改；更換整體方向將另行報價。第 4 次起，每次修改費用 \$300 起。[\s\S]*?取消或調整請於製作前 2 日告知；已開始製作的部分不退款。[\s\S]*?原始檔與代辦印刷費用另計。[\s\S]*?label: "付款方式"/);
   assert.doesNotMatch(source, /未執行部分可評估退款|若尚未完成/);
   assert.match(source, /const pdfSummaryLines = summaryLines\.slice\(1, -1\)/);
   assert.doesNotMatch(source, /稅金與發票/);
