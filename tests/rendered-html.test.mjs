@@ -2261,9 +2261,9 @@ test("customer workspace combines single services and monthly plans", async () =
   assert.match(dashboard, /aria-controls="customer-nav-options"/);
   assert.match(dashboard, /客戶需求 <b>\{needsReplyCount\}<\/b>/);
   assert.match(dashboard, /<span>單次需求<\/span><b>\{inquiries\.length\} 組<\/b>/);
-  assert.match(dashboard, /<span>月方案<\/span><b>\{monthlyPlans\.length\} 組<\/b>/);
+  assert.match(dashboard, /<a href="\/admin\/monthly"><span>月方案<\/span><b>\{monthlyPlans\.length\} 組<\/b><\/a>/);
   assert.match(dashboard, /showCustomerType\("single"\)/);
-  assert.match(dashboard, /showCustomerType\("monthly"\)/);
+  assert.doesNotMatch(dashboard, /showCustomerType\("monthly"\)/);
   assert.match(dashboard, /id="customer-list"/);
   assert.match(dashboard, /\{customerCount\} 位客戶/);
   assert.match(dashboard, /待我處理/);

@@ -146,10 +146,10 @@
 .customer-nav-group { display: flex; flex-direction: column; gap: 5px; }
 .customer-nav-group > .nav-item { width: 100%; font-family: inherit; }
 .customer-nav-options { display: grid; padding-left: 28px; gap: 4px; }
-.customer-nav-options > button { display: flex; min-height: 38px; padding: 0 10px; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid transparent; border-radius: 9px; color: #6f6258; background: transparent; font-family: inherit; font-size: .875rem; font-weight: 650; text-align: left; cursor: pointer; }
-.customer-nav-options > button:hover { background: rgba(255,255,255,.58); }
+.customer-nav-options > button, .customer-nav-options > a { display: flex; min-height: 38px; padding: 0 10px; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid transparent; border-radius: 9px; color: #6f6258; background: transparent; font-family: inherit; font-size: .875rem; font-weight: 650; text-align: left; text-decoration: none; cursor: pointer; }
+.customer-nav-options > button:hover, .customer-nav-options > a:hover { background: rgba(255,255,255,.58); }
 .customer-nav-options > button.is-active { color: var(--admin-sage-dark); border-color: rgba(79, 104, 87, .2); background: rgba(255,255,255,.72); }
-.customer-nav-options > button b { color: #7d6d60; font-size: .8125rem; font-weight: 700; white-space: nowrap; }
+.customer-nav-options > button b, .customer-nav-options > a b { color: #7d6d60; font-size: .8125rem; font-weight: 700; white-space: nowrap; }
 .customer-nav-options > button.is-active b { color: var(--admin-sage-dark); }
 
 .admin-profile { display: flex; margin-top: auto; padding: 14px 7px 2px; align-items: center; gap: 9px; border-top: 1px solid var(--admin-line); }

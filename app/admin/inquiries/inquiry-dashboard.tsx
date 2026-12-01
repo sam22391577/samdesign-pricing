@@ -780,7 +780,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
             {customerNavOpen && (
               <div className="customer-nav-options" id="customer-nav-options">
                 <button className={cooperationFilter === "single" ? "is-active" : ""} type="button" onClick={() => showCustomerType("single")}><span>單次需求</span><b>{inquiries.length} 組</b></button>
-                <button className={cooperationFilter === "monthly" ? "is-active" : ""} type="button" onClick={() => showCustomerType("monthly")}><span>月方案</span><b>{monthlyPlans.length} 組</b></button>
+                <a href="/admin/monthly"><span>月方案</span><b>{monthlyPlans.length} 組</b></a>
               </div>
             )}
           </div>
