@@ -243,9 +243,6 @@
 .client-cell strong { font-size: .9375rem; }
 .client-cell small, .response-table td > small { color: #747b74; font-size: .8125rem; }
 .client-avatar { position: relative; display: grid; flex: 0 0 auto; width: 34px; height: 34px; place-items: center; border-radius: 10px; color: #5d4b3e; background: #eee7de; font-family: "Noto Serif TC", Georgia, serif; font-size: .72rem; font-weight: 700; }
-.priority-dot { position: absolute; right: -2px; bottom: -2px; width: 8px; height: 8px; border: 2px solid #fff; border-radius: 50%; background: #aeb4ad; }
-.priority-high { background: #b35e52; box-shadow: 0 0 0 2px #f7eae7; }
-.priority-low { background: #aeb4ad; }
 .service-tags { display: flex; min-width: 142px; flex-wrap: wrap; gap: 5px; }
 .service-tags span { padding: 6px 8px; border-radius: 6px; color: #526149; background: var(--admin-sage-soft); font-size: .8125rem; white-space: nowrap; }
 .estimate-cell { display: block; min-width: 126px; color: #3c473e; font-size: .875rem; font-weight: 700; white-space: nowrap; }
@@ -453,10 +450,6 @@
 .detail-section-heading { display: flex; margin-bottom: 15px; align-items: center; justify-content: space-between; }
 .detail-section-heading h3 { margin: 0; font-size: .69rem; letter-spacing: .04em; }
 .detail-section-heading > span { color: #929891; font-size: .56rem; }
-.priority-label { padding: 4px 7px; border-radius: 5px; font-weight: 700; }
-.priority-label-high { color: #9c564c !important; background: #f9ebe8; }
-.priority-label-normal { color: #667168 !important; background: #eef1ee; }
-.priority-label-low { color: #858b84 !important; background: #f2f3f1; }
 .detail-field { display: grid; margin-top: 9px; grid-template-columns: 72px 1fr; align-items: center; gap: 10px; }
 .detail-field > span { color: #888e87; font-size: .59rem; }
 .detail-field select { width: 100%; height: 34px; padding: 0 9px; border: 1px solid #e0e3df; border-radius: 7px; color: #4f5750; background: #fff; font-size: .63rem; }
@@ -943,6 +936,8 @@
   width: min(100%, 360px);
 }
 
+.record-stage-picker { width: min(100%, 360px); }
+
 .workflow-action-group-title {
   display: block;
   margin-bottom: 7px;
@@ -1147,6 +1142,9 @@
   grid-template-columns: 1fr 1.2fr;
   gap: 7px;
 }
+
+.quick-workflow-simple .quick-workflow-actions,
+.record-workflow-actions { grid-template-columns: 1fr; }
 
 .quick-workflow-actions button,
 .record-workflow-actions button {

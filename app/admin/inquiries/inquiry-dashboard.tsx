@@ -3,11 +3,10 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { compactInquirySummary } from "./compact-summary";
-import { caseStageLabels, defaultWorkflowAction, editableCaseStages, getActionAfterResponse, getOtherWorkflowActionsForStage, getQuickWorkflowActionsForStage, getWorkflowAction, normalizeCaseStage, type CaseStage } from "./workflow-options";
+import { caseStageLabels, editableCaseStages, getReplyStatusForStage, normalizeCaseStage, type CaseStage } from "./workflow-options";
 
 type InquiryStatus = CaseStage;
 type ReplyStatus = "needs_reply" | "waiting_client" | "client_replied" | "scheduled" | "paused" | "completed";
-type Priority = "high" | "normal" | "low";
 type StatusView = "todo" | "active" | "done" | "all";
 type DateFilter = "all" | "today" | "week" | "month";
 
@@ -26,7 +25,6 @@ type Inquiry = {
   relativeTime: string;
   status: InquiryStatus;
   replyStatus: ReplyStatus;
-  priority: Priority;
   assignee: string;
   lastContactAt: string;
   nextFollowUpAt: string;
@@ -52,7 +50,6 @@ type ApiInquiry = {
   summaryJson: string;
   status: string;
   replyStatus: ReplyStatus;
-  priority: Priority;
   assignee: string;
   lastContactAt: string | null;
   nextFollowUpAt: string | null;
@@ -73,12 +70,6 @@ const replyStatusLabels: Record<ReplyStatus, string> = {
   scheduled: "已安排處理",
   paused: "暫緩",
   completed: "已完成",
-};
-
-const priorityLabels: Record<Priority, string> = {
-  high: "優先",
-  normal: "一般",
-  low: "稍後處理",
 };
 
 const filters: Array<{ key: StatusView; label: string }> = [
@@ -179,7 +170,6 @@ function toInquiry(row: ApiInquiry): Inquiry {
     relativeTime,
     status: normalizeCaseStage(row.status, row.nextAction),
     replyStatus: row.replyStatus || "needs_reply",
-    priority: row.priority,
     assignee: row.assignee,
     lastContactAt: row.lastContactAt || "",
     nextFollowUpAt: row.nextFollowUpAt || "",
@@ -226,7 +216,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const [inquiries, setInquiries] = useState<Inquiry[]>(() => previewMode ? sampleInquiries : []);
   const [activeFilter, setActiveFilter] = useState<StatusView>("all");
   const [projectFilter, setProjectFilter] = useState("all");
-  const [priorityFilter, setPriorityFilter] = useState<"all" | Priority>("all");
   const [dateFilter, setDateFilter] = useState<DateFilter>("all");
   const [filterOpen, setFilterOpen] = useState(false);
   const [createCustomerOpen, setCreateCustomerOpen] = useState(false);
@@ -241,7 +230,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchDeleteArmed, setBatchDeleteArmed] = useState(false);
   const [detailInquiryId, setDetailInquiryId] = useState<string | null>(null);
-  const [quickWorkflowOpen, setQuickWorkflowOpen] = useState(false);
   const [copiedContactId, setCopiedContactId] = useState<string | null>(null);
   const [dashboardNow] = useState(() => new Date().getTime());
 
@@ -303,7 +291,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
         || (activeFilter === "active" && ["waiting_client", "scheduled", "paused"].includes(inquiry.replyStatus))
         || (activeFilter === "done" && (inquiry.replyStatus === "completed" || ["completed", "lost", "archived"].includes(inquiry.status)));
       const matchesProject = projectFilter === "all" || inquiry.projectType === projectFilter;
-      const matchesPriority = priorityFilter === "all" || inquiry.priority === priorityFilter;
       const matchesDate = dateFilter === "all"
         || (dateFilter === "today" && inquiry.submittedTime >= startOfToday.getTime())
         || (dateFilter === "week" && inquiry.submittedTime >= dashboardNow - 7 * 24 * 60 * 60 * 1000)
@@ -311,7 +298,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       const searchable = [inquiry.client, inquiry.company, inquiry.email, inquiry.contact, inquiry.id, ...inquiry.services]
         .join(" ")
         .toLocaleLowerCase("zh-Hant");
-      return matchesStatus && matchesProject && matchesPriority && matchesDate && (!keyword || searchable.includes(keyword));
+      return matchesStatus && matchesProject && matchesDate && (!keyword || searchable.includes(keyword));
     }).sort((left, right) => {
       const urgency = (inquiry: Inquiry) => {
         if (inquiry.nextFollowUpTime !== null && inquiry.nextFollowUpTime < dashboardNow && inquiry.replyStatus !== "completed") return 0;
@@ -322,14 +309,12 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       };
       return urgency(left) - urgency(right) || (left.nextFollowUpTime ?? Number.MAX_SAFE_INTEGER) - (right.nextFollowUpTime ?? Number.MAX_SAFE_INTEGER) || right.submittedTime - left.submittedTime;
     });
-  }, [activeFilter, dashboardNow, dateFilter, inquiries, priorityFilter, projectFilter, search]);
+  }, [activeFilter, dashboardNow, dateFilter, inquiries, projectFilter, search]);
 
   const selectedInquiries = inquiries.filter((inquiry) => selectedIds.has(inquiry.id));
   const filteredIds = filteredInquiries.map((inquiry) => inquiry.id);
   const allFilteredSelected = filteredIds.length > 0 && filteredIds.every((id) => selectedIds.has(id));
   const detailInquiry = inquiries.find((inquiry) => inquiry.id === detailInquiryId) ?? null;
-  const quickWorkflowActions = detailInquiry ? getQuickWorkflowActionsForStage(detailInquiry.status, detailInquiry.nextAction) : [];
-  const otherWorkflowActions = detailInquiry ? getOtherWorkflowActionsForStage(detailInquiry.status, quickWorkflowActions) : [];
   const relatedInquiries = detailInquiry ? inquiries.filter((inquiry) => {
     const sameContact = detailInquiry.contact !== "未填寫" && inquiry.contact === detailInquiry.contact;
     return inquiry.id !== detailInquiry.id && (sameContact || (inquiry.client === detailInquiry.client && inquiry.company === detailInquiry.company));
@@ -359,12 +344,11 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   }).formatToParts(new Date(dashboardNow));
   const todayPart = (type: Intl.DateTimeFormatPartTypes) => todayParts.find((part) => part.type === type)?.value ?? "";
   const todayLabel = `${todayPart("year")}年${todayPart("month")}月${todayPart("day")}日・${todayPart("weekday")}`;
-  const extraFilterCount = Number(projectFilter !== "all") + Number(priorityFilter !== "all") + Number(dateFilter !== "all");
-  const hasActiveFilters = projectFilter !== "all" || priorityFilter !== "all" || dateFilter !== "all" || search.trim().length > 0;
+  const extraFilterCount = Number(projectFilter !== "all") + Number(dateFilter !== "all");
+  const hasActiveFilters = projectFilter !== "all" || dateFilter !== "all" || search.trim().length > 0;
 
   function resetFilters() {
     setProjectFilter("all");
-    setPriorityFilter("all");
     setDateFilter("all");
   }
 
@@ -375,7 +359,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   }
 
   function openInquiryDetail(inquiry: Inquiry) {
-    setQuickWorkflowOpen(false);
     setDetailInquiryId(inquiry.id);
   }
 
@@ -435,7 +418,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       setActiveFilter("todo");
       setCreateCustomerOpen(false);
       setManualServices([]);
-      setQuickWorkflowOpen(false);
       setDetailInquiryId(createdInquiry.id);
       form.reset();
     } catch (error) {
@@ -455,8 +437,8 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   function exportCsv() {
     const rows = [
-      ["編號", "收到時間", "客戶", "品牌／公司", "聯絡方式", "合作方式", "服務項目", "網站初估", "預算", "回覆狀況", "案件進度", "下一步", "下次追蹤", "最後聯絡", "負責人"],
-      ...filteredInquiries.map((item) => [item.id, item.submittedAt, item.client, item.company, item.contact, item.projectType, item.services.join("、"), item.estimate, item.budget, replyStatusLabels[item.replyStatus], statusLabels[item.status], item.nextAction, formatTaipeiDateTime(item.nextFollowUpAt), formatTaipeiDateTime(item.lastContactAt), item.assignee]),
+      ["編號", "收到時間", "客戶", "品牌／公司", "聯絡方式", "合作方式", "服務項目", "網站初估", "預算", "回覆狀況", "處理階段", "下次追蹤", "最後聯絡", "負責人"],
+      ...filteredInquiries.map((item) => [item.id, item.submittedAt, item.client, item.company, item.contact, item.projectType, item.services.join("、"), item.estimate, item.budget, replyStatusLabels[item.replyStatus], statusLabels[item.status], formatTaipeiDateTime(item.nextFollowUpAt), formatTaipeiDateTime(item.lastContactAt), item.assignee]),
     ];
     const csv = `\uFEFF${rows.map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(",")).join("\n")}`;
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -469,7 +451,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   async function updateInquiryFields(
     inquiry: Inquiry,
-    patch: Partial<Pick<Inquiry, "status" | "replyStatus" | "priority" | "assignee" | "lastContactAt" | "nextFollowUpAt" | "nextAction" | "note">>,
+    patch: Partial<Pick<Inquiry, "status" | "replyStatus" | "assignee" | "lastContactAt" | "nextFollowUpAt" | "nextAction" | "note">>,
   ) {
     if (updatingStatuses.has(inquiry.id)) return;
     const previousInquiry = inquiry;
@@ -509,32 +491,19 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   async function updateInquiryStatus(inquiry: Inquiry, nextStatus: InquiryStatus) {
     if (nextStatus === inquiry.status) return;
-    await updateInquiryFields(inquiry, { status: nextStatus });
+    await updateInquiryFields(inquiry, { status: nextStatus, replyStatus: getReplyStatusForStage(nextStatus) });
   }
 
   async function saveFollowUp(event: FormEvent<HTMLFormElement>, inquiry: Inquiry) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    const nextAction = String(formData.get("nextAction") ?? defaultWorkflowAction.value);
-    const workflowAction = getWorkflowAction(nextAction) ?? defaultWorkflowAction;
+    const requestedStage = String(formData.get("caseStage") ?? inquiry.status) as CaseStage;
+    const nextStage = editableCaseStages.includes(requestedStage) ? requestedStage : inquiry.status;
     const customFollowUp = String(formData.get("customFollowUpAt") ?? "");
     await updateInquiryFields(inquiry, {
-      status: workflowAction.caseStage,
-      replyStatus: workflowAction.replyStatus,
+      status: nextStage,
+      replyStatus: getReplyStatusForStage(nextStage),
       nextFollowUpAt: customFollowUp ? followUpDateToIso(customFollowUp) : "",
-      nextAction,
-    });
-    setQuickWorkflowOpen(false);
-  }
-
-  async function markResponded(inquiry: Inquiry) {
-    const responseAction = getActionAfterResponse(inquiry.nextAction);
-    await updateInquiryFields(inquiry, {
-      status: responseAction.caseStage,
-      replyStatus: responseAction.replyStatus,
-      lastContactAt: new Date().toISOString(),
-      nextAction: responseAction.value,
-      nextFollowUpAt: inquiry.nextFollowUpAt,
     });
   }
 
@@ -570,7 +539,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
         const response = await fetch(`/api/inquiries/${encodeURIComponent(inquiry.id)}`, {
           method: "PATCH",
           headers: { "content-type": "application/json", accept: "application/json" },
-          body: JSON.stringify({ status: nextStatus }),
+          body: JSON.stringify({ status: nextStatus, replyStatus: getReplyStatusForStage(nextStatus) }),
         });
         return { id: inquiry.id, ok: response.ok };
       } catch {
@@ -580,7 +549,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
     const successfulIds = new Set(results.filter((result) => result.ok).map((result) => result.id));
     const failedIds = new Set(results.filter((result) => !result.ok).map((result) => result.id));
-    setInquiries((current) => current.map((inquiry) => successfulIds.has(inquiry.id) ? { ...inquiry, status: nextStatus } : inquiry));
+    setInquiries((current) => current.map((inquiry) => successfulIds.has(inquiry.id) ? { ...inquiry, status: nextStatus, replyStatus: getReplyStatusForStage(nextStatus) } : inquiry));
     setSelectedIds(failedIds);
     if (failedIds.size > 0) setLoadError(`${failedIds.size} 筆狀態更新失敗，已保留選取以便重試。`);
     setBatchBusy(false);
@@ -663,7 +632,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
         <section className="metric-grid" id="overview" aria-label="需求處理摘要">
           <article className="metric-card">
             <span className="metric-icon" aria-hidden="true">!</span>
-            <div><span>待我回覆</span><strong>{needsReplyCount}</strong><small><b>優先處理</b><i>{clientRepliedCount} 位客戶已回覆</i></small></div>
+            <div><span>待我回覆</span><strong>{needsReplyCount}</strong><small><b>待處理</b><i>{clientRepliedCount} 位客戶已回覆</i></small></div>
           </article>
           <article className="metric-card">
             <span className="metric-icon" aria-hidden="true">●</span>
@@ -692,7 +661,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                   <button key={inquiry.id} className={isOverdue ? "is-overdue" : ""} type="button" onClick={() => openInquiryDetail(inquiry)}>
                     <span className="follow-up-time"><strong>{formatTaipeiDateTime(inquiry.nextFollowUpAt)}</strong><small>{isOverdue ? "已逾期" : "已排程"}</small></span>
                     <span className="follow-up-client"><strong>{inquiry.client}</strong><small>{inquiry.company}</small></span>
-                    <span className="follow-up-action"><strong>{inquiry.nextAction || "聯絡客戶並確認下一步"}</strong><small>{inquiry.services.slice(0, 2).join("、")}</small></span>
+                    <span className="follow-up-action"><strong>{statusLabels[inquiry.status]}</strong><small>{inquiry.services.slice(0, 2).join("、")}</small></span>
                     <ReplyStatusBadge status={inquiry.replyStatus} />
                   </button>
                 );
@@ -716,7 +685,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                   <div className="filter-popover" id="inquiry-filter-menu" role="dialog" aria-label="篩選客戶需求">
                     <div className="filter-popover-heading"><strong>篩選需求</strong><button type="button" onClick={() => setFilterOpen(false)} aria-label="關閉篩選">×</button></div>
                     <label><span>合作方式</span><select value={projectFilter} onChange={(event) => setProjectFilter(event.target.value)}><option value="all">全部方式</option><option value="單次設計">單次設計</option><option value="月方案">月方案</option></select></label>
-                    <label><span>優先順序</span><select value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value as "all" | Priority)}><option value="all">全部</option><option value="high">優先</option><option value="normal">一般</option><option value="low">稍後處理</option></select></label>
                     <label><span>收到時間</span><select value={dateFilter} onChange={(event) => setDateFilter(event.target.value as DateFilter)}><option value="all">不限時間</option><option value="today">今天收到</option><option value="week">最近 7 天</option><option value="month">最近 30 天</option></select></label>
                     <div className="filter-popover-actions"><button type="button" onClick={resetFilters}>清除條件</button><button type="button" onClick={() => setFilterOpen(false)}>完成</button></div>
                   </div>
@@ -748,7 +716,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
               <span>目前顯示</span>
               {search.trim() && <button type="button" onClick={() => setSearch("")}>搜尋：{search.trim()} <i>×</i></button>}
               {projectFilter !== "all" && <button type="button" onClick={() => setProjectFilter("all")}>方式：{projectFilter} <i>×</i></button>}
-              {priorityFilter !== "all" && <button type="button" onClick={() => setPriorityFilter("all")}>順序：{priorityLabels[priorityFilter]} <i>×</i></button>}
               {dateFilter !== "all" && <button type="button" onClick={() => setDateFilter("all")}>時間：{dateFilterLabels[dateFilter]} <i>×</i></button>}
               <button className="clear-filter-button" type="button" onClick={clearAllFilters}>清除全部</button>
             </div>
@@ -783,11 +750,11 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                 {filteredInquiries.map((inquiry) => (
                   <tr key={inquiry.id} className={`is-clickable${selectedIds.has(inquiry.id) ? " is-selected" : ""}`} tabIndex={0} role="button" aria-label={`查看 ${inquiry.client} 的需求`} onClick={() => openInquiryDetail(inquiry)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") openInquiryDetail(inquiry); }}>
                     <td><input className="selection-checkbox" type="checkbox" checked={selectedIds.has(inquiry.id)} onClick={(event) => event.stopPropagation()} onChange={() => toggleSelection(inquiry.id)} aria-label={`選取 ${inquiry.client} 的需求`} /></td>
-                    <td><div className="client-cell"><span className="client-avatar">{inquiry.client.slice(0, 1)}<i className={`priority-dot priority-${inquiry.priority}`} /></span><span><strong>{inquiry.client}</strong><small>{inquiry.company}・{inquiry.relativeTime}</small></span></div></td>
+                    <td><div className="client-cell"><span className="client-avatar">{inquiry.client.slice(0, 1)}</span><span><strong>{inquiry.client}</strong><small>{inquiry.company}・{inquiry.relativeTime}</small></span></div></td>
                     <td><div className="service-tags">{inquiry.services.slice(0, 2).map((service) => <span key={service}>{service}</span>)}</div></td>
                     <td><strong className="estimate-cell">{inquiry.estimate}</strong></td>
                     <td><ReplyStatusBadge status={inquiry.replyStatus} /></td>
-                    <td><span className={`follow-up-cell${isInquiryOverdue(inquiry, dashboardNow) ? " is-overdue" : ""}`}><strong>{inquiry.nextFollowUpAt ? formatTaipeiDateTime(inquiry.nextFollowUpAt) : "尚未安排"}</strong><small>{inquiry.nextAction || "設定下一步"}</small></span></td>
+                    <td><span className={`follow-up-cell${isInquiryOverdue(inquiry, dashboardNow) ? " is-overdue" : ""}`}><strong>{inquiry.nextFollowUpAt ? formatTaipeiDateTime(inquiry.nextFollowUpAt) : "尚未安排"}</strong></span></td>
                     <td><StatusEditor inquiry={inquiry} updating={updatingStatuses.has(inquiry.id)} onChange={(status) => updateInquiryStatus(inquiry, status)} /></td>
                     <td><button className="row-view" type="button" onClick={(event) => { event.stopPropagation(); openInquiryDetail(inquiry); }} aria-label={`查看 ${inquiry.client} 的需求`}>查看需求</button></td>
                   </tr>
@@ -799,7 +766,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                 <article key={inquiry.id} className={`mobile-response-card${selectedIds.has(inquiry.id) ? " is-selected" : ""}`}>
                   <div className="mobile-card-topline"><span className="mobile-card-select"><input className="selection-checkbox" type="checkbox" checked={selectedIds.has(inquiry.id)} onChange={() => toggleSelection(inquiry.id)} aria-label={`選取 ${inquiry.client} 的需求`} /><ReplyStatusBadge status={inquiry.replyStatus} /></span><small>{inquiry.relativeTime}</small></div>
                   <button className="mobile-card-open" type="button" onClick={() => openInquiryDetail(inquiry)} aria-label={`查看 ${inquiry.client} 的需求`}>
-                    <span className="mobile-card-identity"><span className="client-avatar">{inquiry.client.slice(0, 1)}<i className={`priority-dot priority-${inquiry.priority}`} /></span><span><strong>{inquiry.client}</strong><small>{inquiry.company}・{inquiry.id}</small></span><b aria-hidden="true">查看</b></span>
+                    <span className="mobile-card-identity"><span className="client-avatar">{inquiry.client.slice(0, 1)}</span><span><strong>{inquiry.client}</strong><small>{inquiry.company}・{inquiry.id}</small></span><b aria-hidden="true">查看</b></span>
                     <span className="mobile-card-services">{inquiry.services.slice(0, 3).map((service) => <i key={service}>{service}</i>)}</span>
                     <span className="mobile-card-footer"><span><small>下次追蹤</small><strong>{inquiry.nextFollowUpAt ? formatTaipeiDateTime(inquiry.nextFollowUpAt) : "尚未安排"}</strong></span><span><small>案件進度</small><strong>{statusLabels[inquiry.status]}</strong></span></span>
                   </button>
@@ -878,51 +845,20 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                 <span>案件進度</span>
                 <strong className={`quick-stage-label status-${detailInquiry.status}`}>{statusLabels[detailInquiry.status]}</strong>
               </div>
-              <form key={`${detailInquiry.id}-${detailInquiry.replyStatus}-${detailInquiry.nextFollowUpAt}-${detailInquiry.nextAction}`} className={`quick-workflow-form${quickWorkflowOpen ? " is-open" : ""}`} onSubmit={(event) => { void saveFollowUp(event, detailInquiry); }}>
-                <div className="quick-workflow-heading"><div><span>下一步安排</span><strong>{getWorkflowAction(detailInquiry.nextAction)?.label || detailInquiry.nextAction || defaultWorkflowAction.label}</strong></div></div>
-                <div className="quick-workflow-summary"><span>下次追蹤</span><strong>{detailInquiry.nextFollowUpAt ? formatTaipeiDateTime(detailInquiry.nextFollowUpAt) : "尚未安排"}</strong></div>
-                <div className="quick-workflow-primary-actions">
-                  <button type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => { void markResponded(detailInquiry); }}>已回覆客戶</button>
-                  <button type="button" aria-expanded={quickWorkflowOpen} aria-controls={`quick-workflow-editor-${detailInquiry.id}`} onClick={() => setQuickWorkflowOpen((current) => !current)}>{quickWorkflowOpen ? "收合安排" : "變更安排"}</button>
+              <form key={`${detailInquiry.id}-${detailInquiry.status}-${detailInquiry.nextFollowUpAt}`} className="quick-workflow-form quick-workflow-simple" onSubmit={(event) => { void saveFollowUp(event, detailInquiry); }}>
+                <label className="workflow-stage-picker">
+                  <span>處理階段</span>
+                  <select name="caseStage" defaultValue={detailInquiry.status}>
+                    {editableCaseStages.map((stage) => <option key={stage} value={stage}>{statusLabels[stage]}</option>)}
+                  </select>
+                </label>
+                <div className="quick-custom-follow-up">
+                  <label className="custom-follow-up-date"><span>追蹤日期</span><input name="customFollowUpAt" type="date" defaultValue={toDateInputValue(detailInquiry.nextFollowUpAt)} /></label>
+                  <small className="quick-workflow-auto-note">未選日期則不安排追蹤。</small>
                 </div>
-                {quickWorkflowOpen && (
-                  <div className="quick-workflow-editor" id={`quick-workflow-editor-${detailInquiry.id}`}>
-                    {detailInquiry.nextAction && !getWorkflowAction(detailInquiry.nextAction) && <p className="legacy-workflow-action">原本事項：{detailInquiry.nextAction}</p>}
-                    <fieldset className="workflow-action-picker">
-                      <legend>選擇下一步</legend>
-                      <div className="workflow-action-group">
-                        <div className="workflow-action-options">
-                          {quickWorkflowActions.map((action, index, actions) => (
-                            <label className="workflow-action-option" htmlFor={`workflow-${detailInquiry.id}-${action.value}`} aria-label={action.label} key={action.value}>
-                              <input id={`workflow-${detailInquiry.id}-${action.value}`} type="radio" name="nextAction" value={action.value} defaultChecked={actions.some((item) => item.value === detailInquiry.nextAction) ? detailInquiry.nextAction === action.value : index === 0} />
-                              <span><strong>{action.label}</strong><small>{action.helper}</small></span>
-                            </label>
-                          ))}
-                        </div>
-                      </div>
-                      <small className="quick-workflow-auto-note">選擇後會更新案件進度；追蹤日期請於下方自行選擇。</small>
-                    </fieldset>
-                    <div className="quick-custom-follow-up">
-                      <label className="custom-follow-up-date"><span>選擇追蹤日期</span><input name="customFollowUpAt" type="date" defaultValue={toDateInputValue(detailInquiry.nextFollowUpAt)} /></label>
-                      <small className="quick-workflow-auto-note">選定日期會安排於上午 9:00；未選則不安排追蹤。</small>
-                    </div>
-                    <details className="quick-other-workflow-actions">
-                      <summary>其他處理</summary>
-                      <div className="workflow-action-options">
-                        {otherWorkflowActions.map((action) => (
-                          <label className="workflow-action-option" htmlFor={`workflow-other-${detailInquiry.id}-${action.value}`} aria-label={action.label} key={action.value}>
-                            <input id={`workflow-other-${detailInquiry.id}-${action.value}`} type="radio" name="nextAction" value={action.value} />
-                            <span><strong>{action.label}</strong><small>{action.helper}</small></span>
-                          </label>
-                        ))}
-                      </div>
-                    </details>
-                    <div className="quick-workflow-actions">
-                      <button type="button" onClick={() => setQuickWorkflowOpen(false)}>取消</button>
-                      <button type="submit" disabled={updatingStatuses.has(detailInquiry.id)}>{updatingStatuses.has(detailInquiry.id) ? "儲存中…" : "套用安排"}</button>
-                    </div>
-                  </div>
-                )}
+                <div className="quick-workflow-actions">
+                  <button type="submit" disabled={updatingStatuses.has(detailInquiry.id)}>{updatingStatuses.has(detailInquiry.id) ? "儲存中…" : "儲存"}</button>
+                </div>
               </form>
               <section className="quick-detail-section quick-contact-section">
                 <h3>聯絡方式</h3>

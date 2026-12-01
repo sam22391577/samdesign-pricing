@@ -4,11 +4,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { compactInquirySummary } from "../compact-summary";
-import { caseStageLabels, defaultWorkflowAction, editableCaseStages, getActionAfterResponse, getWorkflowAction, getWorkflowActionsForStage, normalizeCaseStage, type CaseStage } from "../workflow-options";
+import { caseStageLabels, editableCaseStages, getReplyStatusForStage, normalizeCaseStage, type CaseStage } from "../workflow-options";
 
 type InquiryStatus = CaseStage;
 type ReplyStatus = "needs_reply" | "waiting_client" | "client_replied" | "scheduled" | "paused" | "completed";
-type Priority = "high" | "normal" | "low";
 
 type InquiryRecordData = {
   id: string;
@@ -27,8 +26,6 @@ type InquiryRecordData = {
   answersJson: string;
   status: InquiryStatus;
   replyStatus: ReplyStatus;
-  priority: Priority;
-  assignee: string;
   lastContactAt: string | null;
   nextFollowUpAt: string | null;
   nextAction: string;
@@ -36,21 +33,6 @@ type InquiryRecordData = {
 };
 
 const statusLabels = caseStageLabels;
-
-const replyStatusLabels: Record<ReplyStatus, string> = {
-  needs_reply: "待我回覆",
-  waiting_client: "等待客戶",
-  client_replied: "客戶已回覆",
-  scheduled: "已安排處理",
-  paused: "暫緩",
-  completed: "已完成",
-};
-
-const priorityLabels: Record<Priority, string> = {
-  high: "優先",
-  normal: "一般",
-  low: "稍後處理",
-};
 
 function parseStringArray(value: string) {
   try {
@@ -91,7 +73,7 @@ function followUpDateToIso(value: string) {
   return new Date(`${value}T09:00:00+08:00`).toISOString();
 }
 
-export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: string; displayName: string }) {
+export default function InquiryRecord({ inquiryId }: { inquiryId: string; displayName: string }) {
   const router = useRouter();
   const [inquiry, setInquiry] = useState<InquiryRecordData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -100,7 +82,6 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [contactCopied, setContactCopied] = useState(false);
-  const [selectedCaseStage, setSelectedCaseStage] = useState<CaseStage>("new");
 
   useEffect(() => {
     let cancelled = false;
@@ -113,11 +94,7 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
       .then((record) => {
         if (cancelled) return;
         const normalizedStatus = normalizeCaseStage(record.status, record.nextAction);
-        const normalizedRecord = record.nextAction
-          ? { ...record, status: normalizedStatus }
-          : { ...record, status: normalizedStatus, nextAction: defaultWorkflowAction.value, replyStatus: defaultWorkflowAction.replyStatus };
-        setInquiry(normalizedRecord);
-        setSelectedCaseStage(getWorkflowAction(normalizedRecord.nextAction)?.availableIn ?? normalizedStatus);
+        setInquiry({ ...record, status: normalizedStatus });
       })
       .catch((error) => { if (!cancelled) setMessage(error instanceof Error ? error.message : "無法讀取這筆需求。"); })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -128,7 +105,7 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
   const summary = useMemo(() => inquiry ? compactInquirySummary(parseStringArray(inquiry.summaryJson)) : [], [inquiry]);
   const fullAnswers = useMemo(() => inquiry ? parseReadableAnswers(inquiry.summaryJson) : [], [inquiry]);
 
-  async function savePatch(patch: Partial<Pick<InquiryRecordData, "status" | "replyStatus" | "priority" | "assignee" | "lastContactAt" | "nextFollowUpAt" | "nextAction" | "note" | "estimateLow" | "estimateHigh" | "budget">>) {
+  async function savePatch(patch: Partial<Pick<InquiryRecordData, "status" | "replyStatus" | "lastContactAt" | "nextFollowUpAt" | "note" | "estimateLow" | "estimateHigh" | "budget">>) {
     if (!inquiry) return;
     const previous = inquiry;
     setInquiry({ ...inquiry, ...patch });
@@ -150,40 +127,16 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
     }
   }
 
-  async function markResponded() {
-    if (!inquiry) return;
-    const responseAction = getActionAfterResponse(inquiry.nextAction);
-    setSelectedCaseStage(responseAction.availableIn);
-    await savePatch({
-      status: responseAction.caseStage,
-      replyStatus: responseAction.replyStatus,
-      lastContactAt: new Date().toISOString(),
-      nextAction: responseAction.value,
-      nextFollowUpAt: inquiry.nextFollowUpAt,
-    });
-  }
-
-  function selectWorkflowAction(value: string) {
-    if (!inquiry) return;
-    const action = getWorkflowAction(value);
-    if (!action) return;
-    setInquiry({ ...inquiry, nextAction: action.value, replyStatus: action.replyStatus });
-  }
-
   function selectCaseStage(stage: CaseStage) {
     if (!inquiry) return;
-    const firstAction = getWorkflowActionsForStage(stage)[0];
-    setSelectedCaseStage(stage);
-    if (firstAction) selectWorkflowAction(firstAction.value);
+    setInquiry({ ...inquiry, status: stage, replyStatus: getReplyStatusForStage(stage) });
   }
 
   async function saveWorkflow() {
     if (!inquiry) return;
-    const workflowAction = getWorkflowAction(inquiry.nextAction) ?? defaultWorkflowAction;
     await savePatch({
-      status: workflowAction.caseStage,
-      replyStatus: inquiry.replyStatus,
-      nextAction: inquiry.nextAction,
+      status: inquiry.status,
+      replyStatus: getReplyStatusForStage(inquiry.status),
       nextFollowUpAt: inquiry.nextFollowUpAt || null,
     });
   }
@@ -299,36 +252,19 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
             </section>
 
             <section className="record-card">
-              <div className="record-card-heading"><div><span>03</span><h2>聯絡與排程</h2></div><small>掌握下一步</small></div>
-              {inquiry.nextAction && !getWorkflowAction(inquiry.nextAction) && <p className="legacy-workflow-action">原本事項：{inquiry.nextAction}</p>}
-              <fieldset className="workflow-action-picker record-workflow-action-picker">
-                <legend>下一步事項</legend>
-                <label className="workflow-stage-picker">
-                  <span>處理階段</span>
-                  <select value={selectedCaseStage} onChange={(event) => selectCaseStage(event.target.value as CaseStage)}>
-                    {editableCaseStages.map((stage) => <option key={stage} value={stage}>{statusLabels[stage]}</option>)}
-                  </select>
-                  <small>只顯示這個階段可用的下一步</small>
-                </label>
-                <div className="workflow-action-group">
-                  <span className="workflow-action-group-title">{statusLabels[selectedCaseStage]}的下一步</span>
-                  <div className="workflow-action-options">
-                    {getWorkflowActionsForStage(selectedCaseStage).map((action) => (
-                      <label className="workflow-action-option" htmlFor={`record-workflow-${inquiry.id}-${action.value}`} aria-label={action.label} key={action.value}>
-                        <input id={`record-workflow-${inquiry.id}-${action.value}`} type="radio" name="recordNextAction" value={action.value} checked={inquiry.nextAction === action.value} onChange={() => selectWorkflowAction(action.value)} />
-                        <span><strong>{action.label}</strong><small>{action.helper}</small></span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              </fieldset>
+              <div className="record-card-heading"><div><span>03</span><h2>處理與排程</h2></div><small>簡單管理案件</small></div>
+              <label className="workflow-stage-picker record-stage-picker">
+                <span>處理階段</span>
+                <select value={inquiry.status} onChange={(event) => selectCaseStage(event.target.value as CaseStage)}>
+                  {editableCaseStages.map((stage) => <option key={stage} value={stage}>{statusLabels[stage]}</option>)}
+                </select>
+              </label>
               <fieldset className="follow-up-preset-picker record-follow-up-picker">
-                <legend>下次追蹤</legend>
-                <label className="custom-follow-up-date"><span>選擇追蹤日期</span><input type="date" value={toDateInputValue(inquiry.nextFollowUpAt || "")} onChange={(event) => setInquiry({ ...inquiry, nextFollowUpAt: followUpDateToIso(event.target.value) })} /></label>
-                <small className="quick-workflow-auto-note">選定日期會安排於上午 9:00；未選則不安排追蹤。</small>
+                <legend>追蹤日期</legend>
+                <label className="custom-follow-up-date"><span>選擇日期</span><input type="date" value={toDateInputValue(inquiry.nextFollowUpAt || "")} onChange={(event) => setInquiry({ ...inquiry, nextFollowUpAt: followUpDateToIso(event.target.value) })} /></label>
+                <small className="quick-workflow-auto-note">未選日期則不安排追蹤。</small>
               </fieldset>
-              <div className="workflow-selection-summary"><span>套用後狀態</span><strong>{replyStatusLabels[inquiry.replyStatus]}</strong></div>
-              <div className="record-workflow-actions"><button type="button" disabled={saving} onClick={markResponded}>標記已回覆客戶</button><button type="button" disabled={saving} onClick={saveWorkflow}>{saving ? "儲存中…" : "套用安排"}</button></div>
+              <div className="record-workflow-actions"><button type="button" disabled={saving} onClick={saveWorkflow}>{saving ? "儲存中…" : "儲存"}</button></div>
             </section>
 
             <section className="record-card">
@@ -339,13 +275,6 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
           </div>
 
           <aside className="record-sidebar">
-            <section className="record-card record-management">
-              <div className="record-card-heading"><div><h2>管理設定</h2></div></div>
-              <label><span>處理狀態</span><select value={inquiry.status} onChange={(event) => { const status = event.target.value as InquiryStatus; setSelectedCaseStage(status); void savePatch({ status }); }}>{editableCaseStages.map((value) => <option key={value} value={value}>{statusLabels[value]}</option>)}</select></label>
-              <label><span>優先順序</span><select value={inquiry.priority} onChange={(event) => savePatch({ priority: event.target.value as Priority })}>{Object.entries(priorityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <label><span>負責人</span><select value={inquiry.assignee} onChange={(event) => savePatch({ assignee: event.target.value })}><option>{displayName}</option><option>Sam</option><option>尚未指派</option></select></label>
-            </section>
-
             <section className="record-card record-contact-actions">
               <h2>快速聯絡</h2>
               <button type="button" onClick={copyContact}>{contactCopied ? "聯絡方式已複製" : "複製聯絡方式"} <span>{contactCopied ? "✓" : "⌘"}</span></button>

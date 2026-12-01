@@ -36,6 +36,14 @@ export const primaryCaseStages: CaseStage[] = ["new", "negotiating", "confirmed"
 export const secondaryCaseStages: CaseStage[] = ["paused", "lost", "archived"];
 export const editableCaseStages: CaseStage[] = [...primaryCaseStages, ...secondaryCaseStages];
 
+export function getReplyStatusForStage(stage: CaseStage): WorkflowReplyStatus {
+  if (["completed", "lost", "archived"].includes(stage)) return "completed";
+  if (stage === "paused") return "paused";
+  if (stage === "new") return "needs_reply";
+  if (stage === "negotiating") return "waiting_client";
+  return "scheduled";
+}
+
 export const workflowActions: WorkflowAction[] = [
   { value: "聯絡客戶確認需求", label: "確認客戶需求", helper: "待我處理", replyStatus: "needs_reply", availableIn: "new", caseStage: "new" },
   { value: "請客戶補充資料", label: "請客戶補資料", helper: "待我處理", replyStatus: "needs_reply", availableIn: "new", caseStage: "new" },
