@@ -67,7 +67,11 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
       }));
       setPlans(nextPlans);
       setTasks(payload.tasks || []);
-      setSelectedId((current) => current && nextPlans.some((plan) => plan.id === current) ? current : null);
+      const requestedPlanId = new URLSearchParams(window.location.search).get("plan");
+      setSelectedId((current) => {
+        if (current && nextPlans.some((plan) => plan.id === current)) return current;
+        return requestedPlanId && nextPlans.some((plan) => plan.id === requestedPlanId) ? requestedPlanId : null;
+      });
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "無法載入月方案。");
     }

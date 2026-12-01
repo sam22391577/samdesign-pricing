@@ -11,7 +11,7 @@ type ReplyStatus = "needs_reply" | "waiting_client" | "client_replied" | "schedu
 type StatusView = "todo" | "active" | "done" | "all";
 type DateFilter = "all" | "today" | "week" | "month";
 type CooperationView = "all" | "single" | "monthly";
-type ScheduleView = "today" | "week" | "unscheduled";
+type MetricView = "overdue" | "today" | "todo" | "unpaid";
 
 type Inquiry = {
   id: string;
@@ -81,6 +81,16 @@ type MonthlyTaskSummary = {
   service: string;
   dueDate: string | null;
   status: "pending" | "in_progress" | "waiting_client" | "completed";
+};
+
+type MetricCustomerItem = {
+  id: string;
+  kind: "single" | "monthly";
+  name: string;
+  detail: string;
+  meta: string;
+  inquiry?: Inquiry;
+  plan?: MonthlyPlanSummary;
 };
 
 // Preview mode intentionally starts empty. Inquiry examples previously used realistic
@@ -245,7 +255,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const [monthlyPlans, setMonthlyPlans] = useState<MonthlyPlanSummary[]>([]);
   const [monthlyTasks, setMonthlyTasks] = useState<MonthlyTaskSummary[]>([]);
   const [cooperationFilter, setCooperationFilter] = useState<CooperationView>("all");
-  const [scheduleView, setScheduleView] = useState<ScheduleView>("today");
+  const [selectedMetric, setSelectedMetric] = useState<MetricView | null>(null);
   const [activeFilter, setActiveFilter] = useState<StatusView>("all");
   const [projectFilter, setProjectFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState<DateFilter>("all");
@@ -409,37 +419,46 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const combinedOverdueCount = overdueCount + monthlyOverdueCount;
   const unpaidPlanCount = monthlyPlans.filter((plan) => plan.status === "active" && plan.paymentStatus !== "paid").length;
   const countForView = (single: number, monthly: number) => cooperationFilter === "single" ? single : cooperationFilter === "monthly" ? monthly : single + monthly;
-  const weekEndDateKey = taipeiDateKey(dashboardNow + 7 * 24 * 60 * 60 * 1000);
-  const allScheduleWork = [
-    ...inquiries
-      .filter((inquiry) => inquiry.replyStatus !== "completed" && !["completed", "lost", "archived"].includes(inquiry.status))
-      .map((inquiry) => ({
-        kind: "single" as const,
-        dateKey: inquiry.nextFollowUpAt ? taipeiDateKey(inquiry.nextFollowUpAt) : null,
-        time: inquiry.nextFollowUpTime,
-        inquiry,
-      })),
-    ...monthlyTasks.flatMap((task) => {
-      if (task.status === "completed") return [];
-      const plan = monthlyPlans.find((item) => item.id === task.planId);
-      if (!plan) return [];
-      return [{
-        kind: "monthly" as const,
-        dateKey: task.dueDate,
-        time: task.dueDate ? new Date(`${task.dueDate}T09:00:00+08:00`).getTime() : null,
-        task,
-        plan,
-      }];
-    }),
-  ];
-  const scheduledWork = allScheduleWork
-    .filter((item) => scheduleView === "today"
-      ? Boolean(item.dateKey && item.dateKey <= todayDateKey)
-      : scheduleView === "week"
-        ? Boolean(item.dateKey && item.dateKey > todayDateKey && item.dateKey <= weekEndDateKey)
-        : !item.dateKey)
-    .sort((left, right) => (left.time ?? Number.MAX_SAFE_INTEGER) - (right.time ?? Number.MAX_SAFE_INTEGER))
-    .slice(0, 8);
+  const singleMetricItem = (inquiry: Inquiry, detail: string, meta: string): MetricCustomerItem => ({
+    id: inquiry.id,
+    kind: "single",
+    name: inquiry.client,
+    detail,
+    meta,
+    inquiry,
+  });
+  const monthlyMetricItem = (task: MonthlyTaskSummary, plan: MonthlyPlanSummary, meta: string): MetricCustomerItem => ({
+    id: `${plan.id}-${task.id}`,
+    kind: "monthly",
+    name: plan.clientName,
+    detail: task.title,
+    meta,
+    plan,
+  });
+  const monthlyTaskItems = (predicate: (task: MonthlyTaskSummary) => boolean, meta: (task: MonthlyTaskSummary) => string) => monthlyTasks.flatMap((task) => {
+    if (!predicate(task)) return [];
+    const plan = monthlyPlans.find((item) => item.id === task.planId);
+    return plan ? [monthlyMetricItem(task, plan, meta(task))] : [];
+  });
+  const metricItems: Record<MetricView, MetricCustomerItem[]> = {
+    overdue: [
+      ...inquiries.filter((inquiry) => isInquiryOverdue(inquiry, dashboardNow)).map((inquiry) => singleMetricItem(inquiry, inquiry.services.slice(0, 2).join("、") || "單次需求", "已逾期")),
+      ...monthlyTaskItems((task) => Boolean(task.dueDate && task.dueDate < todayDateKey && task.status !== "completed"), (task) => task.dueDate || "已逾期"),
+    ],
+    today: [
+      ...inquiries.filter((inquiry) => inquiry.nextFollowUpAt && taipeiDateKey(inquiry.nextFollowUpAt) === todayDateKey && inquiry.replyStatus !== "completed").map((inquiry) => singleMetricItem(inquiry, inquiry.services.slice(0, 2).join("、") || "單次需求", "今天到期")),
+      ...monthlyTaskItems((task) => task.dueDate === todayDateKey && task.status !== "completed", () => "今天到期"),
+    ],
+    todo: [
+      ...inquiries.filter((inquiry) => ["needs_reply", "client_replied"].includes(inquiry.replyStatus)).map((inquiry) => singleMetricItem(inquiry, inquiry.services.slice(0, 2).join("、") || "單次需求", replyStatusLabels[inquiry.replyStatus])),
+      ...monthlyTaskItems((task) => ["pending", "in_progress"].includes(task.status), (task) => task.status === "in_progress" ? "製作中" : "待處理"),
+    ],
+    unpaid: monthlyPlans
+      .filter((plan) => plan.status === "active" && plan.paymentStatus !== "paid")
+      .map((plan) => ({ id: plan.id, kind: "monthly" as const, name: plan.clientName, detail: plan.planName, meta: "待收款", plan })),
+  };
+  const metricLabels: Record<MetricView, string> = { overdue: "已逾期", today: "今天到期", todo: "待處理", unpaid: "待收款" };
+  const activeMetricItems = selectedMetric ? metricItems[selectedMetric] : [];
   const todayParts = new Intl.DateTimeFormat("zh-TW", {
     timeZone: "Asia/Taipei",
     year: "numeric",
@@ -466,6 +485,14 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   function openInquiryDetail(inquiry: Inquiry) {
     setDetailInquiryId(inquiry.id);
+  }
+
+  function openMetricCustomer(item: MetricCustomerItem) {
+    if (item.kind === "single" && item.inquiry) {
+      openInquiryDetail(item.inquiry);
+      return;
+    }
+    if (item.plan) window.location.href = `/admin/monthly?plan=${encodeURIComponent(item.plan.id)}`;
   }
 
   async function copyContact(inquiry: Inquiry) {
@@ -739,7 +766,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
           <span className="nav-label">工作台</span>
           <a className="nav-item is-active" href="/admin/inquiries"><span aria-hidden="true">▤</span> 客戶需求 <b>{needsReplyCount}</b></a>
           <a className="nav-item" href="/admin/monthly"><span aria-hidden="true">◉</span> 月方案</a>
-          <a className="nav-item" href="#schedule"><span aria-hidden="true">◫</span> 排程</a>
           <span className="nav-label">管理</span>
           <a className="nav-item" href={publicPricingUrl} target="_blank" rel="noreferrer"><span aria-hidden="true">⌁</span> 前台試算</a>
         </nav>
@@ -770,62 +796,41 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
         {loadError && <div className="admin-sync-note" role="status">{loadError}</div>}
 
-        <section className="metric-grid" id="overview" aria-label="需求處理摘要">
-          <article className={`metric-card${combinedOverdueCount > 0 ? " is-urgent" : ""}`}>
-            <span className="metric-icon" aria-hidden="true">!</span>
-            <div><span>已逾期</span><strong>{combinedOverdueCount}</strong><small><b>單次 {overdueCount}</b><i>月方案 {monthlyOverdueCount}</i></small></div>
-          </article>
-          <article className="metric-card">
-            <span className="metric-icon" aria-hidden="true">今</span>
-            <div><span>今天到期</span><strong>{todayDueCount}</strong><small><b>單次 {todayFollowUpCount}</b><i>月方案 {monthlyTodayCount}</i></small></div>
-          </article>
-          <article className="metric-card">
-            <span className="metric-icon" aria-hidden="true">回</span>
-            <div><span>待處理</span><strong>{combinedTodoCount}</strong><small><b>單次 {needsReplyCount}</b><i>月方案 {monthlyActionCount}</i></small></div>
-          </article>
-          <article className={`metric-card${unpaidPlanCount > 0 ? " is-urgent" : ""}`}>
-            <span className="metric-icon" aria-hidden="true">收</span>
-            <div><span>待收款</span><strong>{unpaidPlanCount}</strong><small><b>月方案</b><i>本月尚未收款</i></small></div>
-          </article>
-        </section>
-
-        <section className="follow-up-board" id="schedule" aria-labelledby="follow-up-title">
-          <div className="follow-up-heading">
-            <div><h2 id="follow-up-title">排程</h2></div>
-            <div className="schedule-tabs" role="tablist" aria-label="排程範圍">
-              <button className={scheduleView === "today" ? "is-active" : ""} type="button" role="tab" aria-selected={scheduleView === "today"} onClick={() => setScheduleView("today")}>今天</button>
-              <button className={scheduleView === "week" ? "is-active" : ""} type="button" role="tab" aria-selected={scheduleView === "week"} onClick={() => setScheduleView("week")}>未來 7 天</button>
-              <button className={scheduleView === "unscheduled" ? "is-active" : ""} type="button" role="tab" aria-selected={scheduleView === "unscheduled"} onClick={() => setScheduleView("unscheduled")}>尚未安排</button>
-            </div>
+        <section className="metric-overview" id="overview" aria-label="需求處理摘要">
+          <div className="metric-grid">
+            <button className={`metric-card is-clickable${combinedOverdueCount > 0 ? " is-urgent" : ""}${selectedMetric === "overdue" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "overdue"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "overdue" ? null : "overdue")}>
+              <span className="metric-icon" aria-hidden="true">!</span>
+              <div><span>已逾期</span><strong>{combinedOverdueCount}</strong><small><b>單次 {overdueCount}</b><i>月方案 {monthlyOverdueCount}</i></small></div>
+            </button>
+            <button className={`metric-card is-clickable${selectedMetric === "today" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "today"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "today" ? null : "today")}>
+              <span className="metric-icon" aria-hidden="true">今</span>
+              <div><span>今天到期</span><strong>{todayDueCount}</strong><small><b>單次 {todayFollowUpCount}</b><i>月方案 {monthlyTodayCount}</i></small></div>
+            </button>
+            <button className={`metric-card is-clickable${selectedMetric === "todo" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "todo"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "todo" ? null : "todo")}>
+              <span className="metric-icon" aria-hidden="true">回</span>
+              <div><span>待處理</span><strong>{combinedTodoCount}</strong><small><b>單次 {needsReplyCount}</b><i>月方案 {monthlyActionCount}</i></small></div>
+            </button>
+            <button className={`metric-card is-clickable${unpaidPlanCount > 0 ? " is-urgent" : ""}${selectedMetric === "unpaid" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "unpaid"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "unpaid" ? null : "unpaid")}>
+              <span className="metric-icon" aria-hidden="true">收</span>
+              <div><span>待收款</span><strong>{unpaidPlanCount}</strong><small><b>月方案</b><i>本月尚未收款</i></small></div>
+            </button>
           </div>
-          {scheduledWork.length > 0 ? (
-            <div className="follow-up-list">
-              {scheduledWork.map((item) => {
-                if (item.kind === "monthly") {
-                  const isOverdue = Boolean(item.dateKey && item.dateKey < todayDateKey);
-                  return (
-                    <button key={item.task.id} className={isOverdue ? "is-overdue" : ""} type="button" onClick={() => { window.location.href = "/admin/monthly"; }}>
-                      <span className="follow-up-time"><strong>{item.task.dueDate || "未排日期"}</strong><small>{isOverdue ? "已逾期" : "月方案"}</small></span>
-                      <span className="follow-up-client"><strong>{item.plan.clientName}</strong><small>{item.plan.company || "月方案客戶"}</small></span>
-                      <span className="follow-up-action"><strong>{item.task.title}</strong><small>{item.task.service}</small></span>
-                      <span className="work-type-tag is-monthly">月方案</span>
+
+          {selectedMetric && (
+            <section className="metric-customer-panel" id="metric-customer-list" aria-labelledby="metric-customer-title">
+              <header><div><h2 id="metric-customer-title">{metricLabels[selectedMetric]}</h2><span>{activeMetricItems.length} 筆</span></div><button type="button" onClick={() => setSelectedMetric(null)}>關閉</button></header>
+              {activeMetricItems.length > 0 ? (
+                <div className="metric-customer-list">
+                  {activeMetricItems.map((item) => (
+                    <button key={item.id} type="button" onClick={() => openMetricCustomer(item)} aria-label={`開啟 ${item.name} 的${item.kind === "monthly" ? "月方案" : "需求"}`}>
+                      <span className="client-avatar">{item.name.slice(0, 1)}</span>
+                      <span><strong>{item.name}</strong><small>{item.detail}</small></span>
+                      <span><small>{item.meta}</small><b className={`work-type-tag is-${item.kind}`}>{item.kind === "monthly" ? "月方案" : "單次"}</b></span>
                     </button>
-                  );
-                }
-                const inquiry = item.inquiry;
-                const isOverdue = Boolean(item.dateKey && item.dateKey < todayDateKey);
-                return (
-                  <button key={inquiry.id} className={isOverdue ? "is-overdue" : ""} type="button" onClick={() => openInquiryDetail(inquiry)}>
-                    <span className="follow-up-time"><strong>{inquiry.nextFollowUpAt ? formatTaipeiDateTime(inquiry.nextFollowUpAt) : "未排日期"}</strong><small>{isOverdue ? "已逾期" : "單次"}</small></span>
-                    <span className="follow-up-client"><strong>{inquiry.client}</strong><small>{inquiry.company}</small></span>
-                    <span className="follow-up-action"><strong>{statusLabels[inquiry.status]}</strong><small>{inquiry.services.slice(0, 2).join("、")}</small></span>
-                    <span className="work-type-tag is-single">單次</span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="follow-up-empty"><span>✓</span><div><strong>{scheduleView === "unscheduled" ? "沒有未安排項目" : "這段時間沒有排程"}</strong><small>日期由你設定。</small></div></div>
+                  ))}
+                </div>
+              ) : <div className="metric-customer-empty">目前沒有項目</div>}
+            </section>
           )}
         </section>
 
