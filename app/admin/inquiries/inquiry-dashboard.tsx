@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { compactInquirySummary } from "./compact-summary";
 import { caseStageLabels, editableCaseStages, getReplyStatusForStage, normalizeCaseStage, type CaseStage } from "./workflow-options";
+import { inquiryServiceGroups as manualServiceGroups } from "./service-options";
 
 type InquiryStatus = CaseStage;
 type ReplyStatus = "needs_reply" | "waiting_client" | "client_replied" | "scheduled" | "paused" | "completed";
@@ -80,12 +81,6 @@ const filters: Array<{ key: StatusView; label: string }> = [
 ];
 
 const publicPricingUrl = "https://sam22391577.github.io/samdesign-pricing/calculator/";
-
-const manualServiceGroups = [
-  { label: "電商／社群", services: ["網站橫幅／活動主視覺", "IG／FB 社群圖文", "影片封面／YouTube 縮圖", "商品主圖套版"] },
-  { label: "平面印刷", services: ["活動／促銷海報", "傳單／宣傳單", "菜單設計", "名片／會員卡"] },
-  { label: "其他設計", services: ["Resize", "修圖／去背", "簡報／版型模板"] },
-];
 
 const dateFilterLabels: Record<DateFilter, string> = {
   all: "不限時間",

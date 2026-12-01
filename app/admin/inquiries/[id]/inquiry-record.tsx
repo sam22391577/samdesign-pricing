@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { compactInquirySummary } from "../compact-summary";
 import { caseStageLabels, editableCaseStages, getReplyStatusForStage, normalizeCaseStage, type CaseStage } from "../workflow-options";
+import { inquiryServiceGroups, inquiryServiceOptions, pendingInquiryService } from "../service-options";
 
 type InquiryStatus = CaseStage;
 type ReplyStatus = "needs_reply" | "waiting_client" | "client_replied" | "scheduled" | "paused" | "completed";
@@ -105,7 +106,7 @@ export default function InquiryRecord({ inquiryId }: { inquiryId: string; displa
   const summary = useMemo(() => inquiry ? compactInquirySummary(parseStringArray(inquiry.summaryJson)) : [], [inquiry]);
   const fullAnswers = useMemo(() => inquiry ? parseReadableAnswers(inquiry.summaryJson) : [], [inquiry]);
 
-  async function savePatch(patch: Partial<Pick<InquiryRecordData, "status" | "replyStatus" | "lastContactAt" | "nextFollowUpAt" | "note" | "estimateLow" | "estimateHigh" | "budget">>) {
+  async function savePatch(patch: Partial<Pick<InquiryRecordData, "status" | "replyStatus" | "lastContactAt" | "nextFollowUpAt" | "note" | "estimateLow" | "estimateHigh" | "budget" | "servicesJson">>) {
     if (!inquiry) return;
     const previous = inquiry;
     setInquiry({ ...inquiry, ...patch });
@@ -150,6 +151,26 @@ export default function InquiryRecord({ inquiryId }: { inquiryId: string; displa
       return;
     }
     await savePatch({ estimateLow, estimateHigh, budget: inquiry.budget });
+  }
+
+  function toggleService(service: string) {
+    if (!inquiry) return;
+    const currentServices = parseStringArray(inquiry.servicesJson);
+    const nextServices = currentServices.includes(service)
+      ? currentServices.filter((item) => item !== service)
+      : service === pendingInquiryService
+        ? [pendingInquiryService]
+        : [...currentServices.filter((item) => item !== pendingInquiryService), service];
+    setInquiry({ ...inquiry, servicesJson: JSON.stringify(nextServices) });
+  }
+
+  async function saveServices() {
+    if (!inquiry) return;
+    if (services.length === 0) {
+      setMessage("請至少選擇一個服務項目。");
+      return;
+    }
+    await savePatch({ servicesJson: JSON.stringify(services) });
   }
 
   async function deleteInquiry() {
@@ -220,7 +241,42 @@ export default function InquiryRecord({ inquiryId }: { inquiryId: string; displa
 
             <section className="record-card">
               <div className="record-card-heading"><div><span>02</span><h2>需求摘要</h2></div><small>{inquiry.projectType}</small></div>
-              <div className="record-services">{services.map((service) => <span key={service}>{service}</span>)}</div>
+              <div className="record-service-editor">
+                <div className="record-service-editor-heading"><strong>服務項目</strong><small>已選 {services.length} 項</small></div>
+                <div className="record-service-groups">
+                  {inquiryServiceGroups.map((group) => (
+                    <section className="record-service-group" key={group.label}>
+                      <strong>{group.label}</strong>
+                      <div className="record-service-options">
+                        {group.services.map((service) => (
+                          <label className={services.includes(service) ? "is-selected" : ""} key={service}>
+                            <input type="checkbox" checked={services.includes(service)} onChange={() => toggleService(service)} />
+                            <span>{service}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </section>
+                  ))}
+                  {services.some((service) => !inquiryServiceOptions.includes(service as typeof inquiryServiceOptions[number])) && (
+                    <section className="record-service-group">
+                      <strong>其他已選項目</strong>
+                      <div className="record-service-options">
+                        {services.filter((service) => !inquiryServiceOptions.includes(service as typeof inquiryServiceOptions[number])).map((service) => (
+                          <label className="is-selected" key={service}>
+                            <input type="checkbox" checked onChange={() => toggleService(service)} />
+                            <span>{service}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                </div>
+                <label className={services.includes(pendingInquiryService) ? "record-service-pending is-selected" : "record-service-pending"}>
+                  <input type="checkbox" checked={services.includes(pendingInquiryService)} onChange={() => toggleService(pendingInquiryService)} />
+                  <span>{pendingInquiryService}</span>
+                </label>
+                <button className="record-service-save" type="button" disabled={saving} onClick={() => { void saveServices(); }}>{saving ? "儲存中…" : "儲存服務項目"}</button>
+              </div>
               <ul className="record-summary">{summary.map((item, index) => <li key={`${item}-${index}`}><span>{String(index + 1).padStart(2, "0")}</span><p>{item}</p></li>)}</ul>
               <div className="record-estimate record-price-editor">
                 <div className="record-price-field">

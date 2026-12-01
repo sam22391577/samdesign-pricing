@@ -76,6 +76,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       estimateLow?: number;
       estimateHigh?: number;
       budget?: number | null;
+      servicesJson?: string;
     };
     const updates: string[] = [];
     const values: unknown[] = [];
@@ -136,6 +137,23 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (payload.budget !== null && (!Number.isFinite(payload.budget) || payload.budget < 0)) return Response.json({ error: "客戶預算格式不正確。" }, { status: 400 });
       updates.push("budget = ?");
       values.push(payload.budget === null ? null : Math.round(payload.budget));
+    }
+    if (payload.servicesJson !== undefined) {
+      let parsedServices: unknown;
+      try {
+        parsedServices = JSON.parse(payload.servicesJson);
+      } catch {
+        return Response.json({ error: "服務項目格式不正確。" }, { status: 400 });
+      }
+      if (!Array.isArray(parsedServices)) return Response.json({ error: "服務項目格式不正確。" }, { status: 400 });
+      const services = [...new Set(parsedServices
+        .filter((service): service is string => typeof service === "string")
+        .map((service) => service.trim().slice(0, 80))
+        .filter(Boolean))]
+        .slice(0, 30);
+      if (services.length === 0) return Response.json({ error: "請至少選擇一個服務項目。" }, { status: 400 });
+      updates.push("services_json = ?");
+      values.push(JSON.stringify(services));
     }
     if (updates.length === 0) return Response.json({ error: "沒有可更新的欄位。" }, { status: 400 });
 

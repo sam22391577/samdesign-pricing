@@ -516,6 +516,31 @@
 .record-contact-copy.is-copied small { color: #4f7059; }
 .record-services { display: flex; margin-bottom: 18px; flex-wrap: wrap; gap: 7px; }
 .record-services span { padding: 7px 9px; border-radius: 7px; color: #526149; background: #eef2eb; font-size: .8125rem; font-weight: 650; }
+.record-service-editor { margin-bottom: 18px; padding: 16px; border: 1px solid #e1ddd6; border-radius: 11px; background: #faf8f5; }
+.record-service-editor-heading { display: flex; margin-bottom: 14px; align-items: center; justify-content: space-between; gap: 12px; }
+.record-service-editor-heading strong { color: #4b554d; font-size: .9375rem; }
+.record-service-editor-heading small { color: #737a73; font-size: .8125rem; }
+.record-service-groups { display: grid; gap: 13px; }
+.record-service-group { display: grid; gap: 7px; }
+.record-service-group > strong { color: #74685e; font-size: .8125rem; }
+.record-service-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.record-service-options label,
+.record-service-pending { position: relative; display: block; cursor: pointer; }
+.record-service-options input,
+.record-service-pending input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.record-service-options label > span,
+.record-service-pending > span { display: flex; min-height: 42px; padding: 9px 11px; align-items: center; gap: 8px; border: 1px solid #ded8cf; border-radius: 8px; color: #635950; background: #fff; font-size: .875rem; font-weight: 700; line-height: 1.35; }
+.record-service-options label > span::before,
+.record-service-pending > span::before { content: ""; display: grid; width: 15px; height: 15px; flex: 0 0 auto; place-items: center; border: 1px solid #b9b1a7; border-radius: 4px; background: #fff; }
+.record-service-options label.is-selected > span,
+.record-service-pending.is-selected > span { border-color: #788c7d; color: #3f5245; background: #edf2ee; }
+.record-service-options label.is-selected > span::before,
+.record-service-pending.is-selected > span::before { content: "✓"; color: #fff; border-color: #617566; background: #617566; font-size: .6875rem; font-weight: 800; }
+.record-service-options input:focus-visible + span,
+.record-service-pending input:focus-visible + span { border-color: #7f9184; box-shadow: 0 0 0 3px rgba(82, 106, 88, .11); }
+.record-service-pending { width: min(100%, 240px); margin-top: 13px; }
+.record-service-save { width: 100%; min-height: 42px; margin-top: 13px; border: 0; border-radius: 8px; color: #fff; background: #514235; font-family: inherit; font-size: .875rem; font-weight: 750; cursor: pointer; }
+.record-service-save:disabled { opacity: .58; cursor: wait; }
 .record-summary { display: flex; margin: 0; padding: 0; flex-direction: column; list-style: none; }
 .record-summary li { display: grid; padding: 13px 0; grid-template-columns: 34px 1fr; border-top: 1px solid #edf0ec; }
 .record-summary li > span { color: #7e867f; font-family: Georgia, serif; font-size: .75rem; }
@@ -1291,6 +1316,7 @@
   .record-container { padding: 28px 0 44px; }
   .record-heading { align-items: flex-start; flex-direction: column; }
   .record-card { padding: 18px; }
+  .record-service-options { grid-template-columns: 1fr; }
   .contact-grid, .record-estimate, .record-price-editor { grid-template-columns: 1fr; }
   .record-price-save { width: 100%; }
   .full-answer-row { grid-template-columns: 1fr; gap: 5px; }
