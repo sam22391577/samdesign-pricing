@@ -750,7 +750,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
         <section className="follow-up-board" id="schedule" aria-labelledby="follow-up-title">
           <div className="follow-up-heading">
-            <div><span>手動安排</span><h2 id="follow-up-title">排程</h2></div>
+            <div><h2 id="follow-up-title">排程</h2></div>
             <div className="schedule-tabs" role="tablist" aria-label="排程範圍">
               <button className={scheduleView === "today" ? "is-active" : ""} type="button" role="tab" aria-selected={scheduleView === "today"} onClick={() => setScheduleView("today")}>今天</button>
               <button className={scheduleView === "week" ? "is-active" : ""} type="button" role="tab" aria-selected={scheduleView === "week"} onClick={() => setScheduleView("week")}>未來 7 天</button>
@@ -784,7 +784,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
               })}
             </div>
           ) : (
-            <div className="follow-up-empty"><span>✓</span><div><strong>{scheduleView === "unscheduled" ? "沒有未安排項目" : "這段時間沒有排程"}</strong><small>日期由你手動設定。</small></div></div>
+            <div className="follow-up-empty"><span>✓</span><div><strong>{scheduleView === "unscheduled" ? "沒有未安排項目" : "這段時間沒有排程"}</strong><small>日期由你設定。</small></div></div>
           )}
         </section>
 

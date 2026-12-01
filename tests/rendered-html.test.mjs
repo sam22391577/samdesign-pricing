@@ -1752,7 +1752,8 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(dashboard, />今天<\/button>/);
   assert.match(dashboard, />未來 7 天<\/button>/);
   assert.match(dashboard, />尚未安排<\/button>/);
-  assert.match(dashboard, /日期由你手動設定/);
+  assert.match(dashboard, /日期由你設定/);
+  assert.doesNotMatch(dashboard, /手動安排/);
   assert.match(dashboard, /<span>待處理<\/span>/);
   assert.match(dashboard, /<span>待收款<\/span>/);
   assert.match(dashboard, /已逾期/);
