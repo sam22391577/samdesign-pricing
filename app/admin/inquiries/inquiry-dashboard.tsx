@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-html-link-for-pages */
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import AdminSidebar from "../admin-sidebar";
 import { compactInquirySummary } from "./compact-summary";
 import { caseStageLabels, editableCaseStages, getReplyStatusForStage, normalizeCaseStage, type CaseStage } from "./workflow-options";
 import { inquiryServiceGroups as manualServiceGroups } from "./service-options";
@@ -255,7 +256,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const [monthlyPlans, setMonthlyPlans] = useState<MonthlyPlanSummary[]>([]);
   const [monthlyTasks, setMonthlyTasks] = useState<MonthlyTaskSummary[]>([]);
   const [cooperationFilter, setCooperationFilter] = useState<CooperationView>("all");
-  const [customerNavOpen, setCustomerNavOpen] = useState(false);
   const [selectedMetric, setSelectedMetric] = useState<MetricView | null>(null);
   const [activeFilter, setActiveFilter] = useState<StatusView>("all");
   const [projectFilter, setProjectFilter] = useState("all");
@@ -486,16 +486,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   function openInquiryDetail(inquiry: Inquiry) {
     setDetailInquiryId(inquiry.id);
-  }
-
-  function showCustomerType(type: Exclude<CooperationView, "all">) {
-    setActiveFilter("all");
-    setCooperationFilter(type);
-    setProjectFilter("all");
-    setDateFilter("all");
-    setSearch("");
-    setCustomerNavOpen(true);
-    window.requestAnimationFrame(() => document.getElementById("customer-list")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 
   function openMetricCustomer(item: MetricCustomerItem) {
@@ -767,32 +757,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   return (
     <main className="inquiry-app">
-      <aside className="inquiry-sidebar">
-        <a className="admin-brand" href={publicPricingUrl} aria-label="返回 Sam Design Studio 試算網站">
-          <span className="admin-brand-mark">S</span>
-          <span><strong>SAM</strong><small>STUDIO CONSOLE</small></span>
-        </a>
-
-        <nav className="admin-nav" aria-label="後台導覽">
-          <span className="nav-label">工作台</span>
-          <div className={`customer-nav-group${customerNavOpen ? " is-open" : ""}`}>
-            <button className="nav-item is-active" type="button" aria-expanded={customerNavOpen} aria-controls="customer-nav-options" onClick={() => setCustomerNavOpen((current) => !current)}><span aria-hidden="true">▤</span> 客戶需求 <b>{needsReplyCount}</b></button>
-            {customerNavOpen && (
-              <div className="customer-nav-options" id="customer-nav-options">
-                <button className={cooperationFilter === "single" ? "is-active" : ""} type="button" onClick={() => showCustomerType("single")}><span>單次需求</span><b>{inquiries.length} 組</b></button>
-                <a href="/admin/monthly"><span>月方案</span><b>{monthlyPlans.length} 組</b></a>
-              </div>
-            )}
-          </div>
-          <span className="nav-label">管理</span>
-          <a className="nav-item" href={publicPricingUrl} target="_blank" rel="noreferrer"><span aria-hidden="true">⌁</span> 前台試算</a>
-        </nav>
-
-        <div className="admin-profile">
-          <span className="profile-avatar">S</span>
-          <span><strong>{displayName}</strong><small>網站管理員</small></span>
-        </div>
-      </aside>
+      <AdminSidebar active="inquiries" displayName={displayName} needsReplyCount={needsReplyCount} inquiryCount={inquiries.length} monthlyPlanCount={monthlyPlans.length} />
 
       <section className="inquiry-main">
         <header className="admin-header">
