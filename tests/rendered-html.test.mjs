@@ -3,15 +3,16 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 test("admin console only exposes customer inquiries", async () => {
-  const [dashboard, formerQuestionnairePage, inquiryPage, inquiryRecordPage] = await Promise.all([
+  const [dashboard, sidebar, formerQuestionnairePage, inquiryPage, inquiryRecordPage] = await Promise.all([
     readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/admin-sidebar.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/forms/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/[id]/page.tsx", import.meta.url), "utf8"),
   ]);
 
-  assert.match(dashboard, /href="\/admin\/inquiries"/);
-  assert.match(dashboard, /> 客戶需求 <b>/);
+  assert.match(sidebar, /href="\/admin\/inquiries"/);
+  assert.match(sidebar, /> 客戶需求 <b>/);
   assert.match(dashboard, /const publicPricingUrl = "https:\/\/sam22391577\.github\.io\/samdesign-pricing\/calculator\/"/);
   assert.match(dashboard, /href=\{publicPricingUrl\}[^>]*>開啟前台試算<\/a>/);
   assert.doesNotMatch(dashboard, /href="\/"[^>]*>開啟前台試算<\/a>/);
@@ -2181,6 +2182,7 @@ test("monthly plan workspace keeps quota, work, and payment management simple", 
   assert.match(dashboard, /本月工作/);
   assert.match(dashboard, /標記為已收款/);
   assert.match(dashboard, /新增月方案/);
+  assert.match(dashboard, /<AdminSidebar active="monthly"/);
   assert.match(dashboard, /new URLSearchParams\(window\.location\.search\)\.get\("plan"\)/);
   assert.match(dashboard, /requestedPlanId && nextPlans\.some/);
   assert.match(css, /\.monthly-row/);
@@ -2245,8 +2247,9 @@ test("monthly plans accept manual client names and support confirmed deletion", 
 });
 
 test("customer workspace combines single services and monthly plans", async () => {
-  const [dashboard, api, css] = await Promise.all([
+  const [dashboard, sidebar, api, css] = await Promise.all([
     readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/admin-sidebar.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/api/inquiries/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/inquiries.css", import.meta.url), "utf8"),
   ]);
@@ -2257,13 +2260,15 @@ test("customer workspace combines single services and monthly plans", async () =
   assert.match(dashboard, /const cooperationFilters/);
   assert.match(dashboard, /單次服務/);
   assert.match(dashboard, /className="cooperation-tabs"/);
-  assert.match(dashboard, /const \[customerNavOpen, setCustomerNavOpen\] = useState\(false\)/);
-  assert.match(dashboard, /aria-controls="customer-nav-options"/);
-  assert.match(dashboard, /客戶需求 <b>\{needsReplyCount\}<\/b>/);
-  assert.match(dashboard, /<span>單次需求<\/span><b>\{inquiries\.length\} 組<\/b>/);
-  assert.match(dashboard, /<a href="\/admin\/monthly"><span>月方案<\/span><b>\{monthlyPlans\.length\} 組<\/b><\/a>/);
-  assert.match(dashboard, /showCustomerType\("single"\)/);
-  assert.doesNotMatch(dashboard, /showCustomerType\("monthly"\)/);
+  assert.match(dashboard, /<AdminSidebar active="inquiries"/);
+  assert.match(sidebar, /const \[customerNavOpen, setCustomerNavOpen\] = useState\(false\)/);
+  assert.match(sidebar, /sessionStorage\.getItem\("sam-admin-customer-nav"\)/);
+  assert.match(sidebar, /aria-controls="customer-nav-options"/);
+  assert.match(sidebar, /客戶需求 <b>\{counts\.needsReply\}<\/b>/);
+  assert.match(sidebar, /<span>單次需求<\/span><b>\{counts\.inquiries\} 組<\/b>/);
+  assert.match(sidebar, /<span>月方案<\/span><b>\{counts\.monthlyPlans\} 組<\/b>/);
+  assert.match(sidebar, /active === "inquiries"/);
+  assert.match(sidebar, /active === "monthly"/);
   assert.match(dashboard, /id="customer-list"/);
   assert.match(dashboard, /\{customerCount\} 位客戶/);
   assert.match(dashboard, /待我處理/);
