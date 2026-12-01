@@ -15,6 +15,20 @@
       "when": 1795410580529,
       "tag": "0001_nifty_xorn",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796106192199,
+      "tag": "0002_tan_maelstrom",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796106220126,
+      "tag": "0003_bouncy_mockingbird",
+      "breakpoints": true
     }
   ]
 }

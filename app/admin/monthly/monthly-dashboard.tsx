@@ -1,0 +1,242 @@
+"use client";
+/* eslint-disable @next/next/no-html-link-for-pages */
+
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { inquiryServiceGroups } from "../inquiries/service-options";
+
+type PlanStatus = "active" | "paused" | "ended";
+type TaskStatus = "pending" | "in_progress" | "waiting_client" | "completed";
+type PaymentStatus = "unpaid" | "paid";
+type Numbers = Record<string, number>;
+
+type ApiPlan = {
+  id: string; inquiryId: string | null; clientName: string; company: string; contact: string;
+  planName: string; monthlyFee: number; startMonth: string; endMonth: string | null;
+  paymentDay: number; quotasJson: string; status: PlanStatus; usageJson: string | null;
+  paymentStatus: PaymentStatus | null; paidAt: string | null;
+};
+type MonthlyTask = { id: string; planId: string; cycleMonth: string; title: string; service: string; dueDate: string | null; status: TaskStatus };
+type Client = { id: string; clientName: string; company: string; email: string; contact: string };
+type Plan = Omit<ApiPlan, "quotasJson" | "usageJson"> & { quotas: Numbers; usage: Numbers; paymentStatus: PaymentStatus };
+
+const publicPricingUrl = "https://sam22391577.github.io/samdesign-pricing/calculator/";
+const services = inquiryServiceGroups.flatMap((group) => [...group.services]);
+const money = new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", maximumFractionDigits: 0 });
+const planLabels: Record<PlanStatus, string> = { active: "合作中", paused: "暫停", ended: "已結束" };
+const taskLabels: Record<TaskStatus, string> = { pending: "待處理", in_progress: "製作中", waiting_client: "等客戶", completed: "已完成" };
+
+function currentMonth() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit" }).format(new Date());
+}
+function parseNumbers(value: string | null) {
+  try {
+    const parsed = JSON.parse(value || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Numbers : {};
+  } catch { return {}; }
+}
+function monthLabel(value: string) {
+  const [year, month] = value.split("-");
+  return `${year} 年 ${Number(month)} 月`;
+}
+
+export default function MonthlyDashboard({ displayName }: { displayName: string }) {
+  const [month, setMonth] = useState(currentMonth);
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [tasks, setTasks] = useState<MonthlyTask[]>([]);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const load = useCallback(async () => {
+    setMessage("");
+    try {
+      const response = await fetch(`/api/monthly-plans?month=${encodeURIComponent(month)}`, { headers: { accept: "application/json" } });
+      const payload = await response.json() as { plans?: ApiPlan[]; tasks?: MonthlyTask[]; clients?: Client[]; error?: string };
+      if (!response.ok) throw new Error(payload.error || "無法載入月方案");
+      const nextPlans = (payload.plans || []).map((plan) => ({
+        ...plan,
+        quotas: parseNumbers(plan.quotasJson),
+        usage: parseNumbers(plan.usageJson),
+        paymentStatus: plan.paymentStatus || "unpaid",
+      }));
+      setPlans(nextPlans);
+      setTasks(payload.tasks || []);
+      setClients(payload.clients || []);
+      setSelectedId((current) => current && nextPlans.some((plan) => plan.id === current) ? current : null);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "無法載入月方案。");
+    }
+  }, [month]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const selected = plans.find((plan) => plan.id === selectedId) || null;
+  const selectedTasks = selected ? tasks.filter((task) => task.planId === selected.id) : [];
+  const openTasks = tasks.filter((task) => task.status !== "completed").length;
+  const activeCount = plans.filter((plan) => plan.status === "active").length;
+  const unpaidCount = plans.filter((plan) => plan.paymentStatus === "unpaid" && plan.status !== "ended").length;
+
+  async function send(url: string, init: RequestInit) {
+    setBusy(true); setMessage("");
+    try {
+      const response = await fetch(url, { ...init, headers: { "content-type": "application/json", accept: "application/json", ...(init.headers || {}) } });
+      const payload = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(payload.error || "儲存失敗");
+      await load();
+      return true;
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "儲存失敗。");
+      return false;
+    } finally { setBusy(false); }
+  }
+
+  async function createPlan(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const quotas = Object.fromEntries(services.map((service) => [service, Number(form.get(`quota:${service}`) || 0)]).filter(([, value]) => Number(value) > 0));
+    const ok = await send("/api/monthly-plans", {
+      method: "POST",
+      body: JSON.stringify({
+        inquiryId: form.get("inquiryId"), planName: form.get("planName"), monthlyFee: Number(form.get("monthlyFee")),
+        startMonth: form.get("startMonth"), paymentDay: Number(form.get("paymentDay")), quotas,
+      }),
+    });
+    if (ok) setCreateOpen(false);
+  }
+
+  async function updateUsage(service: string, delta: number) {
+    if (!selected) return;
+    const usage = { ...selected.usage, [service]: Math.max(0, (selected.usage[service] || 0) + delta) };
+    setPlans((current) => current.map((plan) => plan.id === selected.id ? { ...plan, usage } : plan));
+    await send(`/api/monthly-plans/${encodeURIComponent(selected.id)}/cycle`, { method: "PATCH", body: JSON.stringify({ month, usage }) });
+  }
+
+  async function updatePayment(paymentStatus: PaymentStatus) {
+    if (!selected) return;
+    await send(`/api/monthly-plans/${encodeURIComponent(selected.id)}/cycle`, { method: "PATCH", body: JSON.stringify({ month, paymentStatus }) });
+  }
+
+  async function updatePlan(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected) return;
+    const form = new FormData(event.currentTarget);
+    await send(`/api/monthly-plans/${encodeURIComponent(selected.id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ planName: form.get("planName"), monthlyFee: Number(form.get("monthlyFee")), paymentDay: Number(form.get("paymentDay")), status: form.get("status") }),
+    });
+  }
+
+  async function addTask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected) return;
+    const form = new FormData(event.currentTarget);
+    const ok = await send(`/api/monthly-plans/${encodeURIComponent(selected.id)}/tasks`, {
+      method: "POST", body: JSON.stringify({ month, title: form.get("title"), service: form.get("service"), dueDate: form.get("dueDate") || null }),
+    });
+    if (ok) event.currentTarget.reset();
+  }
+
+  async function setTaskStatus(task: MonthlyTask, status: TaskStatus) {
+    await send(`/api/monthly-plans/${encodeURIComponent(task.planId)}/tasks/${encodeURIComponent(task.id)}`, { method: "PATCH", body: JSON.stringify({ status }) });
+  }
+
+  async function deleteTask(task: MonthlyTask) {
+    await send(`/api/monthly-plans/${encodeURIComponent(task.planId)}/tasks/${encodeURIComponent(task.id)}`, { method: "DELETE" });
+  }
+
+  const clientOptions = useMemo(() => {
+    const seen = new Set<string>();
+    return clients.filter((client) => {
+      const key = `${client.clientName}|${client.company}|${client.contact}|${client.email}`;
+      if (seen.has(key)) return false;
+      seen.add(key); return true;
+    });
+  }, [clients]);
+
+  return (
+    <main className="inquiry-app monthly-app">
+      <aside className="inquiry-sidebar">
+        <a className="admin-brand" href={publicPricingUrl} aria-label="返回 Sam Design Studio 試算網站"><span className="admin-brand-mark">S</span><span><strong>SAM</strong><small>STUDIO CONSOLE</small></span></a>
+        <nav className="admin-nav" aria-label="後台導覽">
+          <span className="nav-label">工作台</span>
+          <a className="nav-item" href="/admin/inquiries"><span aria-hidden="true">▤</span> 客戶需求</a>
+          <a className="nav-item is-active" href="/admin/monthly"><span aria-hidden="true">◉</span> 月方案</a>
+          <span className="nav-label">管理</span>
+          <a className="nav-item" href={publicPricingUrl} target="_blank" rel="noreferrer"><span aria-hidden="true">⌁</span> 前台試算</a>
+        </nav>
+        <div className="admin-profile"><span className="profile-avatar">S</span><span><strong>{displayName}</strong><small>網站管理員</small></span></div>
+      </aside>
+
+      <section className="inquiry-main monthly-main">
+        <header className="admin-header monthly-header">
+          <div><p>固定合作管理</p><h1>月方案</h1><span className="admin-header-subtitle">每月只看額度、工作與收款，快速掌握進度。</span></div>
+          <div className="monthly-header-actions"><label><span>查看月份</span><input type="month" value={month} onChange={(event) => setMonth(event.target.value)} /></label><button className="primary-admin-button" type="button" onClick={() => setCreateOpen(true)}>新增月方案</button></div>
+        </header>
+        {message && <div className="admin-sync-note" role="status">{message}</div>}
+        <section className="monthly-metrics" aria-label="月方案摘要">
+          <article><span>合作中的方案</span><strong>{activeCount}</strong><small>本月有效</small></article>
+          <article><span>進行中的工作</span><strong>{openTasks}</strong><small>尚未完成</small></article>
+          <article className={unpaidCount ? "is-alert" : ""}><span>待收款</span><strong>{unpaidCount}</strong><small>{unpaidCount ? "需要確認" : "本月已完成"}</small></article>
+        </section>
+
+        <section className="monthly-panel">
+          <div className="monthly-panel-heading"><div><h2>{monthLabel(month)}合作方案</h2><span>{plans.length} 個方案</span></div></div>
+          {plans.length ? <div className="monthly-list">
+            {plans.map((plan) => {
+              const planTasks = tasks.filter((task) => task.planId === plan.id);
+              const incomplete = planTasks.filter((task) => task.status !== "completed");
+              const next = incomplete.filter((task) => task.dueDate).sort((a, b) => (a.dueDate || "").localeCompare(b.dueDate || ""))[0];
+              const quotaTotal = Object.values(plan.quotas).reduce((sum, value) => sum + value, 0);
+              const usedTotal = Object.values(plan.usage).reduce((sum, value) => sum + value, 0);
+              return <button className="monthly-row" key={plan.id} type="button" onClick={() => setSelectedId(plan.id)}>
+                <span className="monthly-client"><i>{plan.clientName.slice(0, 1)}</i><span><strong>{plan.clientName}</strong><small>{plan.company || "個人委託"}</small></span></span>
+                <span><small>方案</small><strong>{plan.planName}</strong><em>{money.format(plan.monthlyFee)}／月</em></span>
+                <span><small>本月額度</small><strong>{usedTotal}／{quotaTotal || "—"}</strong><em>{incomplete.length} 項工作進行中</em></span>
+                <span><small>下次交件</small><strong>{next?.dueDate || "尚未安排"}</strong><em>{next?.title || "可新增本月工作"}</em></span>
+                <span><small>收款</small><b className={`payment-badge ${plan.paymentStatus}`}>{plan.paymentStatus === "paid" ? "已收款" : "待收款"}</b><em>每月 {plan.paymentDay} 日</em></span>
+                <span className={`plan-status ${plan.status}`}>{planLabels[plan.status]}</span><span className="row-arrow">›</span>
+              </button>;
+            })}
+          </div> : <div className="monthly-empty"><span>◎</span><h3>這個月份還沒有月方案</h3><p>按「新增月方案」從既有客戶開始建立。</p><button type="button" onClick={() => setCreateOpen(true)}>新增第一個方案</button></div>}
+        </section>
+      </section>
+
+      {createOpen && <div className="monthly-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCreateOpen(false); }}>
+        <form className="monthly-modal" onSubmit={createPlan}>
+          <header><div><span>月方案</span><h2>新增合作方案</h2></div><button type="button" aria-label="關閉" onClick={() => setCreateOpen(false)}>×</button></header>
+          <div className="monthly-form-grid">
+            <label className="wide"><span>選擇客戶</span><select name="inquiryId" required defaultValue=""><option value="" disabled>請選擇既有客戶</option>{clientOptions.map((client) => <option value={client.id} key={client.id}>{client.clientName}{client.company ? `｜${client.company}` : ""}</option>)}</select></label>
+            <label><span>方案名稱</span><input name="planName" required placeholder="例如：社群內容月方案" /></label>
+            <label><span>每月費用</span><input name="monthlyFee" required type="number" min="0" step="100" placeholder="30000" /></label>
+            <label><span>開始月份</span><input name="startMonth" required type="month" defaultValue={month} /></label>
+            <label><span>每月收款日</span><input name="paymentDay" required type="number" min="1" max="28" defaultValue="5" /></label>
+          </div>
+          <fieldset className="quota-editor"><legend>每月服務額度 <small>只填有包含的項目</small></legend><div>{services.map((service) => <label key={service}><span>{service}</span><input name={`quota:${service}`} type="number" min="0" max="999" defaultValue="0" aria-label={`${service}每月額度`} /></label>)}</div></fieldset>
+          <footer><button type="button" onClick={() => setCreateOpen(false)}>取消</button><button type="submit" disabled={busy}>{busy ? "建立中…" : "建立方案"}</button></footer>
+        </form>
+      </div>}
+
+      {selected && <div className="monthly-overlay drawer-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}>
+        <aside className="monthly-drawer" aria-label={`${selected.clientName}月方案內容`}>
+          <header><div><span>{monthLabel(month)}</span><h2>{selected.clientName}</h2><p>{selected.company || selected.contact}</p></div><button type="button" aria-label="關閉" onClick={() => setSelectedId(null)}>×</button></header>
+          <form className="plan-editor" onSubmit={updatePlan}>
+            <label><span>方案名稱</span><input name="planName" defaultValue={selected.planName} required /></label>
+            <div><label><span>月費</span><input name="monthlyFee" type="number" min="0" step="100" defaultValue={selected.monthlyFee} /></label><label><span>收款日</span><input name="paymentDay" type="number" min="1" max="28" defaultValue={selected.paymentDay} /></label></div>
+            <label><span>合作狀態</span><select name="status" defaultValue={selected.status}><option value="active">合作中</option><option value="paused">暫停</option><option value="ended">已結束</option></select></label>
+            <button type="submit" disabled={busy}>儲存方案資料</button>
+          </form>
+          <section className="drawer-section"><div className="drawer-title"><div><span>本月使用量</span><h3>服務額度</h3></div><small>不自動累計到下月</small></div>
+            <div className="usage-list">{Object.keys(selected.quotas).length ? Object.entries(selected.quotas).map(([service, quota]) => <div key={service}><span><strong>{service}</strong><small>{selected.usage[service] || 0}／{quota}</small></span><span className="counter"><button type="button" disabled={busy || !(selected.usage[service] || 0)} onClick={() => updateUsage(service, -1)}>−</button><b>{selected.usage[service] || 0}</b><button type="button" disabled={busy} onClick={() => updateUsage(service, 1)}>＋</button></span></div>) : <p className="drawer-empty">尚未設定服務額度。</p>}</div>
+          </section>
+          <section className="drawer-section"><div className="drawer-title"><div><span>製作排程</span><h3>本月工作</h3></div><small>{selectedTasks.filter((task) => task.status !== "completed").length} 項未完成</small></div>
+            <form className="task-form" onSubmit={addTask}><input name="title" required placeholder="新增工作名稱" aria-label="工作名稱" /><select name="service" aria-label="服務項目">{services.map((service) => <option key={service}>{service}</option>)}<option>其他</option></select><input name="dueDate" type="date" aria-label="交件日期" /><button type="submit" disabled={busy}>新增</button></form>
+            <div className="task-list">{selectedTasks.map((task) => <article key={task.id}><span><strong>{task.title}</strong><small>{task.service}{task.dueDate ? `・${task.dueDate} 交件` : "・未排日期"}</small></span><select value={task.status} onChange={(event) => setTaskStatus(task, event.target.value as TaskStatus)} aria-label={`${task.title}狀態`}>{(Object.keys(taskLabels) as TaskStatus[]).map((status) => <option key={status} value={status}>{taskLabels[status]}</option>)}</select><button type="button" aria-label={`刪除${task.title}`} onClick={() => deleteTask(task)}>×</button></article>)}{!selectedTasks.length && <p className="drawer-empty">本月尚未新增工作。</p>}</div>
+          </section>
+          <section className="payment-section"><div><span>本月收款</span><strong>{money.format(selected.monthlyFee)}</strong><small>約定每月 {selected.paymentDay} 日</small></div><button className={selected.paymentStatus === "paid" ? "paid" : ""} type="button" disabled={busy} onClick={() => updatePayment(selected.paymentStatus === "paid" ? "unpaid" : "paid")}>{selected.paymentStatus === "paid" ? "✓ 已收款" : "標記為已收款"}</button></section>
+        </aside>
+      </div>}
+    </main>
+  );
+}

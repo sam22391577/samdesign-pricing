@@ -593,6 +593,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
         <nav className="admin-nav" aria-label="後台導覽">
           <span className="nav-label">工作台</span>
           <a className="nav-item is-active" href="/admin/inquiries"><span aria-hidden="true">▤</span> 客戶需求 <b>{needsReplyCount}</b></a>
+          <a className="nav-item" href="/admin/monthly"><span aria-hidden="true">◉</span> 月方案</a>
           <a className="nav-item" href="#schedule"><span aria-hidden="true">◫</span> 今日排程</a>
           <span className="nav-label">管理</span>
           <a className="nav-item" href={publicPricingUrl} target="_blank" rel="noreferrer"><span aria-hidden="true">⌁</span> 前台試算</a>

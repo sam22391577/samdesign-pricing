@@ -45,7 +45,6 @@ export const questionnaires = sqliteTable("questionnaires", {
   uniqueIndex("idx_questionnaires_slug").on(table.slug),
   index("idx_questionnaires_status_updated_at").on(table.status, table.updatedAt),
 ]);
-
 export const questionnaireResponses = sqliteTable("questionnaire_responses", {
   id: text("id").primaryKey(),
   questionnaireId: text("questionnaire_id").notNull().references(() => questionnaires.id, { onDelete: "cascade" }),
@@ -58,4 +57,55 @@ export const questionnaireResponses = sqliteTable("questionnaire_responses", {
 }, (table) => [
   index("idx_questionnaire_responses_form_submitted_at").on(table.questionnaireId, table.submittedAt),
   index("idx_questionnaire_responses_status_submitted_at").on(table.status, table.submittedAt),
+]);
+
+export const monthlyPlans = sqliteTable("monthly_plans", {
+  id: text("id").primaryKey(),
+  inquiryId: text("inquiry_id"),
+  clientName: text("client_name").notNull(),
+  company: text("company").notNull().default(""),
+  contact: text("contact").notNull().default(""),
+  planName: text("plan_name").notNull(),
+  monthlyFee: integer("monthly_fee").notNull().default(0),
+  startMonth: text("start_month").notNull(),
+  endMonth: text("end_month"),
+  paymentDay: integer("payment_day").notNull().default(5),
+  quotasJson: text("quotas_json").notNull().default("{}"),
+  status: text("status").notNull().default("active"),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [
+  index("idx_monthly_plans_status").on(table.status),
+  index("idx_monthly_plans_client_name").on(table.clientName),
+]);
+
+export const monthlyCycles = sqliteTable("monthly_cycles", {
+  id: text("id").primaryKey(),
+  planId: text("plan_id").notNull().references(() => monthlyPlans.id, { onDelete: "cascade" }),
+  month: text("month").notNull(),
+  usageJson: text("usage_json").notNull().default("{}"),
+  paymentStatus: text("payment_status").notNull().default("unpaid"),
+  paidAt: text("paid_at"),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [
+  uniqueIndex("idx_monthly_cycles_plan_month").on(table.planId, table.month),
+  index("idx_monthly_cycles_month").on(table.month),
+  index("idx_monthly_cycles_payment").on(table.paymentStatus),
+]);
+
+export const monthlyTasks = sqliteTable("monthly_tasks", {
+  id: text("id").primaryKey(),
+  planId: text("plan_id").notNull().references(() => monthlyPlans.id, { onDelete: "cascade" }),
+  cycleMonth: text("cycle_month").notNull(),
+  title: text("title").notNull(),
+  service: text("service").notNull().default("其他"),
+  dueDate: text("due_date"),
+  status: text("status").notNull().default("pending"),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [
+  index("idx_monthly_tasks_plan_month").on(table.planId, table.cycleMonth),
+  index("idx_monthly_tasks_status").on(table.status),
+  index("idx_monthly_tasks_due_date").on(table.dueDate),
 ]);
