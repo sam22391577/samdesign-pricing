@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-html-link-for-pages */
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import AdminSidebar from "../admin-sidebar";
 import { inquiryServiceGroups } from "../inquiries/service-options";
 
 type PlanStatus = "active" | "paused" | "ended";
@@ -18,7 +19,6 @@ type ApiPlan = {
 type MonthlyTask = { id: string; planId: string; cycleMonth: string; title: string; service: string; dueDate: string | null; status: TaskStatus };
 type Plan = Omit<ApiPlan, "quotasJson" | "usageJson"> & { quotas: Numbers; usage: Numbers; paymentStatus: PaymentStatus };
 
-const publicPricingUrl = "https://sam22391577.github.io/samdesign-pricing/calculator/";
 const services = inquiryServiceGroups.flatMap((group) => [...group.services]);
 const money = new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", maximumFractionDigits: 0 });
 const planLabels: Record<PlanStatus, string> = { active: "合作中", paused: "暫停", ended: "已結束" };
@@ -179,17 +179,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
 
   return (
     <main className="inquiry-app monthly-app">
-      <aside className="inquiry-sidebar">
-        <a className="admin-brand" href={publicPricingUrl} aria-label="返回 Sam Design Studio 試算網站"><span className="admin-brand-mark">S</span><span><strong>SAM</strong><small>STUDIO CONSOLE</small></span></a>
-        <nav className="admin-nav" aria-label="後台導覽">
-          <span className="nav-label">工作台</span>
-          <a className="nav-item" href="/admin/inquiries"><span aria-hidden="true">▤</span> 客戶需求</a>
-          <a className="nav-item is-active" href="/admin/monthly"><span aria-hidden="true">◉</span> 月方案</a>
-          <span className="nav-label">管理</span>
-          <a className="nav-item" href={publicPricingUrl} target="_blank" rel="noreferrer"><span aria-hidden="true">⌁</span> 前台試算</a>
-        </nav>
-        <div className="admin-profile"><span className="profile-avatar">S</span><span><strong>{displayName}</strong><small>網站管理員</small></span></div>
-      </aside>
+      <AdminSidebar active="monthly" displayName={displayName} monthlyPlanCount={plans.length} />
 
       <section className="inquiry-main monthly-main">
         <header className="admin-header monthly-header">
