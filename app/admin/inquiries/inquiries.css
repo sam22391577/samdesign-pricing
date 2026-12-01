@@ -143,6 +143,14 @@
 .nav-item:hover { background: rgba(255,255,255,.58); }
 .nav-item.is-active { color: #fff; background: var(--admin-sage-dark); box-shadow: 0 8px 20px rgba(65,50,37,.14); }
 .nav-item.is-active > span { color: #dfe7e1; }
+.customer-nav-group { display: flex; flex-direction: column; gap: 5px; }
+.customer-nav-group > .nav-item { width: 100%; font-family: inherit; }
+.customer-nav-options { display: grid; padding-left: 28px; gap: 4px; }
+.customer-nav-options > button { display: flex; min-height: 38px; padding: 0 10px; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid transparent; border-radius: 9px; color: #6f6258; background: transparent; font-family: inherit; font-size: .875rem; font-weight: 650; text-align: left; cursor: pointer; }
+.customer-nav-options > button:hover { background: rgba(255,255,255,.58); }
+.customer-nav-options > button.is-active { color: var(--admin-sage-dark); border-color: rgba(79, 104, 87, .2); background: rgba(255,255,255,.72); }
+.customer-nav-options > button b { color: #7d6d60; font-size: .8125rem; font-weight: 700; white-space: nowrap; }
+.customer-nav-options > button.is-active b { color: var(--admin-sage-dark); }
 
 .admin-profile { display: flex; margin-top: auto; padding: 14px 7px 2px; align-items: center; gap: 9px; border-top: 1px solid var(--admin-line); }
 .profile-avatar { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; color: #fff; background: #6f5b49; font-family: Georgia, serif; }
@@ -194,7 +202,7 @@
 .metric-customer-list strong { font-size: .9375rem; }
 .metric-customer-list small { color: var(--admin-muted); font-size: .8125rem; }
 .metric-customer-empty { display: grid; min-height: 92px; place-items: center; color: var(--admin-muted); font-size: .875rem; }
-.response-panel { border: 1px solid var(--admin-line); border-radius: 17px; background: var(--admin-paper); box-shadow: 0 16px 44px rgba(65,50,37,.05); overflow: hidden; }
+.response-panel { scroll-margin-top: 18px; border: 1px solid var(--admin-line); border-radius: 17px; background: var(--admin-paper); box-shadow: 0 16px 44px rgba(65,50,37,.05); overflow: hidden; }
 .panel-heading { display: flex; min-height: 76px; padding: 0 22px; align-items: center; justify-content: space-between; }
 .panel-heading > div:first-child { display: flex; align-items: baseline; gap: 9px; }
 .panel-heading h2 { margin: 0; font-family: "Noto Serif TC", Georgia, serif; font-size: 1.1rem; font-weight: 600; }
@@ -1329,6 +1337,8 @@
   .admin-brand { padding: 0; }
   .admin-nav { margin-left: auto; flex-direction: row; }
   .admin-nav .nav-label, .admin-nav .nav-item:not(.is-active), .admin-profile { display: none; }
+  .customer-nav-group { position: relative; }
+  .customer-nav-options { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; width: 190px; padding: 8px; border: 1px solid var(--admin-line); border-radius: 11px; background: var(--admin-paper); box-shadow: 0 14px 34px rgba(65,50,37,.14); }
   .inquiry-main { padding: 22px 18px 36px; }
   .metric-grid { grid-template-columns: repeat(2, 1fr); }
   .admin-header { align-items: center; }

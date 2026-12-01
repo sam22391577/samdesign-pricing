@@ -2257,6 +2257,14 @@ test("customer workspace combines single services and monthly plans", async () =
   assert.match(dashboard, /const cooperationFilters/);
   assert.match(dashboard, /單次服務/);
   assert.match(dashboard, /className="cooperation-tabs"/);
+  assert.match(dashboard, /const \[customerNavOpen, setCustomerNavOpen\] = useState\(false\)/);
+  assert.match(dashboard, /aria-controls="customer-nav-options"/);
+  assert.match(dashboard, /客戶需求 <b>\{needsReplyCount\}<\/b>/);
+  assert.match(dashboard, /<span>單次需求<\/span><b>\{inquiries\.length\} 組<\/b>/);
+  assert.match(dashboard, /<span>月方案<\/span><b>\{monthlyPlans\.length\} 組<\/b>/);
+  assert.match(dashboard, /showCustomerType\("single"\)/);
+  assert.match(dashboard, /showCustomerType\("monthly"\)/);
+  assert.match(dashboard, /id="customer-list"/);
   assert.match(dashboard, /\{customerCount\} 位客戶/);
   assert.match(dashboard, /待我處理/);
   assert.match(dashboard, /<span>待處理<\/span>/);
@@ -2272,6 +2280,7 @@ test("customer workspace combines single services and monthly plans", async () =
   assert.match(dashboard, /filteredMonthlyPlanIds\.every/);
   assert.match(dashboard, /fetch\(`\/api\/monthly-plans\/\$\{encodeURIComponent\(plan\.id\)\}`/);
   assert.match(css, /\.cooperation-tabs/);
+  assert.match(css, /\.customer-nav-options/);
   assert.match(css, /\.work-type-tag\.is-monthly/);
   assert.match(css, /\.monthly-payment-badge/);
 });
