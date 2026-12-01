@@ -2263,6 +2263,11 @@ test("customer workspace combines single services and monthly plans", async () =
   assert.match(dashboard, /scheduleView === "unscheduled"/);
   assert.match(dashboard, /visibleMonthlyPlans\.map/);
   assert.match(dashboard, /monthly-table-row/);
+  assert.match(dashboard, /selectedMonthlyPlanIds/);
+  assert.match(dashboard, /toggleMonthlyPlanSelection\(plan\.id\)/);
+  assert.match(dashboard, /aria-label=\{`選取 \$\{plan\.clientName\} 的月方案`\}/);
+  assert.match(dashboard, /filteredMonthlyPlanIds\.every/);
+  assert.match(dashboard, /fetch\(`\/api\/monthly-plans\/\$\{encodeURIComponent\(plan\.id\)\}`/);
   assert.match(css, /\.cooperation-tabs/);
   assert.match(css, /\.work-type-tag\.is-monthly/);
   assert.match(css, /\.monthly-payment-badge/);

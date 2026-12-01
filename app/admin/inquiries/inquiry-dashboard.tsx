@@ -258,6 +258,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const [loadError, setLoadError] = useState("");
   const [updatingStatuses, setUpdatingStatuses] = useState<Set<string>>(() => new Set());
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [selectedMonthlyPlanIds, setSelectedMonthlyPlanIds] = useState<Set<string>>(() => new Set());
   const [batchStatus, setBatchStatus] = useState<InquiryStatus>("negotiating");
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchDeleteArmed, setBatchDeleteArmed] = useState(false);
@@ -368,8 +369,14 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const visibleMonthlyPlans = cooperationFilter === "single" ? [] : filteredMonthlyPlans;
 
   const selectedInquiries = inquiries.filter((inquiry) => selectedIds.has(inquiry.id));
+  const selectedMonthlyPlans = monthlyPlans.filter((plan) => selectedMonthlyPlanIds.has(plan.id));
   const filteredIds = visibleInquiries.map((inquiry) => inquiry.id);
-  const allFilteredSelected = filteredIds.length > 0 && filteredIds.every((id) => selectedIds.has(id));
+  const filteredMonthlyPlanIds = visibleMonthlyPlans.map((plan) => plan.id);
+  const selectedItemCount = selectedInquiries.length + selectedMonthlyPlans.length;
+  const visibleItemCount = filteredIds.length + filteredMonthlyPlanIds.length;
+  const allFilteredSelected = visibleItemCount > 0
+    && filteredIds.every((id) => selectedIds.has(id))
+    && filteredMonthlyPlanIds.every((id) => selectedMonthlyPlanIds.has(id));
   const detailInquiry = inquiries.find((inquiry) => inquiry.id === detailInquiryId) ?? null;
   const relatedInquiries = detailInquiry ? inquiries.filter((inquiry) => {
     const sameContact = detailInquiry.contact !== "未填寫" && inquiry.contact === detailInquiry.contact;
@@ -616,12 +623,28 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     });
   }
 
+  function toggleMonthlyPlanSelection(id: string) {
+    setBatchDeleteArmed(false);
+    setSelectedMonthlyPlanIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
   function toggleAllFiltered() {
     setBatchDeleteArmed(false);
     setSelectedIds((current) => {
       const next = new Set(current);
       if (allFilteredSelected) filteredIds.forEach((id) => next.delete(id));
       else filteredIds.forEach((id) => next.add(id));
+      return next;
+    });
+    setSelectedMonthlyPlanIds((current) => {
+      const next = new Set(current);
+      if (allFilteredSelected) filteredMonthlyPlanIds.forEach((id) => next.delete(id));
+      else filteredMonthlyPlanIds.forEach((id) => next.add(id));
       return next;
     });
   }
@@ -655,7 +678,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   }
 
   async function batchDelete() {
-    if (batchBusy || selectedInquiries.length === 0) return;
+    if (batchBusy || selectedItemCount === 0) return;
     if (!batchDeleteArmed) {
       setBatchDeleteArmed(true);
       return;
@@ -663,7 +686,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
     setBatchBusy(true);
     setLoadError("");
-    const results = await Promise.all(selectedInquiries.map(async (inquiry) => {
+    const inquiryResults = await Promise.all(selectedInquiries.map(async (inquiry) => {
       if (!inquiry.persisted) return { id: inquiry.id, ok: true };
       try {
         const response = await fetch(`/api/inquiries/${encodeURIComponent(inquiry.id)}`, {
@@ -676,12 +699,30 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       }
     }));
 
-    const successfulIds = new Set(results.filter((result) => result.ok).map((result) => result.id));
-    const failedIds = new Set(results.filter((result) => !result.ok).map((result) => result.id));
+    const monthlyPlanResults = await Promise.all(selectedMonthlyPlans.map(async (plan) => {
+      try {
+        const response = await fetch(`/api/monthly-plans/${encodeURIComponent(plan.id)}`, {
+          method: "DELETE",
+          headers: { accept: "application/json" },
+        });
+        return { id: plan.id, ok: response.ok };
+      } catch {
+        return { id: plan.id, ok: false };
+      }
+    }));
+
+    const successfulIds = new Set(inquiryResults.filter((result) => result.ok).map((result) => result.id));
+    const failedIds = new Set(inquiryResults.filter((result) => !result.ok).map((result) => result.id));
+    const successfulMonthlyPlanIds = new Set(monthlyPlanResults.filter((result) => result.ok).map((result) => result.id));
+    const failedMonthlyPlanIds = new Set(monthlyPlanResults.filter((result) => !result.ok).map((result) => result.id));
     setInquiries((current) => current.filter((inquiry) => !successfulIds.has(inquiry.id)));
     setSelectedIds(failedIds);
+    setMonthlyPlans((current) => current.filter((plan) => !successfulMonthlyPlanIds.has(plan.id)));
+    setMonthlyTasks((current) => current.filter((task) => !successfulMonthlyPlanIds.has(task.planId)));
+    setSelectedMonthlyPlanIds(failedMonthlyPlanIds);
     setDetailInquiryId((current) => current && successfulIds.has(current) ? null : current);
-    if (failedIds.size > 0) setLoadError(`${failedIds.size} 筆刪除失敗，已保留選取以便重試。`);
+    const failedCount = failedIds.size + failedMonthlyPlanIds.size;
+    if (failedCount > 0) setLoadError(`${failedCount} 筆刪除失敗，已保留選取以便重試。`);
     setBatchDeleteArmed(false);
     setBatchBusy(false);
   }
@@ -844,23 +885,25 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
             </div>
           )}
 
-          {selectedInquiries.length > 0 && (
+          {selectedItemCount > 0 && (
             <div className="batch-action-bar" aria-label="批次管理">
               <div className="batch-action-summary">
-                <strong>已選取 {selectedInquiries.length} 筆</strong>
-                <button type="button" onClick={() => { setSelectedIds(new Set()); setBatchDeleteArmed(false); }}>取消選取</button>
+                <strong>已選取 {selectedItemCount} 筆</strong>
+                <button type="button" onClick={() => { setSelectedIds(new Set()); setSelectedMonthlyPlanIds(new Set()); setBatchDeleteArmed(false); }}>取消選取</button>
               </div>
               <div className="batch-action-controls">
-                <label>
-                  <span className="sr-only">批次修改狀態</span>
-                  <select value={batchStatus} disabled={batchBusy} onChange={(event) => setBatchStatus(event.target.value as InquiryStatus)}>
-                    {editableStatuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}
-                  </select>
-                </label>
-                <button type="button" disabled={batchBusy} onClick={() => batchUpdateStatus(batchStatus)}>更新狀態</button>
-                <button type="button" disabled={batchBusy} onClick={() => batchUpdateStatus("archived")}>封存</button>
+                {selectedMonthlyPlans.length === 0 && <>
+                  <label>
+                    <span className="sr-only">批次修改狀態</span>
+                    <select value={batchStatus} disabled={batchBusy} onChange={(event) => setBatchStatus(event.target.value as InquiryStatus)}>
+                      {editableStatuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}
+                    </select>
+                  </label>
+                  <button type="button" disabled={batchBusy} onClick={() => batchUpdateStatus(batchStatus)}>更新狀態</button>
+                  <button type="button" disabled={batchBusy} onClick={() => batchUpdateStatus("archived")}>封存</button>
+                </>}
                 <button className={`batch-delete${batchDeleteArmed ? " is-armed" : ""}`} type="button" disabled={batchBusy} onClick={batchDelete}>
-                  {batchDeleteArmed ? `確認刪除 ${selectedInquiries.length} 筆` : "刪除"}
+                  {batchDeleteArmed ? `確認刪除 ${selectedItemCount} 筆` : "刪除"}
                 </button>
               </div>
             </div>
@@ -868,14 +911,14 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
           <div className="response-table-wrap">
             <table className="response-table">
-              <thead><tr><th><input className="selection-checkbox" type="checkbox" checked={allFilteredSelected} onChange={toggleAllFiltered} aria-label="選取目前顯示的全部單次需求" /></th><th>客戶</th><th>類型</th><th>服務／方案</th><th>日期</th><th>狀態</th></tr></thead>
+              <thead><tr><th><input className="selection-checkbox" type="checkbox" checked={allFilteredSelected} onChange={toggleAllFiltered} aria-label="選取目前顯示的全部項目" /></th><th>客戶</th><th>類型</th><th>服務／方案</th><th>日期</th><th>狀態</th></tr></thead>
               <tbody>
                 {visibleMonthlyPlans.map((plan) => {
                   const planTasks = monthlyTasks.filter((task) => task.planId === plan.id);
                   const nextTask = planTasks.filter((task) => task.dueDate && task.status !== "completed").sort((a, b) => (a.dueDate || "").localeCompare(b.dueDate || ""))[0];
                   return (
-                  <tr key={plan.id} className="is-clickable monthly-table-row" tabIndex={0} role="button" aria-label={`管理 ${plan.clientName} 的月方案`} onClick={() => { window.location.href = "/admin/monthly"; }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") window.location.href = "/admin/monthly"; }}>
-                    <td><span className="work-type-mini" aria-hidden="true">月</span></td>
+                  <tr key={plan.id} className={`is-clickable monthly-table-row${selectedMonthlyPlanIds.has(plan.id) ? " is-selected" : ""}`} tabIndex={0} role="button" aria-label={`管理 ${plan.clientName} 的月方案`} onClick={() => { window.location.href = "/admin/monthly"; }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") window.location.href = "/admin/monthly"; }}>
+                    <td><input className="selection-checkbox" type="checkbox" checked={selectedMonthlyPlanIds.has(plan.id)} onClick={(event) => event.stopPropagation()} onChange={() => toggleMonthlyPlanSelection(plan.id)} aria-label={`選取 ${plan.clientName} 的月方案`} /></td>
                     <td><div className="client-cell"><span className="client-avatar">{plan.clientName.slice(0, 1)}</span><span><strong>{plan.clientName}</strong><small>{plan.company || "個人委託"}</small></span></div></td>
                     <td><span className="work-type-tag is-monthly">月方案</span></td>
                     <td><div className="service-tags"><span>{plan.planName}</span></div></td>
@@ -898,8 +941,8 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
             <div className="mobile-response-list">
               {visibleMonthlyPlans.map((plan) => {
                 const planTasks = monthlyTasks.filter((task) => task.planId === plan.id && task.status !== "completed");
-                return <article key={plan.id} className="mobile-response-card monthly-mobile-card">
-                  <div className="mobile-card-topline"><span className="work-type-tag is-monthly">月方案</span><small>{monthlyPlanStatusLabels[plan.status]}</small></div>
+                return <article key={plan.id} className={`mobile-response-card monthly-mobile-card${selectedMonthlyPlanIds.has(plan.id) ? " is-selected" : ""}`}>
+                  <div className="mobile-card-topline"><span className="mobile-card-select"><input className="selection-checkbox" type="checkbox" checked={selectedMonthlyPlanIds.has(plan.id)} onChange={() => toggleMonthlyPlanSelection(plan.id)} aria-label={`選取 ${plan.clientName} 的月方案`} /><span className="work-type-tag is-monthly">月方案</span></span><small>{monthlyPlanStatusLabels[plan.status]}</small></div>
                   <button className="mobile-card-open" type="button" onClick={() => { window.location.href = "/admin/monthly"; }} aria-label={`管理 ${plan.clientName} 的月方案`}>
                     <span className="mobile-card-identity"><span className="client-avatar">{plan.clientName.slice(0, 1)}</span><span><strong>{plan.clientName}</strong><small>{plan.planName}</small></span></span>
                     <span className="mobile-card-footer"><span><small>日期</small><strong>{planTasks.find((task) => task.dueDate)?.dueDate || "尚未安排"}</strong></span><span><small>狀態</small><strong>{monthlyPlanStatusLabels[plan.status]}</strong></span></span>
