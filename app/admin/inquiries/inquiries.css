@@ -208,6 +208,26 @@
 .status-tabs button.is-active::after { background: var(--admin-sage-dark); }
 .status-tabs button.is-active span { color: #fff; background: var(--admin-sage-dark); }
 
+.cooperation-tabs { display: flex; min-height: 54px; padding: 9px 22px; align-items: center; gap: 7px; border-bottom: 1px solid var(--admin-line); background: var(--admin-paper-warm); }
+.cooperation-tabs button { display: inline-flex; min-height: 34px; padding: 0 12px; align-items: center; gap: 7px; border: 1px solid var(--admin-line); border-radius: 9px; color: #6e6258; background: var(--admin-paper); font-size: .875rem; font-weight: 700; cursor: pointer; }
+.cooperation-tabs button span { display: grid; min-width: 20px; height: 20px; padding: 0 5px; place-items: center; border-radius: 6px; color: #7d6d60; background: #eee8df; font-size: .75rem; }
+.cooperation-tabs button.is-active { color: #fff; border-color: var(--admin-sage-dark); background: var(--admin-sage-dark); }
+.cooperation-tabs button.is-active span { color: var(--admin-sage-dark); background: #fff; }
+
+.work-type-tag { display: inline-flex; width: max-content; min-height: 27px; padding: 0 9px; align-items: center; justify-content: center; border-radius: 7px; font-size: .8125rem; font-weight: 750; white-space: nowrap; }
+.work-type-tag.is-single { color: #695b50; background: #eee7de; }
+.work-type-tag.is-monthly { color: #4f715b; background: #e7efe8; }
+.work-type-mini { display: grid; width: 23px; height: 23px; place-items: center; border-radius: 6px; color: #4f715b; background: #e7efe8; font-size: .75rem; font-weight: 800; }
+.monthly-table-row { background: rgba(238,242,235,.28); }
+.monthly-table-row:hover { background: #f2f5ef !important; }
+.monthly-payment-badge, .monthly-plan-stage { display: inline-flex; min-height: 30px; padding: 0 9px; align-items: center; border-radius: 7px; font-size: .8125rem; font-weight: 750; white-space: nowrap; }
+.monthly-payment-badge { color: #a0574a; background: #f8e9e5; }
+.monthly-payment-badge.is-paid { color: #4f715b; background: #e7efe8; }
+.monthly-plan-stage.is-active { color: #4f715b; background: #e7efe8; }
+.monthly-plan-stage.is-paused { color: #896c3d; background: #f6edd9; }
+.monthly-plan-stage.is-ended { color: #727272; background: #ececec; }
+.monthly-mobile-card { border-left: 3px solid #718076; }
+
 .active-filter-bar { display: flex; min-height: 48px; padding: 9px 22px; align-items: center; flex-wrap: wrap; gap: 7px; border-bottom: 1px solid var(--admin-line); background: var(--admin-paper-warm); }
 .active-filter-bar > span { margin-right: 2px; color: #727a73; font-size: .8125rem; font-weight: 650; }
 .active-filter-bar button { display: inline-flex; min-height: 31px; padding: 0 9px; align-items: center; gap: 7px; border: 1px solid var(--admin-line); border-radius: 7px; color: #6f5b49; background: var(--admin-paper); font-size: .8125rem; font-weight: 650; cursor: pointer; }
@@ -1271,7 +1291,7 @@
   .record-grid { grid-template-columns: 1fr; }
   .record-sidebar { position: static; }
   .follow-up-list > button { grid-template-columns: 100px minmax(120px, .8fr) minmax(180px, 1.2fr); }
-  .follow-up-list > button > .reply-status { display: none; }
+  .follow-up-list > button > .reply-status, .follow-up-list > button > .work-type-tag { display: none; }
 }
 
 @media (max-width: 640px) {

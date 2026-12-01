@@ -63,7 +63,14 @@ export async function GET() {
   if (!(await canManageInquiries())) return unauthorizedResponse();
   try {
     await ensureInquirySchema();
-    const result = await getD1().prepare(`SELECT
+    const database = getD1();
+    const currentMonth = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Taipei",
+      year: "numeric",
+      month: "2-digit",
+    }).format(new Date());
+    const [result, monthlyPlans, monthlyTasks] = await Promise.all([
+      database.prepare(`SELECT
       id,
       submitted_at AS submittedAt,
       updated_at AS updatedAt,
@@ -87,8 +94,30 @@ export async function GET() {
       note
       FROM inquiries
       ORDER BY submitted_at DESC
-      LIMIT 250`).all();
-    return Response.json({ inquiries: result.results });
+      LIMIT 250`).all(),
+      database.prepare(`SELECT
+        p.id, p.client_name AS clientName, p.company, p.contact,
+        p.plan_name AS planName, p.monthly_fee AS monthlyFee,
+        p.start_month AS startMonth, p.end_month AS endMonth, p.status,
+        p.created_at AS createdAt,
+        c.payment_status AS paymentStatus
+        FROM monthly_plans p
+        LEFT JOIN monthly_cycles c ON c.plan_id = p.id AND c.month = ?
+        ORDER BY CASE p.status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END, p.client_name`)
+        .bind(currentMonth).all(),
+      database.prepare(`SELECT id, plan_id AS planId, title, service,
+        due_date AS dueDate, status
+        FROM monthly_tasks
+        WHERE cycle_month = ?
+        ORDER BY CASE WHEN due_date IS NULL THEN 1 ELSE 0 END, due_date, created_at`)
+        .bind(currentMonth).all(),
+    ]);
+    return Response.json({
+      inquiries: result.results,
+      monthlyPlans: monthlyPlans.results,
+      monthlyTasks: monthlyTasks.results,
+      monthlyPeriod: currentMonth,
+    });
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : "無法讀取問卷回覆。" }, { status: 500 });
   }

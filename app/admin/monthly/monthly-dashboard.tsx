@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-html-link-for-pages */
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { inquiryServiceGroups } from "../inquiries/service-options";
 
 type PlanStatus = "active" | "paused" | "ended";
@@ -16,7 +16,6 @@ type ApiPlan = {
   paymentStatus: PaymentStatus | null; paidAt: string | null;
 };
 type MonthlyTask = { id: string; planId: string; cycleMonth: string; title: string; service: string; dueDate: string | null; status: TaskStatus };
-type Client = { id: string; clientName: string; company: string; email: string; contact: string };
 type Plan = Omit<ApiPlan, "quotasJson" | "usageJson"> & { quotas: Numbers; usage: Numbers; paymentStatus: PaymentStatus };
 
 const publicPricingUrl = "https://sam22391577.github.io/samdesign-pricing/calculator/";
@@ -47,18 +46,18 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
   const [month, setMonth] = useState(currentMonth);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [tasks, setTasks] = useState<MonthlyTask[]>([]);
-  const [clients, setClients] = useState<Client[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [createStartMonth, setCreateStartMonth] = useState(currentMonth);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [deleteArmed, setDeleteArmed] = useState(false);
 
   const load = useCallback(async () => {
     setMessage("");
     try {
       const response = await fetch(`/api/monthly-plans?month=${encodeURIComponent(month)}`, { headers: { accept: "application/json" } });
-      const payload = await response.json() as { plans?: ApiPlan[]; tasks?: MonthlyTask[]; clients?: Client[]; error?: string };
+      const payload = await response.json() as { plans?: ApiPlan[]; tasks?: MonthlyTask[]; error?: string };
       if (!response.ok) throw new Error(payload.error || "無法載入月方案");
       const nextPlans = (payload.plans || []).map((plan) => ({
         ...plan,
@@ -68,7 +67,6 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
       }));
       setPlans(nextPlans);
       setTasks(payload.tasks || []);
-      setClients(payload.clients || []);
       setSelectedId((current) => current && nextPlans.some((plan) => plan.id === current) ? current : null);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "無法載入月方案。");
@@ -76,6 +74,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
   }, [month]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { setDeleteArmed(false); }, [selectedId]);
 
   const selected = plans.find((plan) => plan.id === selectedId) || null;
   const selectedTasks = selected ? tasks.filter((task) => task.planId === selected.id) : [];
@@ -111,7 +110,8 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     const ok = await send("/api/monthly-plans", {
       method: "POST",
       body: JSON.stringify({
-        inquiryId: form.get("inquiryId"), planName: form.get("planName"), monthlyFee: Number(form.get("monthlyFee")),
+        clientName: form.get("clientName"), company: form.get("company"), contact: form.get("contact"),
+        planName: form.get("planName"), monthlyFee: Number(form.get("monthlyFee")),
         startMonth: form.get("startMonth"), endMonth: form.get("endMonth") || null,
         paymentDay: Number(form.get("paymentDay")), quotas,
       }),
@@ -163,14 +163,15 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     await send(`/api/monthly-plans/${encodeURIComponent(task.planId)}/tasks/${encodeURIComponent(task.id)}`, { method: "DELETE" });
   }
 
-  const clientOptions = useMemo(() => {
-    const seen = new Set<string>();
-    return clients.filter((client) => {
-      const key = `${client.clientName}|${client.company}|${client.contact}|${client.email}`;
-      if (seen.has(key)) return false;
-      seen.add(key); return true;
-    });
-  }, [clients]);
+  async function deletePlan() {
+    if (!selected) return;
+    if (!deleteArmed) {
+      setDeleteArmed(true);
+      return;
+    }
+    const deleted = await send(`/api/monthly-plans/${encodeURIComponent(selected.id)}`, { method: "DELETE" });
+    if (deleted) setSelectedId(null);
+  }
 
   return (
     <main className="inquiry-app monthly-app">
@@ -233,7 +234,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
                 <span className={`plan-status ${plan.status}`}>{planLabels[plan.status]}</span><span className="row-arrow">›</span>
               </button>;
             })}
-          </div> : <div className="monthly-empty"><span>◎</span><h3>這個月份還沒有月方案</h3><p>按「新增月方案」從既有客戶開始建立。</p><button type="button" onClick={openCreatePlan}>新增第一個方案</button></div>}
+          </div> : <div className="monthly-empty"><span>◎</span><h3>這個月份還沒有月方案</h3><p>按「新增月方案」直接輸入客戶資料即可建立。</p><button type="button" onClick={openCreatePlan}>新增第一個方案</button></div>}
         </section>
       </section>
 
@@ -241,7 +242,9 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
         <form className="monthly-modal" onSubmit={createPlan}>
           <header><div><span>月方案</span><h2>新增合作方案</h2></div><button type="button" aria-label="關閉" onClick={() => setCreateOpen(false)}>×</button></header>
           <div className="monthly-form-grid">
-            <label className="wide"><span>選擇客戶</span><select name="inquiryId" required defaultValue=""><option value="" disabled>請選擇既有客戶</option>{clientOptions.map((client) => <option value={client.id} key={client.id}>{client.clientName}{client.company ? `｜${client.company}` : ""}</option>)}</select></label>
+            <label><span>客戶名稱</span><input name="clientName" required maxLength={80} placeholder="例如：王小姐" /></label>
+            <label><span>品牌／公司（選填）</span><input name="company" maxLength={120} placeholder="可留空" /></label>
+            <label className="wide"><span>聯絡方式（選填）</span><input name="contact" maxLength={180} placeholder="LINE、電話或 Email" /></label>
             <label><span>方案名稱</span><input name="planName" required placeholder="例如：社群內容月方案" /></label>
             <label><span>每月費用</span><input name="monthlyFee" required type="number" min="0" step="100" placeholder="30000" /></label>
             <label><span>開始月份</span><input name="startMonth" required type="month" value={createStartMonth} onChange={(event) => setCreateStartMonth(event.target.value)} /></label>
@@ -270,6 +273,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
             <div className="task-list">{selectedTasks.map((task) => <article key={task.id}><span><strong>{task.title}</strong><small>{task.service}{task.dueDate ? `・${task.dueDate} 交件` : "・未排日期"}</small></span><select value={task.status} onChange={(event) => setTaskStatus(task, event.target.value as TaskStatus)} aria-label={`${task.title}狀態`}>{(Object.keys(taskLabels) as TaskStatus[]).map((status) => <option key={status} value={status}>{taskLabels[status]}</option>)}</select><button type="button" aria-label={`刪除${task.title}`} onClick={() => deleteTask(task)}>×</button></article>)}{!selectedTasks.length && <p className="drawer-empty">本月尚未新增工作。</p>}</div>
           </section>
           <section className="payment-section"><div><span>本月收款</span><strong>{money.format(selected.monthlyFee)}</strong><small>約定每月 {selected.paymentDay} 日</small></div><button className={selected.paymentStatus === "paid" ? "paid" : ""} type="button" disabled={busy} onClick={() => updatePayment(selected.paymentStatus === "paid" ? "unpaid" : "paid")}>{selected.paymentStatus === "paid" ? "✓ 已收款" : "標記為已收款"}</button></section>
+          <section className="delete-plan-section"><div><strong>刪除月方案</strong><small>方案、每月紀錄與工作項目會一併刪除。</small></div><button className={deleteArmed ? "is-armed" : ""} type="button" disabled={busy} onClick={deletePlan}>{deleteArmed ? "再次確認刪除" : "刪除月方案"}</button></section>
         </aside>
       </div>}
     </main>

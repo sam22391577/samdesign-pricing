@@ -1,7 +1,9 @@
 import { cleanQuotas, cleanText, currentTaipeiMonth, d1, jsonError, requireMonthlyAdmin, validMonth } from "./utils";
 
 type NewPlanPayload = {
-  inquiryId?: string;
+  clientName?: string;
+  company?: string;
+  contact?: string;
   planName?: string;
   monthlyFee?: number;
   startMonth?: string;
@@ -57,21 +59,20 @@ export async function POST(request: Request) {
   if (denied) return denied;
   try {
     const payload = await request.json() as NewPlanPayload;
-    const inquiryId = cleanText(payload.inquiryId, 120);
+    const clientName = cleanText(payload.clientName, 80);
+    const company = cleanText(payload.company, 120);
+    const contact = cleanText(payload.contact, 180);
     const planName = cleanText(payload.planName, 100);
     const startMonth = cleanText(payload.startMonth, 7);
     const endMonth = payload.endMonth ? cleanText(payload.endMonth, 7) : null;
     const monthlyFee = Math.round(Number(payload.monthlyFee));
     const paymentDay = Math.round(Number(payload.paymentDay));
     const quotas = cleanQuotas(payload.quotas);
-    if (!inquiryId || !planName || !validMonth(startMonth)) return Response.json({ error: "請選擇客戶並填寫方案名稱與開始月份。" }, { status: 400 });
+    if (!clientName || !planName || !validMonth(startMonth)) return Response.json({ error: "請填寫客戶名稱、方案名稱與開始月份。" }, { status: 400 });
     if (endMonth && (!validMonth(endMonth) || endMonth < startMonth)) return Response.json({ error: "結束月份不可早於開始月份。" }, { status: 400 });
     if (!Number.isFinite(monthlyFee) || monthlyFee < 0) return Response.json({ error: "月費格式不正確。" }, { status: 400 });
     if (!Number.isFinite(paymentDay) || paymentDay < 1 || paymentDay > 28) return Response.json({ error: "收款日請選擇 1 至 28 日。" }, { status: 400 });
     const database = d1();
-    const client = await database.prepare(`SELECT client_name AS clientName, company, email, contact
-      FROM inquiries WHERE id = ?`).bind(inquiryId).first<{ clientName: string; company: string; email: string; contact: string }>();
-    if (!client) return Response.json({ error: "找不到選擇的客戶。" }, { status: 404 });
     const id = `MP-${crypto.randomUUID()}`;
     const now = new Date().toISOString();
     await database.batch([
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
         (id, inquiry_id, client_name, company, contact, plan_name, monthly_fee, start_month, end_month,
          payment_day, quotas_json, status, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`)
-        .bind(id, inquiryId, client.clientName, client.company || "", client.contact || client.email || "", planName, monthlyFee, startMonth, endMonth, paymentDay, JSON.stringify(quotas), now, now),
+        .bind(id, null, clientName, company, contact, planName, monthlyFee, startMonth, endMonth, paymentDay, JSON.stringify(quotas), now, now),
       database.prepare(`INSERT INTO monthly_cycles
         (id, plan_id, month, usage_json, payment_status, created_at, updated_at)
         VALUES (?, ?, ?, '{}', 'unpaid', ?, ?)`)

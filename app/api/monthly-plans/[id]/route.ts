@@ -48,3 +48,22 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return jsonError(error, "更新月方案失敗。");
   }
 }
+
+export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const denied = await requireMonthlyAdmin();
+  if (denied) return denied;
+  try {
+    const { id } = await context.params;
+    const database = d1();
+    const plan = await database.prepare("SELECT id FROM monthly_plans WHERE id = ?").bind(id).first();
+    if (!plan) return Response.json({ error: "找不到這個月方案。" }, { status: 404 });
+    await database.batch([
+      database.prepare("DELETE FROM monthly_tasks WHERE plan_id = ?").bind(id),
+      database.prepare("DELETE FROM monthly_cycles WHERE plan_id = ?").bind(id),
+      database.prepare("DELETE FROM monthly_plans WHERE id = ?").bind(id),
+    ]);
+    return Response.json({ ok: true });
+  } catch (error) {
+    return jsonError(error, "刪除月方案失敗。");
+  }
+}

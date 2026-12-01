@@ -119,6 +119,12 @@
 .payment-section strong { font-family: Georgia, serif; font-size: 1.35rem; font-weight: 500; }
 .payment-section button { min-height: 39px; padding: 0 13px; border: 0; border-radius: 8px; color: #fff; background: var(--admin-sage-dark); font-size: .78rem; font-weight: 700; cursor: pointer; }
 .payment-section button.paid { color: #4f715b; border: 1px solid #b8cbbd; background: #fff; }
+.delete-plan-section { display: flex; margin: 0 24px 34px; padding: 16px 0 0; align-items: center; justify-content: space-between; gap: 18px; border-top: 1px solid var(--admin-line); }
+.delete-plan-section > div { display: flex; flex-direction: column; gap: 4px; }
+.delete-plan-section strong { color: #6f6258; font-size: .875rem; }
+.delete-plan-section small { color: #8b837b; font-size: .78rem; }
+.delete-plan-section button { min-height: 39px; padding: 0 13px; border: 1px solid #d7aaa3; border-radius: 8px; color: #a1483b; background: #fff8f6; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.delete-plan-section button.is-armed { color: #fff; border-color: #a1483b; background: #a1483b; }
 
 @media (max-width: 1180px) {
   .monthly-row { grid-template-columns: minmax(170px, 1.15fr) 1fr .8fr .8fr auto 18px; }

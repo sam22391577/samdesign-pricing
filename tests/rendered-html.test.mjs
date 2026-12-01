@@ -2210,3 +2210,53 @@ test("monthly plan APIs validate private plan, cycle, and task updates", async (
   assert.match(taskItemApi, /UPDATE monthly_tasks/);
   assert.match(taskItemApi, /DELETE FROM monthly_tasks/);
 });
+
+test("monthly plans accept manual client names and support confirmed deletion", async () => {
+  const [dashboard, listApi, planApi, css] = await Promise.all([
+    readFile(new URL("../app/admin/monthly/monthly-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/monthly-plans/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/monthly-plans/[id]/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/monthly/monthly.css", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(dashboard, /name="clientName" required/);
+  assert.match(dashboard, /name="company"/);
+  assert.match(dashboard, /name="contact"/);
+  assert.doesNotMatch(dashboard, /name="inquiryId"/);
+  assert.match(dashboard, /const \[deleteArmed, setDeleteArmed\]/);
+  assert.match(dashboard, /再次確認刪除/);
+  assert.match(dashboard, /method: "DELETE"/);
+  assert.match(listApi, /clientName = cleanText\(payload\.clientName/);
+  assert.match(listApi, /\.bind\(id, null, clientName, company, contact/);
+  assert.doesNotMatch(listApi, /FROM inquiries WHERE id = \?/);
+  assert.match(planApi, /export async function DELETE/);
+  assert.match(planApi, /DELETE FROM monthly_tasks WHERE plan_id = \?/);
+  assert.match(planApi, /DELETE FROM monthly_cycles WHERE plan_id = \?/);
+  assert.match(planApi, /DELETE FROM monthly_plans WHERE id = \?/);
+  assert.match(css, /\.delete-plan-section/);
+});
+
+test("customer workspace combines single services and monthly plans", async () => {
+  const [dashboard, api, css] = await Promise.all([
+    readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/inquiries/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/inquiries/inquiries.css", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(api, /monthlyPlans: monthlyPlans\.results/);
+  assert.match(api, /monthlyTasks: monthlyTasks\.results/);
+  assert.match(api, /LEFT JOIN monthly_cycles/);
+  assert.match(dashboard, /const cooperationFilters/);
+  assert.match(dashboard, /單次服務/);
+  assert.match(dashboard, /className="cooperation-tabs"/);
+  assert.match(dashboard, /全部客戶/);
+  assert.match(dashboard, /待我處理/);
+  assert.match(dashboard, /進行中/);
+  assert.match(dashboard, /今日到期/);
+  assert.match(dashboard, /const scheduledWork =/);
+  assert.match(dashboard, /visibleMonthlyPlans\.map/);
+  assert.match(dashboard, /monthly-table-row/);
+  assert.match(css, /\.cooperation-tabs/);
+  assert.match(css, /\.work-type-tag\.is-monthly/);
+  assert.match(css, /\.monthly-payment-badge/);
+});
