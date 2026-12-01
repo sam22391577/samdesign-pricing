@@ -129,7 +129,6 @@ export async function POST(request: Request) {
 
     const id = formatInquiryId();
     const submittedAt = new Date().toISOString();
-    const defaultNextFollowUpAt = new Date(new Date(submittedAt).getTime() + 5 * 24 * 60 * 60 * 1000).toISOString();
     await ensureInquirySchema();
     await getD1().prepare(`INSERT INTO inquiries (
       id, submitted_at, updated_at, client_name, company, email, contact,
@@ -151,7 +150,7 @@ export async function POST(request: Request) {
         budget,
         JSON.stringify(normalizedSummary),
         JSON.stringify(payload.answers ?? {}),
-        defaultNextFollowUpAt,
+        null,
         isManualEntry ? "聯絡客戶確認需求" : "",
       ).run();
 
@@ -188,7 +187,7 @@ export async function POST(request: Request) {
       priority: "normal",
       assignee: "Sam",
       lastContactAt: null,
-      nextFollowUpAt: defaultNextFollowUpAt,
+      nextFollowUpAt: null,
       nextAction: "聯絡客戶確認需求",
       note: "",
     } : { id, submittedAt };

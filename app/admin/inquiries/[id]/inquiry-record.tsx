@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { compactInquirySummary } from "../compact-summary";
-import { caseStageLabels, defaultWorkflowAction, editableCaseStages, getActionAfterResponse, getSuggestedFollowUpAt, getWorkflowAction, getWorkflowActionsForStage, normalizeCaseStage, type CaseStage } from "../workflow-options";
+import { caseStageLabels, defaultWorkflowAction, editableCaseStages, getActionAfterResponse, getWorkflowAction, getWorkflowActionsForStage, normalizeCaseStage, type CaseStage } from "../workflow-options";
 
 type InquiryStatus = CaseStage;
 type ReplyStatus = "needs_reply" | "waiting_client" | "client_replied" | "scheduled" | "paused" | "completed";
@@ -101,7 +101,6 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
   const [deleting, setDeleting] = useState(false);
   const [contactCopied, setContactCopied] = useState(false);
   const [selectedCaseStage, setSelectedCaseStage] = useState<CaseStage>("new");
-  const [defaultFollowUpAt] = useState(() => new Date(new Date().getTime() + 5 * 24 * 60 * 60 * 1000).toISOString());
 
   useEffect(() => {
     let cancelled = false;
@@ -160,7 +159,7 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
       replyStatus: responseAction.replyStatus,
       lastContactAt: new Date().toISOString(),
       nextAction: responseAction.value,
-      nextFollowUpAt: getSuggestedFollowUpAt(responseAction) || null,
+      nextFollowUpAt: inquiry.nextFollowUpAt,
     });
   }
 
@@ -168,7 +167,7 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
     if (!inquiry) return;
     const action = getWorkflowAction(value);
     if (!action) return;
-    setInquiry({ ...inquiry, nextAction: action.value, replyStatus: action.replyStatus, nextFollowUpAt: getSuggestedFollowUpAt(action) || null });
+    setInquiry({ ...inquiry, nextAction: action.value, replyStatus: action.replyStatus });
   }
 
   function selectCaseStage(stage: CaseStage) {
@@ -185,7 +184,7 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
       status: workflowAction.caseStage,
       replyStatus: inquiry.replyStatus,
       nextAction: inquiry.nextAction,
-      nextFollowUpAt: workflowAction.followUpDays === null ? null : inquiry.nextFollowUpAt || getSuggestedFollowUpAt(workflowAction) || defaultFollowUpAt,
+      nextFollowUpAt: inquiry.nextFollowUpAt || null,
     });
   }
 
@@ -325,8 +324,8 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
               </fieldset>
               <fieldset className="follow-up-preset-picker record-follow-up-picker">
                 <legend>下次追蹤</legend>
-                <label className="custom-follow-up-date"><span>選擇追蹤日期</span><input type="date" value={toDateInputValue(inquiry.nextFollowUpAt || defaultFollowUpAt)} onChange={(event) => setInquiry({ ...inquiry, nextFollowUpAt: followUpDateToIso(event.target.value) })} /></label>
-                <small className="quick-workflow-auto-note">新需求預設 5 天後；選定日期會安排於上午 9:00。</small>
+                <label className="custom-follow-up-date"><span>選擇追蹤日期</span><input type="date" value={toDateInputValue(inquiry.nextFollowUpAt || "")} onChange={(event) => setInquiry({ ...inquiry, nextFollowUpAt: followUpDateToIso(event.target.value) })} /></label>
+                <small className="quick-workflow-auto-note">選定日期會安排於上午 9:00；未選則不安排追蹤。</small>
               </fieldset>
               <div className="workflow-selection-summary"><span>套用後狀態</span><strong>{replyStatusLabels[inquiry.replyStatus]}</strong></div>
               <div className="record-workflow-actions"><button type="button" disabled={saving} onClick={markResponded}>標記已回覆客戶</button><button type="button" disabled={saving} onClick={saveWorkflow}>{saving ? "儲存中…" : "套用安排"}</button></div>

@@ -18,7 +18,6 @@ export type WorkflowAction = {
   replyStatus: WorkflowReplyStatus;
   availableIn: CaseStage;
   caseStage: CaseStage;
-  followUpDays: number | null;
 };
 
 export const caseStageLabels: Record<CaseStage, string> = {
@@ -38,43 +37,36 @@ export const secondaryCaseStages: CaseStage[] = ["paused", "lost", "archived"];
 export const editableCaseStages: CaseStage[] = [...primaryCaseStages, ...secondaryCaseStages];
 
 export const workflowActions: WorkflowAction[] = [
-  { value: "聯絡客戶確認需求", label: "確認客戶需求", helper: "待我處理・3 天", replyStatus: "needs_reply", availableIn: "new", caseStage: "new", followUpDays: 3 },
-  { value: "請客戶補充資料", label: "請客戶補資料", helper: "待我處理・3 天", replyStatus: "needs_reply", availableIn: "new", caseStage: "new", followUpDays: 3 },
-  { value: "等待需求回覆", label: "等待需求回覆", helper: "等待客戶・5 天", replyStatus: "waiting_client", availableIn: "new", caseStage: "new", followUpDays: 5 },
-  { value: "製作正式報價", label: "製作正式報價", helper: "進入報價・3 天", replyStatus: "scheduled", availableIn: "new", caseStage: "negotiating", followUpDays: 3 },
+  { value: "聯絡客戶確認需求", label: "確認客戶需求", helper: "待我處理", replyStatus: "needs_reply", availableIn: "new", caseStage: "new" },
+  { value: "請客戶補充資料", label: "請客戶補資料", helper: "待我處理", replyStatus: "needs_reply", availableIn: "new", caseStage: "new" },
+  { value: "等待需求回覆", label: "等待需求回覆", helper: "等待客戶", replyStatus: "waiting_client", availableIn: "new", caseStage: "new" },
+  { value: "製作正式報價", label: "製作正式報價", helper: "進入報價", replyStatus: "scheduled", availableIn: "new", caseStage: "negotiating" },
 
-  { value: "寄送正式報價", label: "寄送正式報價", helper: "待我處理・3 天", replyStatus: "needs_reply", availableIn: "negotiating", caseStage: "negotiating", followUpDays: 3 },
-  { value: "等待客戶確認合作", label: "等待客戶確認", helper: "等待客戶・5 天", replyStatus: "waiting_client", availableIn: "negotiating", caseStage: "negotiating", followUpDays: 5 },
+  { value: "寄送正式報價", label: "寄送正式報價", helper: "待我處理", replyStatus: "needs_reply", availableIn: "negotiating", caseStage: "negotiating" },
+  { value: "等待客戶確認合作", label: "等待客戶確認", helper: "等待客戶", replyStatus: "waiting_client", availableIn: "negotiating", caseStage: "negotiating" },
 
-  { value: "等待訂金", label: "等待訂金", helper: "等待客戶・5 天", replyStatus: "waiting_client", availableIn: "confirmed", caseStage: "confirmed", followUpDays: 5 },
-  { value: "等待客戶提供素材", label: "等待客戶提供素材", helper: "等待客戶・5 天", replyStatus: "waiting_client", availableIn: "confirmed", caseStage: "confirmed", followUpDays: 5 },
-  { value: "安排製作檔期", label: "安排製作檔期", helper: "進入製作・3 天", replyStatus: "scheduled", availableIn: "confirmed", caseStage: "production", followUpDays: 3 },
+  { value: "等待訂金", label: "等待訂金", helper: "等待客戶", replyStatus: "waiting_client", availableIn: "confirmed", caseStage: "confirmed" },
+  { value: "等待客戶提供素材", label: "等待客戶提供素材", helper: "等待客戶", replyStatus: "waiting_client", availableIn: "confirmed", caseStage: "confirmed" },
+  { value: "安排製作檔期", label: "安排製作檔期", helper: "進入製作", replyStatus: "scheduled", availableIn: "confirmed", caseStage: "production" },
 
-  { value: "開始製作", label: "開始製作", helper: "製作處理・3 天", replyStatus: "scheduled", availableIn: "production", caseStage: "production", followUpDays: 3 },
-  { value: "寄送初稿", label: "寄送初稿", helper: "待我處理・3 天", replyStatus: "scheduled", availableIn: "production", caseStage: "production", followUpDays: 3 },
-  { value: "等待客戶回覆", label: "等待初稿回覆", helper: "等待客戶・5 天", replyStatus: "waiting_client", availableIn: "production", caseStage: "production", followUpDays: 5 },
-  { value: "安排修改", label: "安排修改", helper: "製作處理・3 天", replyStatus: "scheduled", availableIn: "production", caseStage: "production", followUpDays: 3 },
-  { value: "寄送修改稿", label: "寄送修改稿", helper: "待我處理・3 天", replyStatus: "scheduled", availableIn: "production", caseStage: "production", followUpDays: 3 },
-  { value: "等待定稿確認", label: "等待定稿確認", helper: "等待客戶・5 天", replyStatus: "waiting_client", availableIn: "production", caseStage: "production", followUpDays: 5 },
+  { value: "開始製作", label: "開始製作", helper: "製作處理", replyStatus: "scheduled", availableIn: "production", caseStage: "production" },
+  { value: "寄送初稿", label: "寄送初稿", helper: "待我處理", replyStatus: "scheduled", availableIn: "production", caseStage: "production" },
+  { value: "等待客戶回覆", label: "等待初稿回覆", helper: "等待客戶", replyStatus: "waiting_client", availableIn: "production", caseStage: "production" },
+  { value: "安排修改", label: "安排修改", helper: "製作處理", replyStatus: "scheduled", availableIn: "production", caseStage: "production" },
+  { value: "寄送修改稿", label: "寄送修改稿", helper: "待我處理", replyStatus: "scheduled", availableIn: "production", caseStage: "production" },
+  { value: "等待定稿確認", label: "等待定稿確認", helper: "等待客戶", replyStatus: "waiting_client", availableIn: "production", caseStage: "production" },
 
-  { value: "等待尾款", label: "等待尾款", helper: "等待客戶・3 天", replyStatus: "waiting_client", availableIn: "delivery", caseStage: "delivery", followUpDays: 3 },
-  { value: "交付成品", label: "交付成品", helper: "待我處理・3 天", replyStatus: "scheduled", availableIn: "delivery", caseStage: "delivery", followUpDays: 3 },
-  { value: "等待交付確認", label: "等待交付確認", helper: "等待客戶・3 天", replyStatus: "waiting_client", availableIn: "delivery", caseStage: "delivery", followUpDays: 3 },
+  { value: "等待尾款", label: "等待尾款", helper: "等待客戶", replyStatus: "waiting_client", availableIn: "delivery", caseStage: "delivery" },
+  { value: "交付成品", label: "交付成品", helper: "待我處理", replyStatus: "scheduled", availableIn: "delivery", caseStage: "delivery" },
+  { value: "等待交付確認", label: "等待交付確認", helper: "等待客戶", replyStatus: "waiting_client", availableIn: "delivery", caseStage: "delivery" },
 
-  { value: "完成並結案", label: "完成並結案", helper: "結案後不再追蹤", replyStatus: "completed", availableIn: "completed", caseStage: "completed", followUpDays: null },
-  { value: "暫緩追蹤", label: "暫緩追蹤", helper: "14 天後再追蹤", replyStatus: "paused", availableIn: "paused", caseStage: "paused", followUpDays: 14 },
-  { value: "未合作", label: "標記未合作", helper: "結束追蹤", replyStatus: "completed", availableIn: "lost", caseStage: "lost", followUpDays: null },
-  { value: "封存案件", label: "封存案件", helper: "移至封存", replyStatus: "completed", availableIn: "archived", caseStage: "archived", followUpDays: null },
+  { value: "完成並結案", label: "完成並結案", helper: "結案後不再追蹤", replyStatus: "completed", availableIn: "completed", caseStage: "completed" },
+  { value: "暫緩追蹤", label: "暫緩追蹤", helper: "暫緩案件", replyStatus: "paused", availableIn: "paused", caseStage: "paused" },
+  { value: "未合作", label: "標記未合作", helper: "結束追蹤", replyStatus: "completed", availableIn: "lost", caseStage: "lost" },
+  { value: "封存案件", label: "封存案件", helper: "移至封存", replyStatus: "completed", availableIn: "archived", caseStage: "archived" },
 ];
 
 export const defaultWorkflowAction = workflowActions[0];
-
-export const followUpPresets = [
-  { value: "0", label: "今天", days: 0 },
-  { value: "3", label: "3 天後", days: 3 },
-  { value: "5", label: "5 天後", days: 5 },
-  { value: "7", label: "7 天後", days: 7 },
-] as const;
 
 const responseFollowUpActionValues: Record<string, string> = {
   聯絡客戶確認需求: "等待需求回覆",
@@ -151,12 +143,4 @@ export function normalizeCaseStage(value: string, nextAction = ""): CaseStage {
 export function getActionAfterResponse(value: string) {
   const currentAction = getWorkflowAction(value) ?? defaultWorkflowAction;
   return getWorkflowAction(responseFollowUpActionValues[value]) ?? currentAction;
-}
-
-export function getSuggestedFollowUpAt(action: WorkflowAction, now = new Date()) {
-  return action.followUpDays === null ? "" : followUpAfterDays(action.followUpDays, now);
-}
-
-export function followUpAfterDays(days: number, now = new Date()) {
-  return new Date(now.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
 }
