@@ -2157,7 +2157,14 @@ test("monthly plan workspace keeps quota, work, and payment management simple", 
 
   assert.match(page, /MonthlyDashboard/);
   assert.match(page, /requireChatGPTUser\("\/admin\/monthly"\)/);
-  assert.match(dashboard, /type="month" value=\{month\}/);
+  assert.match(dashboard, /className="month-tabs" role="tablist"/);
+  assert.match(dashboard, /monthTabs\.map/);
+  assert.match(dashboard, />上一年<\/button>/);
+  assert.match(dashboard, />下一年<\/button>/);
+  assert.match(dashboard, /aria-selected=\{month === value\}/);
+  assert.match(dashboard, /name="startMonth" required type="month"/);
+  assert.match(dashboard, /name="endMonth" type="month"/);
+  assert.match(dashboard, /endMonth: form\.get\("endMonth"\) \|\| null/);
   assert.match(dashboard, /合作中的方案/);
   assert.match(dashboard, /進行中的工作/);
   assert.match(dashboard, /待收款/);
@@ -2170,6 +2177,8 @@ test("monthly plan workspace keeps quota, work, and payment management simple", 
   assert.match(dashboard, /新增月方案/);
   assert.match(css, /\.monthly-row/);
   assert.match(css, /\.monthly-drawer/);
+  assert.match(css, /\.month-tabs-panel/);
+  assert.match(css, /\.month-tabs button\.is-active::after/);
   assert.match(schema, /monthlyPlans = sqliteTable\("monthly_plans"/);
   assert.match(schema, /monthlyCycles = sqliteTable\("monthly_cycles"/);
   assert.match(schema, /monthlyTasks = sqliteTable\("monthly_tasks"/);
@@ -2194,6 +2203,7 @@ test("monthly plan APIs validate private plan, cycle, and task updates", async (
   assert.match(utils, /\^\\d\{4\}-\(0\[1-9\]\|1\[0-2\]\)\$/);
   assert.match(planApi, /planStatuses\.has/);
   assert.match(planApi, /paymentDay/);
+  assert.match(planApi, /結束月份不可早於開始月份/);
   assert.match(cycleApi, /paymentStatuses\.has/);
   assert.match(cycleApi, /usage_json = \?/);
   assert.match(taskApi, /taskStatuses\.has/);

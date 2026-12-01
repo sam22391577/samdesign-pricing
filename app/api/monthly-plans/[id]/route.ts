@@ -29,6 +29,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     }
     if (payload.endMonth !== undefined) {
       if (payload.endMonth !== null && !validMonth(payload.endMonth)) return Response.json({ error: "結束月份格式不正確。" }, { status: 400 });
+      if (payload.endMonth !== null) {
+        const plan = await d1().prepare("SELECT start_month AS startMonth FROM monthly_plans WHERE id = ?").bind(id).first<{ startMonth: string }>();
+        if (!plan) return Response.json({ error: "找不到這個月方案。" }, { status: 404 });
+        if (payload.endMonth < plan.startMonth) return Response.json({ error: "結束月份不可早於開始月份。" }, { status: 400 });
+      }
       updates.push("end_month = ?"); values.push(payload.endMonth);
     }
     if (payload.quotas !== undefined) {

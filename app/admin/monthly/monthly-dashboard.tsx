@@ -39,6 +39,10 @@ function monthLabel(value: string) {
   return `${year} 年 ${Number(month)} 月`;
 }
 
+function setMonthYear(value: string, year: number) {
+  return `${year}-${value.slice(5, 7)}`;
+}
+
 export default function MonthlyDashboard({ displayName }: { displayName: string }) {
   const [month, setMonth] = useState(currentMonth);
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -46,6 +50,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
   const [clients, setClients] = useState<Client[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [createStartMonth, setCreateStartMonth] = useState(currentMonth);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -77,6 +82,13 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
   const openTasks = tasks.filter((task) => task.status !== "completed").length;
   const activeCount = plans.filter((plan) => plan.status === "active").length;
   const unpaidCount = plans.filter((plan) => plan.paymentStatus === "unpaid" && plan.status !== "ended").length;
+  const selectedYear = Number(month.slice(0, 4));
+  const monthTabs = Array.from({ length: 12 }, (_, index) => `${selectedYear}-${String(index + 1).padStart(2, "0")}`);
+
+  function openCreatePlan() {
+    setCreateStartMonth(month);
+    setCreateOpen(true);
+  }
 
   async function send(url: string, init: RequestInit) {
     setBusy(true); setMessage("");
@@ -100,7 +112,8 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
       method: "POST",
       body: JSON.stringify({
         inquiryId: form.get("inquiryId"), planName: form.get("planName"), monthlyFee: Number(form.get("monthlyFee")),
-        startMonth: form.get("startMonth"), paymentDay: Number(form.get("paymentDay")), quotas,
+        startMonth: form.get("startMonth"), endMonth: form.get("endMonth") || null,
+        paymentDay: Number(form.get("paymentDay")), quotas,
       }),
     });
     if (ok) setCreateOpen(false);
@@ -124,7 +137,11 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     const form = new FormData(event.currentTarget);
     await send(`/api/monthly-plans/${encodeURIComponent(selected.id)}`, {
       method: "PATCH",
-      body: JSON.stringify({ planName: form.get("planName"), monthlyFee: Number(form.get("monthlyFee")), paymentDay: Number(form.get("paymentDay")), status: form.get("status") }),
+      body: JSON.stringify({
+        planName: form.get("planName"), monthlyFee: Number(form.get("monthlyFee")),
+        paymentDay: Number(form.get("paymentDay")), endMonth: form.get("endMonth") || null,
+        status: form.get("status"),
+      }),
     });
   }
 
@@ -172,9 +189,26 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
       <section className="inquiry-main monthly-main">
         <header className="admin-header monthly-header">
           <div><p>固定合作管理</p><h1>月方案</h1><span className="admin-header-subtitle">每月只看額度、工作與收款，快速掌握進度。</span></div>
-          <div className="monthly-header-actions"><label><span>查看月份</span><input type="month" value={month} onChange={(event) => setMonth(event.target.value)} /></label><button className="primary-admin-button" type="button" onClick={() => setCreateOpen(true)}>新增月方案</button></div>
+          <div className="monthly-header-actions"><button className="primary-admin-button" type="button" onClick={openCreatePlan}>新增月方案</button></div>
         </header>
         {message && <div className="admin-sync-note" role="status">{message}</div>}
+        <nav className="month-tabs-panel" aria-label="選擇月份">
+          <div className="month-year-switcher">
+            <button type="button" onClick={() => setMonth(setMonthYear(month, selectedYear - 1))}>上一年</button>
+            <strong>{selectedYear} 年</strong>
+            <button type="button" onClick={() => setMonth(setMonthYear(month, selectedYear + 1))}>下一年</button>
+          </div>
+          <div className="month-tabs" role="tablist" aria-label={`${selectedYear} 年月份`}>
+            {monthTabs.map((value, index) => <button
+              key={value}
+              className={month === value ? "is-active" : ""}
+              type="button"
+              role="tab"
+              aria-selected={month === value}
+              onClick={() => setMonth(value)}
+            >{index + 1} 月</button>)}
+          </div>
+        </nav>
         <section className="monthly-metrics" aria-label="月方案摘要">
           <article><span>合作中的方案</span><strong>{activeCount}</strong><small>本月有效</small></article>
           <article><span>進行中的工作</span><strong>{openTasks}</strong><small>尚未完成</small></article>
@@ -199,7 +233,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
                 <span className={`plan-status ${plan.status}`}>{planLabels[plan.status]}</span><span className="row-arrow">›</span>
               </button>;
             })}
-          </div> : <div className="monthly-empty"><span>◎</span><h3>這個月份還沒有月方案</h3><p>按「新增月方案」從既有客戶開始建立。</p><button type="button" onClick={() => setCreateOpen(true)}>新增第一個方案</button></div>}
+          </div> : <div className="monthly-empty"><span>◎</span><h3>這個月份還沒有月方案</h3><p>按「新增月方案」從既有客戶開始建立。</p><button type="button" onClick={openCreatePlan}>新增第一個方案</button></div>}
         </section>
       </section>
 
@@ -210,7 +244,8 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
             <label className="wide"><span>選擇客戶</span><select name="inquiryId" required defaultValue=""><option value="" disabled>請選擇既有客戶</option>{clientOptions.map((client) => <option value={client.id} key={client.id}>{client.clientName}{client.company ? `｜${client.company}` : ""}</option>)}</select></label>
             <label><span>方案名稱</span><input name="planName" required placeholder="例如：社群內容月方案" /></label>
             <label><span>每月費用</span><input name="monthlyFee" required type="number" min="0" step="100" placeholder="30000" /></label>
-            <label><span>開始月份</span><input name="startMonth" required type="month" defaultValue={month} /></label>
+            <label><span>開始月份</span><input name="startMonth" required type="month" value={createStartMonth} onChange={(event) => setCreateStartMonth(event.target.value)} /></label>
+            <label><span>結束月份（選填）</span><input name="endMonth" type="month" min={createStartMonth} /></label>
             <label><span>每月收款日</span><input name="paymentDay" required type="number" min="1" max="28" defaultValue="5" /></label>
           </div>
           <fieldset className="quota-editor"><legend>每月服務額度 <small>只填有包含的項目</small></legend><div>{services.map((service) => <label key={service}><span>{service}</span><input name={`quota:${service}`} type="number" min="0" max="999" defaultValue="0" aria-label={`${service}每月額度`} /></label>)}</div></fieldset>
@@ -221,10 +256,10 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
       {selected && <div className="monthly-overlay drawer-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}>
         <aside className="monthly-drawer" aria-label={`${selected.clientName}月方案內容`}>
           <header><div><span>{monthLabel(month)}</span><h2>{selected.clientName}</h2><p>{selected.company || selected.contact}</p></div><button type="button" aria-label="關閉" onClick={() => setSelectedId(null)}>×</button></header>
-          <form className="plan-editor" onSubmit={updatePlan}>
+          <form className="plan-editor" key={selected.id} onSubmit={updatePlan}>
             <label><span>方案名稱</span><input name="planName" defaultValue={selected.planName} required /></label>
             <div><label><span>月費</span><input name="monthlyFee" type="number" min="0" step="100" defaultValue={selected.monthlyFee} /></label><label><span>收款日</span><input name="paymentDay" type="number" min="1" max="28" defaultValue={selected.paymentDay} /></label></div>
-            <label><span>合作狀態</span><select name="status" defaultValue={selected.status}><option value="active">合作中</option><option value="paused">暫停</option><option value="ended">已結束</option></select></label>
+            <div className="plan-period-fields"><label><span>結束月份（選填）</span><input name="endMonth" type="month" min={selected.startMonth} defaultValue={selected.endMonth || ""} /></label><label><span>合作狀態</span><select name="status" defaultValue={selected.status}><option value="active">合作中</option><option value="paused">暫停</option><option value="ended">已結束</option></select></label></div>
             <button type="submit" disabled={busy}>儲存方案資料</button>
           </form>
           <section className="drawer-section"><div className="drawer-title"><div><span>本月使用量</span><h3>服務額度</h3></div><small>不自動累計到下月</small></div>

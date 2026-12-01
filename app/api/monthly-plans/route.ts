@@ -5,6 +5,7 @@ type NewPlanPayload = {
   planName?: string;
   monthlyFee?: number;
   startMonth?: string;
+  endMonth?: string | null;
   paymentDay?: number;
   quotas?: unknown;
 };
@@ -59,10 +60,12 @@ export async function POST(request: Request) {
     const inquiryId = cleanText(payload.inquiryId, 120);
     const planName = cleanText(payload.planName, 100);
     const startMonth = cleanText(payload.startMonth, 7);
+    const endMonth = payload.endMonth ? cleanText(payload.endMonth, 7) : null;
     const monthlyFee = Math.round(Number(payload.monthlyFee));
     const paymentDay = Math.round(Number(payload.paymentDay));
     const quotas = cleanQuotas(payload.quotas);
     if (!inquiryId || !planName || !validMonth(startMonth)) return Response.json({ error: "請選擇客戶並填寫方案名稱與開始月份。" }, { status: 400 });
+    if (endMonth && (!validMonth(endMonth) || endMonth < startMonth)) return Response.json({ error: "結束月份不可早於開始月份。" }, { status: 400 });
     if (!Number.isFinite(monthlyFee) || monthlyFee < 0) return Response.json({ error: "月費格式不正確。" }, { status: 400 });
     if (!Number.isFinite(paymentDay) || paymentDay < 1 || paymentDay > 28) return Response.json({ error: "收款日請選擇 1 至 28 日。" }, { status: 400 });
     const database = d1();
@@ -73,10 +76,10 @@ export async function POST(request: Request) {
     const now = new Date().toISOString();
     await database.batch([
       database.prepare(`INSERT INTO monthly_plans
-        (id, inquiry_id, client_name, company, contact, plan_name, monthly_fee, start_month,
+        (id, inquiry_id, client_name, company, contact, plan_name, monthly_fee, start_month, end_month,
          payment_day, quotas_json, status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`)
-        .bind(id, inquiryId, client.clientName, client.company || "", client.contact || client.email || "", planName, monthlyFee, startMonth, paymentDay, JSON.stringify(quotas), now, now),
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`)
+        .bind(id, inquiryId, client.clientName, client.company || "", client.contact || client.email || "", planName, monthlyFee, startMonth, endMonth, paymentDay, JSON.stringify(quotas), now, now),
       database.prepare(`INSERT INTO monthly_cycles
         (id, plan_id, month, usage_json, payment_status, created_at, updated_at)
         VALUES (?, ?, ?, '{}', 'unpaid', ?, ?)`)
