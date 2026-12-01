@@ -1758,7 +1758,7 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(dashboard, /套用安排/);
   assert.match(dashboard, /name="nextAction" value=\{action\.value\}/);
   assert.doesNotMatch(dashboard, /followUpPresets\.map|追蹤時間設為3 天後|追蹤時間設為5 天後/);
-  assert.match(dashboard, /調整日期/);
+  assert.match(dashboard, /選擇追蹤日期/);
   assert.match(dashboard, />其他處理</);
   assert.doesNotMatch(dashboard, /name="nextAction" maxLength/);
   assert.match(dashboard, /這位客戶另有 \{relatedInquiries\.length\} 筆需求/);
@@ -1814,6 +1814,25 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(css, /\.quick-other-workflow-actions \{/);
   assert.match(css, /\.quick-workflow-auto-note \{/);
   assert.match(css, /\.follow-up-preset-options \{/);
+});
+
+test("admin follow-up scheduling uses calendar dates", async () => {
+  const [dashboard, record] = await Promise.all([
+    readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/inquiries/[id]/inquiry-record.tsx", import.meta.url), "utf8"),
+  ]);
+
+  for (const source of [dashboard, record]) {
+    assert.match(source, /function followUpDateToIso\(value: string\)/);
+    assert.match(source, /T09:00:00\+08:00/);
+    assert.match(source, /選擇追蹤日期/);
+    assert.match(source, /type="date"/);
+    assert.doesNotMatch(source, /type="datetime-local"|toDateTimeLocalValue/);
+  }
+  assert.match(dashboard, /name="customFollowUpAt" type="date"/);
+  assert.doesNotMatch(dashboard, /quickDateOpen|調整日期|followUpPreset/);
+  assert.match(record, /新需求預設 5 天後；選定日期會安排於上午 9:00/);
+  assert.doesNotMatch(record, /followUpPresets|followUpAfterDays|selectedFollowUpPreset/);
 });
 
 test("inquiry backend stores reply tracking and follow-up schedule fields", async () => {

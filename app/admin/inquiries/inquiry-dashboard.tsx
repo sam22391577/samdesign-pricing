@@ -139,21 +139,16 @@ function taipeiDateKey(value: string | number) {
   }).format(new Date(value));
 }
 
-function toDateTimeLocalValue(value: string) {
+function toDateInputValue(value: string) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Taipei",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(date);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
+  return taipeiDateKey(date.getTime());
+}
+
+function followUpDateToIso(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+  return new Date(`${value}T09:00:00+08:00`).toISOString();
 }
 
 function toInquiry(row: ApiInquiry): Inquiry {
@@ -247,7 +242,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const [batchDeleteArmed, setBatchDeleteArmed] = useState(false);
   const [detailInquiryId, setDetailInquiryId] = useState<string | null>(null);
   const [quickWorkflowOpen, setQuickWorkflowOpen] = useState(false);
-  const [quickDateOpen, setQuickDateOpen] = useState(false);
   const [copiedContactId, setCopiedContactId] = useState<string | null>(null);
   const [dashboardNow] = useState(() => new Date().getTime());
   const defaultFollowUpAt = new Date(dashboardNow + 5 * 24 * 60 * 60 * 1000).toISOString();
@@ -383,7 +377,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   function openInquiryDetail(inquiry: Inquiry) {
     setQuickWorkflowOpen(false);
-    setQuickDateOpen(false);
     setDetailInquiryId(inquiry.id);
   }
 
@@ -444,7 +437,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       setCreateCustomerOpen(false);
       setManualServices([]);
       setQuickWorkflowOpen(false);
-      setQuickDateOpen(false);
       setDetailInquiryId(createdInquiry.id);
       form.reset();
     } catch (error) {
@@ -526,12 +518,11 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     const formData = new FormData(event.currentTarget);
     const nextAction = String(formData.get("nextAction") ?? defaultWorkflowAction.value);
     const workflowAction = getWorkflowAction(nextAction) ?? defaultWorkflowAction;
-    const followUpPreset = String(formData.get("followUpPreset") ?? "current");
     const customFollowUp = String(formData.get("customFollowUpAt") ?? "");
     const actionChanged = nextAction !== inquiry.nextAction;
-    const nextFollowUpAt = followUpPreset === "current"
-      ? actionChanged ? getSuggestedFollowUpAt(workflowAction) : inquiry.nextFollowUpAt || getSuggestedFollowUpAt(workflowAction)
-      : customFollowUp ? new Date(customFollowUp).toISOString() : inquiry.nextFollowUpAt || getSuggestedFollowUpAt(workflowAction);
+    const nextFollowUpAt = customFollowUp
+      ? followUpDateToIso(customFollowUp)
+      : actionChanged ? getSuggestedFollowUpAt(workflowAction) : inquiry.nextFollowUpAt || getSuggestedFollowUpAt(workflowAction);
     await updateInquiryFields(inquiry, {
       status: workflowAction.caseStage,
       replyStatus: workflowAction.replyStatus,
@@ -539,7 +530,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       nextAction,
     });
     setQuickWorkflowOpen(false);
-    setQuickDateOpen(false);
   }
 
   async function markResponded(inquiry: Inquiry) {
@@ -895,7 +885,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
               </div>
               <form key={`${detailInquiry.id}-${detailInquiry.replyStatus}-${detailInquiry.nextFollowUpAt}-${detailInquiry.nextAction}`} className={`quick-workflow-form${quickWorkflowOpen ? " is-open" : ""}`} onSubmit={(event) => { void saveFollowUp(event, detailInquiry); }}>
                 <div className="quick-workflow-heading"><div><span>下一步安排</span><strong>{getWorkflowAction(detailInquiry.nextAction)?.label || detailInquiry.nextAction || defaultWorkflowAction.label}</strong></div></div>
-                <div className="quick-workflow-summary"><span>下次追蹤</span><strong>{formatTaipeiDateTime(detailInquiry.nextFollowUpAt || defaultFollowUpAt)}</strong>{quickWorkflowOpen && <button type="button" onClick={() => setQuickDateOpen((current) => !current)}>{quickDateOpen ? "使用自動日期" : "調整日期"}</button>}</div>
+                <div className="quick-workflow-summary"><span>下次追蹤</span><strong>{formatTaipeiDateTime(detailInquiry.nextFollowUpAt || defaultFollowUpAt)}</strong></div>
                 <div className="quick-workflow-primary-actions">
                   <button type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => { void markResponded(detailInquiry); }}>已回覆客戶</button>
                   <button type="button" aria-expanded={quickWorkflowOpen} aria-controls={`quick-workflow-editor-${detailInquiry.id}`} onClick={() => setQuickWorkflowOpen((current) => !current)}>{quickWorkflowOpen ? "收合安排" : "變更安排"}</button>
@@ -917,12 +907,10 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                       </div>
                       <small className="quick-workflow-auto-note">選擇後會自動更新案件進度與追蹤日期。</small>
                     </fieldset>
-                    {quickDateOpen && (
-                      <div className="quick-custom-follow-up">
-                        <input type="hidden" name="followUpPreset" value="custom" />
-                        <label className="custom-follow-up-date"><span>自訂追蹤時間</span><input name="customFollowUpAt" type="datetime-local" defaultValue={toDateTimeLocalValue(detailInquiry.nextFollowUpAt || defaultFollowUpAt)} /></label>
-                      </div>
-                    )}
+                    <div className="quick-custom-follow-up">
+                      <label className="custom-follow-up-date"><span>選擇追蹤日期</span><input name="customFollowUpAt" type="date" defaultValue={toDateInputValue(detailInquiry.nextFollowUpAt || defaultFollowUpAt)} /></label>
+                      <small className="quick-workflow-auto-note">選定日期會安排於上午 9:00。</small>
+                    </div>
                     <details className="quick-other-workflow-actions">
                       <summary>其他處理</summary>
                       <div className="workflow-action-options">
@@ -935,7 +923,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                       </div>
                     </details>
                     <div className="quick-workflow-actions">
-                      <button type="button" onClick={() => { setQuickWorkflowOpen(false); setQuickDateOpen(false); }}>取消</button>
+                      <button type="button" onClick={() => setQuickWorkflowOpen(false)}>取消</button>
                       <button type="submit" disabled={updatingStatuses.has(detailInquiry.id)}>{updatingStatuses.has(detailInquiry.id) ? "儲存中…" : "套用安排"}</button>
                     </div>
                   </div>

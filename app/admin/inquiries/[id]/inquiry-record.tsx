@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { compactInquirySummary } from "../compact-summary";
-import { caseStageLabels, defaultWorkflowAction, editableCaseStages, followUpAfterDays, followUpPresets, getActionAfterResponse, getSuggestedFollowUpAt, getWorkflowAction, getWorkflowActionsForStage, normalizeCaseStage, type CaseStage } from "../workflow-options";
+import { caseStageLabels, defaultWorkflowAction, editableCaseStages, getActionAfterResponse, getSuggestedFollowUpAt, getWorkflowAction, getWorkflowActionsForStage, normalizeCaseStage, type CaseStage } from "../workflow-options";
 
 type InquiryStatus = CaseStage;
 type ReplyStatus = "needs_reply" | "waiting_client" | "client_replied" | "scheduled" | "paused" | "completed";
@@ -74,35 +74,21 @@ function parseReadableAnswers(value: string) {
   });
 }
 
-function toDateTimeLocalValue(value: string | null) {
+function toDateInputValue(value: string | null) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("en-CA", {
+  return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Taipei",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(date);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
+  }).format(date);
 }
 
-function formatReadableFollowUp(value: string | null) {
-  if (!value) return "尚未安排";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "尚未安排";
-  return new Intl.DateTimeFormat("zh-TW", {
-    timeZone: "Asia/Taipei",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(date);
+function followUpDateToIso(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  return new Date(`${value}T09:00:00+08:00`).toISOString();
 }
 
 export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: string; displayName: string }) {
@@ -114,7 +100,6 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [contactCopied, setContactCopied] = useState(false);
-  const [selectedFollowUpPreset, setSelectedFollowUpPreset] = useState("current");
   const [selectedCaseStage, setSelectedCaseStage] = useState<CaseStage>("new");
   const [defaultFollowUpAt] = useState(() => new Date(new Date().getTime() + 5 * 24 * 60 * 60 * 1000).toISOString());
 
@@ -169,7 +154,6 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
   async function markResponded() {
     if (!inquiry) return;
     const responseAction = getActionAfterResponse(inquiry.nextAction);
-    setSelectedFollowUpPreset(String(responseAction.followUpDays ?? "current"));
     setSelectedCaseStage(responseAction.availableIn);
     await savePatch({
       status: responseAction.caseStage,
@@ -184,7 +168,6 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
     if (!inquiry) return;
     const action = getWorkflowAction(value);
     if (!action) return;
-    setSelectedFollowUpPreset(String(action.followUpDays ?? "current"));
     setInquiry({ ...inquiry, nextAction: action.value, replyStatus: action.replyStatus, nextFollowUpAt: getSuggestedFollowUpAt(action) || null });
   }
 
@@ -193,12 +176,6 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
     const firstAction = getWorkflowActionsForStage(stage)[0];
     setSelectedCaseStage(stage);
     if (firstAction) selectWorkflowAction(firstAction.value);
-  }
-
-  function selectFollowUpPreset(days: number, value: string) {
-    if (!inquiry) return;
-    setSelectedFollowUpPreset(value);
-    setInquiry({ ...inquiry, nextFollowUpAt: followUpAfterDays(days) });
   }
 
   async function saveWorkflow() {
@@ -348,11 +325,8 @@ export default function InquiryRecord({ inquiryId, displayName }: { inquiryId: s
               </fieldset>
               <fieldset className="follow-up-preset-picker record-follow-up-picker">
                 <legend>下次追蹤</legend>
-                <div className="follow-up-preset-options">
-                  <button className={selectedFollowUpPreset === "current" ? "is-selected" : ""} type="button" onClick={() => setSelectedFollowUpPreset("current")}><strong>目前安排</strong><small>{formatReadableFollowUp(inquiry.nextFollowUpAt || defaultFollowUpAt)}</small></button>
-                  {followUpPresets.map((preset) => <button className={selectedFollowUpPreset === preset.value ? "is-selected" : ""} type="button" key={preset.value} onClick={() => selectFollowUpPreset(preset.days, preset.value)}><strong>{preset.label}</strong><small>快速設定</small></button>)}
-                </div>
-                <label className="custom-follow-up-date"><span>自訂追蹤時間</span><input type="datetime-local" value={toDateTimeLocalValue(inquiry.nextFollowUpAt || defaultFollowUpAt)} onChange={(event) => { setSelectedFollowUpPreset("custom"); setInquiry({ ...inquiry, nextFollowUpAt: event.target.value ? new Date(event.target.value).toISOString() : null }); }} /></label>
+                <label className="custom-follow-up-date"><span>選擇追蹤日期</span><input type="date" value={toDateInputValue(inquiry.nextFollowUpAt || defaultFollowUpAt)} onChange={(event) => setInquiry({ ...inquiry, nextFollowUpAt: followUpDateToIso(event.target.value) })} /></label>
+                <small className="quick-workflow-auto-note">新需求預設 5 天後；選定日期會安排於上午 9:00。</small>
               </fieldset>
               <div className="workflow-selection-summary"><span>套用後狀態</span><strong>{replyStatusLabels[inquiry.replyStatus]}</strong></div>
               <div className="record-workflow-actions"><button type="button" disabled={saving} onClick={markResponded}>標記已回覆客戶</button><button type="button" disabled={saving} onClick={saveWorkflow}>{saving ? "儲存中…" : "套用安排"}</button></div>
