@@ -647,6 +647,30 @@
   gap: 4px;
 }
 
+.follow-up-heading > .schedule-tabs {
+  flex-direction: row;
+  gap: 6px;
+}
+
+.schedule-tabs button {
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--admin-line);
+  border-radius: 8px;
+  color: #6e6258;
+  background: var(--admin-paper);
+  font-size: .8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.schedule-tabs button.is-active {
+  color: #fff;
+  border-color: var(--admin-sage-dark);
+  background: var(--admin-sage-dark);
+}
+
 .follow-up-heading span {
   color: #7a6a5d;
   font-size: .8125rem;
@@ -1341,6 +1365,8 @@
   .record-price-save { width: 100%; }
   .full-answer-row { grid-template-columns: 1fr; gap: 5px; }
   .follow-up-heading { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .follow-up-heading > .schedule-tabs { width: 100%; margin-top: 5px; overflow-x: auto; }
+  .schedule-tabs button { flex: 1; }
   .follow-up-list > button { padding: 14px 16px; grid-template-columns: 86px minmax(0, 1fr); gap: 10px 13px; }
   .follow-up-action { grid-column: 1 / -1; padding-top: 10px; border-top: 1px solid var(--admin-line); }
   .record-workflow-grid { grid-template-columns: 1fr; }

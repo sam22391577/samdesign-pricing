@@ -11,6 +11,7 @@ type ReplyStatus = "needs_reply" | "waiting_client" | "client_replied" | "schedu
 type StatusView = "todo" | "active" | "done" | "all";
 type DateFilter = "all" | "today" | "week" | "month";
 type CooperationView = "all" | "single" | "monthly";
+type ScheduleView = "today" | "week" | "unscheduled";
 
 type Inquiry = {
   id: string;
@@ -244,6 +245,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const [monthlyPlans, setMonthlyPlans] = useState<MonthlyPlanSummary[]>([]);
   const [monthlyTasks, setMonthlyTasks] = useState<MonthlyTaskSummary[]>([]);
   const [cooperationFilter, setCooperationFilter] = useState<CooperationView>("all");
+  const [scheduleView, setScheduleView] = useState<ScheduleView>("today");
   const [activeFilter, setActiveFilter] = useState<StatusView>("all");
   const [projectFilter, setProjectFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState<DateFilter>("all");
@@ -396,21 +398,41 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   ].map((value) => value.trim().toLocaleLowerCase("zh-Hant"));
   const customerCount = new Set(customerKeys).size;
   const combinedTodoCount = needsReplyCount + monthlyActionCount;
-  const combinedActiveCount = singleActiveCount + monthlyActiveCount;
   const todayDueCount = todayFollowUpCount + monthlyTodayCount;
   const combinedOverdueCount = overdueCount + monthlyOverdueCount;
+  const unpaidPlanCount = monthlyPlans.filter((plan) => plan.status === "active" && plan.paymentStatus !== "paid").length;
   const countForView = (single: number, monthly: number) => cooperationFilter === "single" ? single : cooperationFilter === "monthly" ? monthly : single + monthly;
-  const scheduledWork = [
+  const weekEndDateKey = taipeiDateKey(dashboardNow + 7 * 24 * 60 * 60 * 1000);
+  const allScheduleWork = [
     ...inquiries
-      .filter((inquiry) => inquiry.nextFollowUpTime !== null && inquiry.replyStatus !== "completed")
-      .map((inquiry) => ({ kind: "single" as const, time: inquiry.nextFollowUpTime ?? Number.MAX_SAFE_INTEGER, inquiry })),
+      .filter((inquiry) => inquiry.replyStatus !== "completed" && !["completed", "lost", "archived"].includes(inquiry.status))
+      .map((inquiry) => ({
+        kind: "single" as const,
+        dateKey: inquiry.nextFollowUpAt ? taipeiDateKey(inquiry.nextFollowUpAt) : null,
+        time: inquiry.nextFollowUpTime,
+        inquiry,
+      })),
     ...monthlyTasks.flatMap((task) => {
-      if (!task.dueDate || task.status === "completed") return [];
+      if (task.status === "completed") return [];
       const plan = monthlyPlans.find((item) => item.id === task.planId);
       if (!plan) return [];
-      return [{ kind: "monthly" as const, time: new Date(`${task.dueDate}T09:00:00+08:00`).getTime(), task, plan }];
+      return [{
+        kind: "monthly" as const,
+        dateKey: task.dueDate,
+        time: task.dueDate ? new Date(`${task.dueDate}T09:00:00+08:00`).getTime() : null,
+        task,
+        plan,
+      }];
     }),
-  ].sort((left, right) => left.time - right.time).slice(0, 6);
+  ];
+  const scheduledWork = allScheduleWork
+    .filter((item) => scheduleView === "today"
+      ? Boolean(item.dateKey && item.dateKey <= todayDateKey)
+      : scheduleView === "week"
+        ? Boolean(item.dateKey && item.dateKey > todayDateKey && item.dateKey <= weekEndDateKey)
+        : !item.dateKey)
+    .sort((left, right) => (left.time ?? Number.MAX_SAFE_INTEGER) - (right.time ?? Number.MAX_SAFE_INTEGER))
+    .slice(0, 8);
   const todayParts = new Intl.DateTimeFormat("zh-TW", {
     timeZone: "Asia/Taipei",
     year: "numeric",
@@ -676,7 +698,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
           <span className="nav-label">工作台</span>
           <a className="nav-item is-active" href="/admin/inquiries"><span aria-hidden="true">▤</span> 客戶需求 <b>{needsReplyCount}</b></a>
           <a className="nav-item" href="/admin/monthly"><span aria-hidden="true">◉</span> 月方案</a>
-          <a className="nav-item" href="#schedule"><span aria-hidden="true">◫</span> 今日排程</a>
+          <a className="nav-item" href="#schedule"><span aria-hidden="true">◫</span> 排程</a>
           <span className="nav-label">管理</span>
           <a className="nav-item" href={publicPricingUrl} target="_blank" rel="noreferrer"><span aria-hidden="true">⌁</span> 前台試算</a>
         </nav>
@@ -692,7 +714,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
           <div>
             <p>{todayLabel}</p>
             <h1>客戶工作台</h1>
-            <span className="admin-header-subtitle">{customerCount} 位客戶・先處理待回覆與今日追蹤。</span>
+            <span className="admin-header-subtitle">{customerCount} 位客戶・工作集中管理</span>
           </div>
           <div className="header-actions">
             <label className="admin-search">
@@ -708,37 +730,41 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
         {loadError && <div className="admin-sync-note" role="status">{loadError}</div>}
 
         <section className="metric-grid" id="overview" aria-label="需求處理摘要">
-          <article className="metric-card">
-            <span className="metric-icon" aria-hidden="true">客</span>
-            <div><span>全部客戶</span><strong>{customerCount}</strong><small><b>單次 {inquiries.length}</b><i>月方案 {monthlyPlans.length}</i></small></div>
-          </article>
-          <article className="metric-card">
-            <span className="metric-icon" aria-hidden="true">!</span>
-            <div><span>待我處理</span><strong>{combinedTodoCount}</strong><small><b>單次 {needsReplyCount}</b><i>月方案工作 {monthlyActionCount}</i></small></div>
-          </article>
-          <article className="metric-card">
-            <span className="metric-icon" aria-hidden="true">◷</span>
-            <div><span>進行中</span><strong>{combinedActiveCount}</strong><small><b>單次 {singleActiveCount}</b><i>月方案 {monthlyActiveCount}</i></small></div>
-          </article>
           <article className={`metric-card${combinedOverdueCount > 0 ? " is-urgent" : ""}`}>
-            <span className="metric-icon" aria-hidden="true">⌁</span>
-            <div><span>今日到期</span><strong>{todayDueCount}</strong><small><b>{combinedOverdueCount > 0 ? `${combinedOverdueCount} 項逾期` : "目前正常"}</b><i>追蹤與交件一起計算</i></small></div>
+            <span className="metric-icon" aria-hidden="true">!</span>
+            <div><span>已逾期</span><strong>{combinedOverdueCount}</strong><small><b>單次 {overdueCount}</b><i>月方案 {monthlyOverdueCount}</i></small></div>
+          </article>
+          <article className="metric-card">
+            <span className="metric-icon" aria-hidden="true">今</span>
+            <div><span>今天到期</span><strong>{todayDueCount}</strong><small><b>單次 {todayFollowUpCount}</b><i>月方案 {monthlyTodayCount}</i></small></div>
+          </article>
+          <article className="metric-card">
+            <span className="metric-icon" aria-hidden="true">回</span>
+            <div><span>待處理</span><strong>{combinedTodoCount}</strong><small><b>單次 {needsReplyCount}</b><i>月方案 {monthlyActionCount}</i></small></div>
+          </article>
+          <article className={`metric-card${unpaidPlanCount > 0 ? " is-urgent" : ""}`}>
+            <span className="metric-icon" aria-hidden="true">收</span>
+            <div><span>待收款</span><strong>{unpaidPlanCount}</strong><small><b>月方案</b><i>本月尚未收款</i></small></div>
           </article>
         </section>
 
         <section className="follow-up-board" id="schedule" aria-labelledby="follow-up-title">
           <div className="follow-up-heading">
-            <div><span>今日工作</span><h2 id="follow-up-title">近期追蹤排程</h2></div>
-            <small>依時間自動排序，逾期項目會優先顯示</small>
+            <div><span>手動安排</span><h2 id="follow-up-title">排程</h2></div>
+            <div className="schedule-tabs" role="tablist" aria-label="排程範圍">
+              <button className={scheduleView === "today" ? "is-active" : ""} type="button" role="tab" aria-selected={scheduleView === "today"} onClick={() => setScheduleView("today")}>今天</button>
+              <button className={scheduleView === "week" ? "is-active" : ""} type="button" role="tab" aria-selected={scheduleView === "week"} onClick={() => setScheduleView("week")}>未來 7 天</button>
+              <button className={scheduleView === "unscheduled" ? "is-active" : ""} type="button" role="tab" aria-selected={scheduleView === "unscheduled"} onClick={() => setScheduleView("unscheduled")}>尚未安排</button>
+            </div>
           </div>
           {scheduledWork.length > 0 ? (
             <div className="follow-up-list">
               {scheduledWork.map((item) => {
                 if (item.kind === "monthly") {
-                  const isOverdue = item.time < dashboardNow;
+                  const isOverdue = Boolean(item.dateKey && item.dateKey < todayDateKey);
                   return (
                     <button key={item.task.id} className={isOverdue ? "is-overdue" : ""} type="button" onClick={() => { window.location.href = "/admin/monthly"; }}>
-                      <span className="follow-up-time"><strong>{item.task.dueDate}</strong><small>{isOverdue ? "已逾期" : "月方案交件"}</small></span>
+                      <span className="follow-up-time"><strong>{item.task.dueDate || "未排日期"}</strong><small>{isOverdue ? "已逾期" : "月方案"}</small></span>
                       <span className="follow-up-client"><strong>{item.plan.clientName}</strong><small>{item.plan.company || "月方案客戶"}</small></span>
                       <span className="follow-up-action"><strong>{item.task.title}</strong><small>{item.task.service}</small></span>
                       <span className="work-type-tag is-monthly">月方案</span>
@@ -746,10 +772,10 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                   );
                 }
                 const inquiry = item.inquiry;
-                const isOverdue = item.time < dashboardNow;
+                const isOverdue = Boolean(item.dateKey && item.dateKey < todayDateKey);
                 return (
                   <button key={inquiry.id} className={isOverdue ? "is-overdue" : ""} type="button" onClick={() => openInquiryDetail(inquiry)}>
-                    <span className="follow-up-time"><strong>{formatTaipeiDateTime(inquiry.nextFollowUpAt)}</strong><small>{isOverdue ? "已逾期" : "已排程"}</small></span>
+                    <span className="follow-up-time"><strong>{inquiry.nextFollowUpAt ? formatTaipeiDateTime(inquiry.nextFollowUpAt) : "未排日期"}</strong><small>{isOverdue ? "已逾期" : "單次"}</small></span>
                     <span className="follow-up-client"><strong>{inquiry.client}</strong><small>{inquiry.company}</small></span>
                     <span className="follow-up-action"><strong>{statusLabels[inquiry.status]}</strong><small>{inquiry.services.slice(0, 2).join("、")}</small></span>
                     <span className="work-type-tag is-single">單次</span>
@@ -758,7 +784,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
               })}
             </div>
           ) : (
-            <div className="follow-up-empty"><span>✓</span><div><strong>目前沒有追蹤排程</strong><small>從客戶需求右側面板設定下一次聯絡時間。</small></div></div>
+            <div className="follow-up-empty"><span>✓</span><div><strong>{scheduleView === "unscheduled" ? "沒有未安排項目" : "這段時間沒有排程"}</strong><small>日期由你手動設定。</small></div></div>
           )}
         </section>
 
@@ -842,7 +868,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
           <div className="response-table-wrap">
             <table className="response-table">
-              <thead><tr><th><input className="selection-checkbox" type="checkbox" checked={allFilteredSelected} onChange={toggleAllFiltered} aria-label="選取目前顯示的全部需求" /></th><th>客戶／品牌</th><th>需求項目</th><th>網站初估</th><th>回覆狀況</th><th>下次追蹤</th><th>案件進度</th><th><span className="sr-only">操作</span></th></tr></thead>
+              <thead><tr><th><input className="selection-checkbox" type="checkbox" checked={allFilteredSelected} onChange={toggleAllFiltered} aria-label="選取目前顯示的全部單次需求" /></th><th>客戶</th><th>類型</th><th>服務／方案</th><th>日期</th><th>狀態</th></tr></thead>
               <tbody>
                 {visibleMonthlyPlans.map((plan) => {
                   const planTasks = monthlyTasks.filter((task) => task.planId === plan.id);
@@ -850,25 +876,21 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                   return (
                   <tr key={plan.id} className="is-clickable monthly-table-row" tabIndex={0} role="button" aria-label={`管理 ${plan.clientName} 的月方案`} onClick={() => { window.location.href = "/admin/monthly"; }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") window.location.href = "/admin/monthly"; }}>
                     <td><span className="work-type-mini" aria-hidden="true">月</span></td>
-                    <td><div className="client-cell"><span className="client-avatar">{plan.clientName.slice(0, 1)}</span><span><strong>{plan.clientName}</strong><small>{plan.company || "個人委託"}・月方案</small></span></div></td>
+                    <td><div className="client-cell"><span className="client-avatar">{plan.clientName.slice(0, 1)}</span><span><strong>{plan.clientName}</strong><small>{plan.company || "個人委託"}</small></span></div></td>
+                    <td><span className="work-type-tag is-monthly">月方案</span></td>
                     <td><div className="service-tags"><span>{plan.planName}</span></div></td>
-                    <td><strong className="estimate-cell">{currency.format(plan.monthlyFee)}／月</strong></td>
-                    <td><span className={`monthly-payment-badge ${plan.paymentStatus === "paid" ? "is-paid" : ""}`}>{plan.paymentStatus === "paid" ? "已收款" : "待收款"}</span></td>
                     <td><span className="follow-up-cell"><strong>{nextTask?.dueDate || "尚未安排"}</strong><small>{nextTask?.title || `${planTasks.length} 項本月工作`}</small></span></td>
                     <td><span className={`monthly-plan-stage is-${plan.status}`}>{monthlyPlanStatusLabels[plan.status]}</span></td>
-                    <td><button className="row-view" type="button" onClick={(event) => { event.stopPropagation(); window.location.href = "/admin/monthly"; }}>管理方案</button></td>
                   </tr>
                 );})}
                 {visibleInquiries.map((inquiry) => (
                   <tr key={inquiry.id} className={`is-clickable${selectedIds.has(inquiry.id) ? " is-selected" : ""}`} tabIndex={0} role="button" aria-label={`查看 ${inquiry.client} 的需求`} onClick={() => openInquiryDetail(inquiry)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") openInquiryDetail(inquiry); }}>
                     <td><input className="selection-checkbox" type="checkbox" checked={selectedIds.has(inquiry.id)} onClick={(event) => event.stopPropagation()} onChange={() => toggleSelection(inquiry.id)} aria-label={`選取 ${inquiry.client} 的需求`} /></td>
-                    <td><div className="client-cell"><span className="client-avatar">{inquiry.client.slice(0, 1)}</span><span><strong>{inquiry.client}</strong><small>{inquiry.company}・{inquiry.relativeTime}</small></span></div></td>
+                    <td><div className="client-cell"><span className="client-avatar">{inquiry.client.slice(0, 1)}</span><span><strong>{inquiry.client}</strong><small>{inquiry.company}</small></span></div></td>
+                    <td><span className="work-type-tag is-single">單次</span></td>
                     <td><div className="service-tags">{inquiry.services.slice(0, 2).map((service) => <span key={service}>{service}</span>)}</div></td>
-                    <td><strong className="estimate-cell">{inquiry.estimate}</strong></td>
-                    <td><ReplyStatusBadge status={inquiry.replyStatus} /></td>
                     <td><span className={`follow-up-cell${isInquiryOverdue(inquiry, dashboardNow) ? " is-overdue" : ""}`}><strong>{inquiry.nextFollowUpAt ? formatTaipeiDateTime(inquiry.nextFollowUpAt) : "尚未安排"}</strong></span></td>
                     <td><StatusEditor inquiry={inquiry} updating={updatingStatuses.has(inquiry.id)} onChange={(status) => updateInquiryStatus(inquiry, status)} /></td>
-                    <td><button className="row-view" type="button" onClick={(event) => { event.stopPropagation(); openInquiryDetail(inquiry); }} aria-label={`查看 ${inquiry.client} 的需求`}>查看需求</button></td>
                   </tr>
                 ))}
               </tbody>
@@ -877,20 +899,20 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
               {visibleMonthlyPlans.map((plan) => {
                 const planTasks = monthlyTasks.filter((task) => task.planId === plan.id && task.status !== "completed");
                 return <article key={plan.id} className="mobile-response-card monthly-mobile-card">
-                  <div className="mobile-card-topline"><span className="work-type-tag is-monthly">月方案</span><small>{plan.startMonth} 起</small></div>
+                  <div className="mobile-card-topline"><span className="work-type-tag is-monthly">月方案</span><small>{monthlyPlanStatusLabels[plan.status]}</small></div>
                   <button className="mobile-card-open" type="button" onClick={() => { window.location.href = "/admin/monthly"; }} aria-label={`管理 ${plan.clientName} 的月方案`}>
-                    <span className="mobile-card-identity"><span className="client-avatar">{plan.clientName.slice(0, 1)}</span><span><strong>{plan.clientName}</strong><small>{plan.company || "個人委託"}・{plan.planName}</small></span><b aria-hidden="true">管理</b></span>
-                    <span className="mobile-card-footer"><span><small>月費</small><strong>{currency.format(plan.monthlyFee)}</strong></span><span><small>本月工作</small><strong>{planTasks.length} 項未完成</strong></span></span>
+                    <span className="mobile-card-identity"><span className="client-avatar">{plan.clientName.slice(0, 1)}</span><span><strong>{plan.clientName}</strong><small>{plan.planName}</small></span></span>
+                    <span className="mobile-card-footer"><span><small>日期</small><strong>{planTasks.find((task) => task.dueDate)?.dueDate || "尚未安排"}</strong></span><span><small>狀態</small><strong>{monthlyPlanStatusLabels[plan.status]}</strong></span></span>
                   </button>
                 </article>;
               })}
               {visibleInquiries.map((inquiry) => (
                 <article key={inquiry.id} className={`mobile-response-card${selectedIds.has(inquiry.id) ? " is-selected" : ""}`}>
-                  <div className="mobile-card-topline"><span className="mobile-card-select"><input className="selection-checkbox" type="checkbox" checked={selectedIds.has(inquiry.id)} onChange={() => toggleSelection(inquiry.id)} aria-label={`選取 ${inquiry.client} 的需求`} /><ReplyStatusBadge status={inquiry.replyStatus} /></span><small>{inquiry.relativeTime}</small></div>
+                  <div className="mobile-card-topline"><span className="mobile-card-select"><input className="selection-checkbox" type="checkbox" checked={selectedIds.has(inquiry.id)} onChange={() => toggleSelection(inquiry.id)} aria-label={`選取 ${inquiry.client} 的需求`} /><span className="work-type-tag is-single">單次</span></span><small>{inquiry.relativeTime}</small></div>
                   <button className="mobile-card-open" type="button" onClick={() => openInquiryDetail(inquiry)} aria-label={`查看 ${inquiry.client} 的需求`}>
-                    <span className="mobile-card-identity"><span className="client-avatar">{inquiry.client.slice(0, 1)}</span><span><strong>{inquiry.client}</strong><small>{inquiry.company}・{inquiry.id}</small></span><b aria-hidden="true">查看</b></span>
+                    <span className="mobile-card-identity"><span className="client-avatar">{inquiry.client.slice(0, 1)}</span><span><strong>{inquiry.client}</strong><small>{inquiry.company}</small></span></span>
                     <span className="mobile-card-services">{inquiry.services.slice(0, 3).map((service) => <i key={service}>{service}</i>)}</span>
-                    <span className="mobile-card-footer"><span><small>下次追蹤</small><strong>{inquiry.nextFollowUpAt ? formatTaipeiDateTime(inquiry.nextFollowUpAt) : "尚未安排"}</strong></span><span><small>案件進度</small><strong>{statusLabels[inquiry.status]}</strong></span></span>
+                    <span className="mobile-card-footer"><span><small>日期</small><strong>{inquiry.nextFollowUpAt ? formatTaipeiDateTime(inquiry.nextFollowUpAt) : "尚未安排"}</strong></span><span><small>狀態</small><strong>{statusLabels[inquiry.status]}</strong></span></span>
                   </button>
                 </article>
               ))}
