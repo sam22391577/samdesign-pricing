@@ -1743,21 +1743,22 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(dashboard, /useState<StatusView>\("all"\)/);
   assert.match(dashboard, /\{ key: "active", label: "追蹤中" \}/);
   assert.match(dashboard, /\{ key: "done", label: "已完成" \}/);
-  assert.match(dashboard, /activeFilter === "active" && \["waiting_client", "scheduled", "paused"\]\.includes/);
+  assert.match(dashboard, /activeFilter === "active" && \["negotiating", "confirmed", "production", "delivery"\]\.includes\(inquiry\.status\)/);
   assert.match(dashboard, /<span>收到時間<\/span><select value=\{dateFilter\}/);
-  assert.match(dashboard, /<h1>客戶工作台<\/h1>/);
+  assert.match(dashboard, /<h1>單次需求工作台<\/h1>/);
   assert.match(dashboard, /<h2>客戶與需求<\/h2>/);
-  assert.match(dashboard, /<th>客戶<\/th><th>類型<\/th><th>服務／方案<\/th><th>日期<\/th><th>狀態<\/th>/);
+  assert.match(dashboard, /<th>客戶<\/th><th>服務項目<\/th><th>下次追蹤<\/th><th>處理階段<\/th>/);
   assert.doesNotMatch(dashboard, /follow-up-board|id="schedule"|type ScheduleView|scheduleView/);
-  assert.match(dashboard, /type MetricView = "overdue" \| "today" \| "todo" \| "unpaid"/);
+  assert.match(dashboard, /type MetricView = "active" \| "today" \| "todo" \| "done"/);
   assert.match(dashboard, /className="metric-customer-panel"/);
   assert.match(dashboard, /activeMetricItems\.map/);
   assert.match(dashboard, /openMetricCustomer\(item\)/);
-  assert.match(dashboard, /aria-expanded=\{selectedMetric === "overdue"\}/);
-  assert.match(dashboard, /`\/admin\/monthly\?plan=\$\{encodeURIComponent\(item\.plan\.id\)\}`/);
+  assert.match(dashboard, /aria-expanded=\{selectedMetric === "active"\}/);
+  assert.match(dashboard, /<span>進行中<\/span>/);
+  assert.match(dashboard, /<span>今天追蹤<\/span>/);
   assert.match(dashboard, /<span>待處理<\/span>/);
-  assert.match(dashboard, /<span>待收款<\/span>/);
-  assert.match(dashboard, /已逾期/);
+  assert.match(dashboard, /<span>已完成<\/span>/);
+  assert.doesNotMatch(dashboard, />已逾期</);
   assert.match(dashboard, /<span>快速處理<\/span>/);
   assert.match(dashboard, /name="caseStage" defaultValue=\{detailInquiry\.status\}/);
   assert.match(dashboard, /getReplyStatusForStage\(nextStage\)/);
@@ -2246,7 +2247,7 @@ test("monthly plans accept manual client names and support confirmed deletion", 
   assert.match(css, /\.delete-plan-section/);
 });
 
-test("customer workspace combines single services and monthly plans", async () => {
+test("single-service workspace stays focused while monthly plans remain a separate page", async () => {
   const [dashboard, sidebar, api, css] = await Promise.all([
     readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/admin-sidebar.tsx", import.meta.url), "utf8"),
@@ -2257,9 +2258,6 @@ test("customer workspace combines single services and monthly plans", async () =
   assert.match(api, /monthlyPlans: monthlyPlans\.results/);
   assert.match(api, /monthlyTasks: monthlyTasks\.results/);
   assert.match(api, /LEFT JOIN monthly_cycles/);
-  assert.match(dashboard, /const cooperationFilters/);
-  assert.match(dashboard, /單次服務/);
-  assert.match(dashboard, /className="cooperation-tabs"/);
   assert.match(dashboard, /<AdminSidebar active="inquiries"/);
   assert.match(sidebar, /const \[customerNavOpen, setCustomerNavOpen\] = useState\(false\)/);
   assert.match(sidebar, /sessionStorage\.getItem\("sam-admin-customer-nav"\)/);
@@ -2272,20 +2270,18 @@ test("customer workspace combines single services and monthly plans", async () =
   assert.match(dashboard, /id="customer-list"/);
   assert.match(dashboard, /\{customerCount\} 位客戶/);
   assert.match(dashboard, /待我處理/);
+  assert.match(dashboard, /<span>進行中<\/span>/);
+  assert.match(dashboard, /<span>今天追蹤<\/span>/);
   assert.match(dashboard, /<span>待處理<\/span>/);
-  assert.match(dashboard, /今天到期/);
-  assert.match(dashboard, /待收款/);
+  assert.match(dashboard, /<span>已完成<\/span>/);
   assert.match(dashboard, /const metricItems: Record<MetricView, MetricCustomerItem\[]>/);
-  assert.match(dashboard, /monthlyTaskItems/);
-  assert.match(dashboard, /visibleMonthlyPlans\.map/);
-  assert.match(dashboard, /monthly-table-row/);
-  assert.match(dashboard, /selectedMonthlyPlanIds/);
-  assert.match(dashboard, /toggleMonthlyPlanSelection\(plan\.id\)/);
-  assert.match(dashboard, /aria-label=\{`選取 \$\{plan\.clientName\} 的月方案`\}/);
-  assert.match(dashboard, /filteredMonthlyPlanIds\.every/);
-  assert.match(dashboard, /fetch\(`\/api\/monthly-plans\/\$\{encodeURIComponent\(plan\.id\)\}`/);
-  assert.match(css, /\.cooperation-tabs/);
+  assert.match(dashboard, /const \[monthlyPlanCount, setMonthlyPlanCount\] = useState\(0\)/);
+  assert.match(dashboard, /monthlyPlanCount=\{monthlyPlanCount\}/);
+  assert.doesNotMatch(dashboard, /cooperationFilters|cooperation-tabs|visibleMonthlyPlans|monthlyTaskItems|selectedMonthlyPlanIds|monthly-table-row/);
+  assert.doesNotMatch(dashboard, /<option value="月方案">月方案<\/option>/);
+  assert.doesNotMatch(dashboard, />待收款<|>已逾期</);
+  assert.doesNotMatch(css, /\.cooperation-tabs/);
   assert.match(css, /\.customer-nav-options/);
-  assert.match(css, /\.work-type-tag\.is-monthly/);
-  assert.match(css, /\.monthly-payment-badge/);
+  assert.match(css, /\.metric-card\.is-progress/);
+  assert.match(css, /\.metric-open-label/);
 });
