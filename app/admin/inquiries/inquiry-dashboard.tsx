@@ -11,8 +11,7 @@ type InquiryStatus = CaseStage;
 type ReplyStatus = "needs_reply" | "waiting_client" | "client_replied" | "scheduled" | "paused" | "completed";
 type StatusView = "todo" | "active" | "done" | "all";
 type DateFilter = "all" | "today" | "week" | "month";
-type CooperationView = "all" | "single" | "monthly";
-type MetricView = "overdue" | "today" | "todo" | "unpaid";
+type MetricView = "active" | "today" | "todo" | "done";
 
 type Inquiry = {
   id: string;
@@ -61,37 +60,12 @@ type ApiInquiry = {
   note: string;
 };
 
-type MonthlyPlanSummary = {
-  id: string;
-  clientName: string;
-  company: string;
-  contact: string;
-  planName: string;
-  monthlyFee: number;
-  startMonth: string;
-  endMonth: string | null;
-  status: "active" | "paused" | "ended";
-  paymentStatus: "unpaid" | "paid" | null;
-  createdAt: string;
-};
-
-type MonthlyTaskSummary = {
-  id: string;
-  planId: string;
-  title: string;
-  service: string;
-  dueDate: string | null;
-  status: "pending" | "in_progress" | "waiting_client" | "completed";
-};
-
 type MetricCustomerItem = {
   id: string;
-  kind: "single" | "monthly";
   name: string;
   detail: string;
   meta: string;
-  inquiry?: Inquiry;
-  plan?: MonthlyPlanSummary;
+  inquiry: Inquiry;
 };
 
 // Preview mode intentionally starts empty. Inquiry examples previously used realistic
@@ -115,14 +89,6 @@ const filters: Array<{ key: StatusView; label: string }> = [
   { key: "active", label: "追蹤中" },
   { key: "done", label: "已完成" },
 ];
-
-const cooperationFilters: Array<{ key: CooperationView; label: string }> = [
-  { key: "all", label: "全部" },
-  { key: "single", label: "單次服務" },
-  { key: "monthly", label: "月方案" },
-];
-
-const monthlyPlanStatusLabels = { active: "合作中", paused: "暫停", ended: "已結束" } as const;
 
 const publicPricingUrl = "https://sam22391577.github.io/samdesign-pricing/calculator/";
 
@@ -253,12 +219,9 @@ function StatusEditor({ inquiry, updating, onChange }: { inquiry: Inquiry; updat
 export default function InquiryDashboard({ displayName, previewMode }: { displayName: string; previewMode: boolean }) {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [inquiries, setInquiries] = useState<Inquiry[]>(() => previewMode ? sampleInquiries : []);
-  const [monthlyPlans, setMonthlyPlans] = useState<MonthlyPlanSummary[]>([]);
-  const [monthlyTasks, setMonthlyTasks] = useState<MonthlyTaskSummary[]>([]);
-  const [cooperationFilter, setCooperationFilter] = useState<CooperationView>("all");
+  const [monthlyPlanCount, setMonthlyPlanCount] = useState(0);
   const [selectedMetric, setSelectedMetric] = useState<MetricView | null>(null);
   const [activeFilter, setActiveFilter] = useState<StatusView>("all");
-  const [projectFilter, setProjectFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState<DateFilter>("all");
   const [filterOpen, setFilterOpen] = useState(false);
   const [createCustomerOpen, setCreateCustomerOpen] = useState(false);
@@ -269,7 +232,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const [loadError, setLoadError] = useState("");
   const [updatingStatuses, setUpdatingStatuses] = useState<Set<string>>(() => new Set());
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const [selectedMonthlyPlanIds, setSelectedMonthlyPlanIds] = useState<Set<string>>(() => new Set());
   const [batchStatus, setBatchStatus] = useState<InquiryStatus>("negotiating");
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchDeleteArmed, setBatchDeleteArmed] = useState(false);
@@ -282,7 +244,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     fetch("/api/inquiries", { headers: { accept: "application/json" } })
       .then(async (response) => {
         if (!response.ok) throw new Error("無法同步資料庫");
-        return response.json() as Promise<{ inquiries?: ApiInquiry[]; monthlyPlans?: MonthlyPlanSummary[]; monthlyTasks?: MonthlyTaskSummary[] }>;
+        return response.json() as Promise<{ inquiries?: ApiInquiry[]; monthlyPlans?: Array<{ id: string }> }>;
       })
       .then((payload) => {
         if (cancelled) return;
@@ -290,8 +252,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
         if (persistedInquiries.length > 0 || !previewMode) {
           setInquiries(persistedInquiries);
         }
-        setMonthlyPlans(payload.monthlyPlans ?? []);
-        setMonthlyTasks(payload.monthlyTasks ?? []);
+        setMonthlyPlanCount(payload.monthlyPlans?.length ?? 0);
       })
       .catch(() => {
         if (!cancelled) setLoadError("目前顯示預覽資料，稍後會自動連上正式回覆。 ");
@@ -334,9 +295,8 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
         && inquiry.replyStatus !== "completed";
       const matchesStatus = activeFilter === "all"
         || (activeFilter === "todo" && (["needs_reply", "client_replied"].includes(inquiry.replyStatus) || isOverdue))
-        || (activeFilter === "active" && ["waiting_client", "scheduled", "paused"].includes(inquiry.replyStatus))
+        || (activeFilter === "active" && ["negotiating", "confirmed", "production", "delivery"].includes(inquiry.status))
         || (activeFilter === "done" && (inquiry.replyStatus === "completed" || ["completed", "lost", "archived"].includes(inquiry.status)));
-      const matchesProject = projectFilter === "all" || inquiry.projectType === projectFilter;
       const matchesDate = dateFilter === "all"
         || (dateFilter === "today" && inquiry.submittedTime >= startOfToday.getTime())
         || (dateFilter === "week" && inquiry.submittedTime >= dashboardNow - 7 * 24 * 60 * 60 * 1000)
@@ -344,7 +304,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       const searchable = [inquiry.client, inquiry.company, inquiry.email, inquiry.contact, inquiry.id, ...inquiry.services]
         .join(" ")
         .toLocaleLowerCase("zh-Hant");
-      return matchesStatus && matchesProject && matchesDate && (!keyword || searchable.includes(keyword));
+      return matchesStatus && matchesDate && (!keyword || searchable.includes(keyword));
     }).sort((left, right) => {
       const urgency = (inquiry: Inquiry) => {
         if (inquiry.nextFollowUpTime !== null && inquiry.nextFollowUpTime < dashboardNow && inquiry.replyStatus !== "completed") return 0;
@@ -355,39 +315,14 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       };
       return urgency(left) - urgency(right) || (left.nextFollowUpTime ?? Number.MAX_SAFE_INTEGER) - (right.nextFollowUpTime ?? Number.MAX_SAFE_INTEGER) || right.submittedTime - left.submittedTime;
     });
-  }, [activeFilter, dashboardNow, dateFilter, inquiries, projectFilter, search]);
-
-  const monthlyTodoPlanIds = useMemo(() => new Set(monthlyTasks
-    .filter((task) => ["pending", "in_progress"].includes(task.status))
-    .map((task) => task.planId)), [monthlyTasks]);
-
-  const filteredMonthlyPlans = useMemo(() => {
-    const keyword = search.trim().toLocaleLowerCase("zh-Hant");
-    return monthlyPlans.filter((plan) => {
-      const matchesStatus = activeFilter === "all"
-        || (activeFilter === "todo" && (monthlyTodoPlanIds.has(plan.id) || (plan.paymentStatus !== "paid" && plan.status === "active")))
-        || (activeFilter === "active" && ["active", "paused"].includes(plan.status))
-        || (activeFilter === "done" && plan.status === "ended");
-      const searchable = [plan.clientName, plan.company, plan.contact, plan.planName]
-        .join(" ")
-        .toLocaleLowerCase("zh-Hant");
-      const matchesProject = projectFilter === "all" || projectFilter === "月方案";
-      return matchesStatus && matchesProject && (!keyword || searchable.includes(keyword));
-    });
-  }, [activeFilter, monthlyPlans, monthlyTodoPlanIds, projectFilter, search]);
-
-  const visibleInquiries = cooperationFilter === "monthly" ? [] : filteredInquiries;
-  const visibleMonthlyPlans = cooperationFilter === "single" ? [] : filteredMonthlyPlans;
+  }, [activeFilter, dashboardNow, dateFilter, inquiries, search]);
 
   const selectedInquiries = inquiries.filter((inquiry) => selectedIds.has(inquiry.id));
-  const selectedMonthlyPlans = monthlyPlans.filter((plan) => selectedMonthlyPlanIds.has(plan.id));
-  const filteredIds = visibleInquiries.map((inquiry) => inquiry.id);
-  const filteredMonthlyPlanIds = visibleMonthlyPlans.map((plan) => plan.id);
-  const selectedItemCount = selectedInquiries.length + selectedMonthlyPlans.length;
-  const visibleItemCount = filteredIds.length + filteredMonthlyPlanIds.length;
+  const filteredIds = filteredInquiries.map((inquiry) => inquiry.id);
+  const selectedItemCount = selectedInquiries.length;
+  const visibleItemCount = filteredIds.length;
   const allFilteredSelected = visibleItemCount > 0
-    && filteredIds.every((id) => selectedIds.has(id))
-    && filteredMonthlyPlanIds.every((id) => selectedMonthlyPlanIds.has(id));
+    && filteredIds.every((id) => selectedIds.has(id));
   const detailInquiry = inquiries.find((inquiry) => inquiry.id === detailInquiryId) ?? null;
   const relatedInquiries = detailInquiry ? inquiries.filter((inquiry) => {
     const sameContact = detailInquiry.contact !== "未填寫" && inquiry.contact === detailInquiry.contact;
@@ -395,70 +330,37 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   }) : [];
 
   const newCount = inquiries.filter((inquiry) => inquiry.replyStatus === "needs_reply").length;
-  const waitingClientCount = inquiries.filter((inquiry) => inquiry.replyStatus === "waiting_client").length;
   const clientRepliedCount = inquiries.filter((inquiry) => inquiry.replyStatus === "client_replied").length;
   const needsReplyCount = newCount + clientRepliedCount;
-  const singleActiveCount = inquiries.filter((inquiry) => ["waiting_client", "scheduled", "paused"].includes(inquiry.replyStatus)).length;
+  const activeInquiries = inquiries.filter((inquiry) => ["negotiating", "confirmed", "production", "delivery"].includes(inquiry.status));
+  const singleActiveCount = activeInquiries.length;
+  const completedInquiries = inquiries.filter((inquiry) => inquiry.replyStatus === "completed" || inquiry.status === "completed");
   const completedCount = inquiries.filter((inquiry) => inquiry.replyStatus === "completed" || ["completed", "lost", "archived"].includes(inquiry.status)).length;
   const todayDateKey = taipeiDateKey(dashboardNow);
   const todayFollowUpCount = inquiries.filter((inquiry) => inquiry.nextFollowUpAt && taipeiDateKey(inquiry.nextFollowUpAt) === todayDateKey && inquiry.replyStatus !== "completed").length;
-  const overdueCount = inquiries.filter((inquiry) => inquiry.nextFollowUpTime !== null && inquiry.nextFollowUpTime < dashboardNow && inquiry.replyStatus !== "completed").length;
   const todoCount = inquiries.filter((inquiry) => ["needs_reply", "client_replied"].includes(inquiry.replyStatus) || isInquiryOverdue(inquiry, dashboardNow)).length;
-  const monthlyActiveCount = monthlyPlans.filter((plan) => plan.status === "active").length;
-  const monthlyCompletedCount = monthlyPlans.filter((plan) => plan.status === "ended").length;
-  const monthlyTodoCount = monthlyPlans.filter((plan) => monthlyTodoPlanIds.has(plan.id) || (plan.paymentStatus !== "paid" && plan.status === "active")).length;
-  const monthlyActionCount = monthlyTasks.filter((task) => ["pending", "in_progress"].includes(task.status)).length;
-  const monthlyTodayCount = monthlyTasks.filter((task) => task.dueDate === todayDateKey && task.status !== "completed").length;
-  const monthlyOverdueCount = monthlyTasks.filter((task) => task.dueDate && task.dueDate < todayDateKey && task.status !== "completed").length;
-  const customerKeys = [
-    ...inquiries.map((inquiry) => inquiry.contact !== "未填寫" ? inquiry.contact : `${inquiry.client}|${inquiry.company}`),
-    ...monthlyPlans.map((plan) => plan.contact || `${plan.clientName}|${plan.company}`),
-  ].map((value) => value.trim().toLocaleLowerCase("zh-Hant"));
+  const customerKeys = inquiries
+    .map((inquiry) => inquiry.contact !== "未填寫" ? inquiry.contact : `${inquiry.client}|${inquiry.company}`)
+    .map((value) => value.trim().toLocaleLowerCase("zh-Hant"));
   const customerCount = new Set(customerKeys).size;
-  const combinedTodoCount = needsReplyCount + monthlyActionCount;
-  const todayDueCount = todayFollowUpCount + monthlyTodayCount;
-  const combinedOverdueCount = overdueCount + monthlyOverdueCount;
-  const unpaidPlanCount = monthlyPlans.filter((plan) => plan.status === "active" && plan.paymentStatus !== "paid").length;
-  const countForView = (single: number, monthly: number) => cooperationFilter === "single" ? single : cooperationFilter === "monthly" ? monthly : single + monthly;
   const singleMetricItem = (inquiry: Inquiry, detail: string, meta: string): MetricCustomerItem => ({
     id: inquiry.id,
-    kind: "single",
     name: inquiry.client,
     detail,
     meta,
     inquiry,
   });
-  const monthlyMetricItem = (task: MonthlyTaskSummary, plan: MonthlyPlanSummary, meta: string): MetricCustomerItem => ({
-    id: `${plan.id}-${task.id}`,
-    kind: "monthly",
-    name: plan.clientName,
-    detail: task.title,
-    meta,
-    plan,
-  });
-  const monthlyTaskItems = (predicate: (task: MonthlyTaskSummary) => boolean, meta: (task: MonthlyTaskSummary) => string) => monthlyTasks.flatMap((task) => {
-    if (!predicate(task)) return [];
-    const plan = monthlyPlans.find((item) => item.id === task.planId);
-    return plan ? [monthlyMetricItem(task, plan, meta(task))] : [];
-  });
   const metricItems: Record<MetricView, MetricCustomerItem[]> = {
-    overdue: [
-      ...inquiries.filter((inquiry) => isInquiryOverdue(inquiry, dashboardNow)).map((inquiry) => singleMetricItem(inquiry, inquiry.services.slice(0, 2).join("、") || "單次需求", "已逾期")),
-      ...monthlyTaskItems((task) => Boolean(task.dueDate && task.dueDate < todayDateKey && task.status !== "completed"), (task) => task.dueDate || "已逾期"),
-    ],
-    today: [
-      ...inquiries.filter((inquiry) => inquiry.nextFollowUpAt && taipeiDateKey(inquiry.nextFollowUpAt) === todayDateKey && inquiry.replyStatus !== "completed").map((inquiry) => singleMetricItem(inquiry, inquiry.services.slice(0, 2).join("、") || "單次需求", "今天到期")),
-      ...monthlyTaskItems((task) => task.dueDate === todayDateKey && task.status !== "completed", () => "今天到期"),
-    ],
-    todo: [
-      ...inquiries.filter((inquiry) => ["needs_reply", "client_replied"].includes(inquiry.replyStatus)).map((inquiry) => singleMetricItem(inquiry, inquiry.services.slice(0, 2).join("、") || "單次需求", replyStatusLabels[inquiry.replyStatus])),
-      ...monthlyTaskItems((task) => ["pending", "in_progress"].includes(task.status), (task) => task.status === "in_progress" ? "製作中" : "待處理"),
-    ],
-    unpaid: monthlyPlans
-      .filter((plan) => plan.status === "active" && plan.paymentStatus !== "paid")
-      .map((plan) => ({ id: plan.id, kind: "monthly" as const, name: plan.clientName, detail: plan.planName, meta: "待收款", plan })),
+    active: activeInquiries.map((inquiry) => singleMetricItem(inquiry, inquiry.services.slice(0, 2).join("、") || "單次需求", statusLabels[inquiry.status])),
+    today: inquiries
+      .filter((inquiry) => inquiry.nextFollowUpAt && taipeiDateKey(inquiry.nextFollowUpAt) === todayDateKey && inquiry.replyStatus !== "completed")
+      .map((inquiry) => singleMetricItem(inquiry, inquiry.services.slice(0, 2).join("、") || "單次需求", "今天追蹤")),
+    todo: inquiries
+      .filter((inquiry) => ["needs_reply", "client_replied"].includes(inquiry.replyStatus) || isInquiryOverdue(inquiry, dashboardNow))
+      .map((inquiry) => singleMetricItem(inquiry, inquiry.services.slice(0, 2).join("、") || "單次需求", isInquiryOverdue(inquiry, dashboardNow) ? "需追蹤" : replyStatusLabels[inquiry.replyStatus])),
+    done: completedInquiries.map((inquiry) => singleMetricItem(inquiry, inquiry.services.slice(0, 2).join("、") || "單次需求", "已完成")),
   };
-  const metricLabels: Record<MetricView, string> = { overdue: "已逾期", today: "今天到期", todo: "待處理", unpaid: "待收款" };
+  const metricLabels: Record<MetricView, string> = { active: "進行中", today: "今天追蹤", todo: "待處理", done: "已完成" };
   const activeMetricItems = selectedMetric ? metricItems[selectedMetric] : [];
   const todayParts = new Intl.DateTimeFormat("zh-TW", {
     timeZone: "Asia/Taipei",
@@ -469,18 +371,16 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   }).formatToParts(new Date(dashboardNow));
   const todayPart = (type: Intl.DateTimeFormatPartTypes) => todayParts.find((part) => part.type === type)?.value ?? "";
   const todayLabel = `${todayPart("year")}年${todayPart("month")}月${todayPart("day")}日・${todayPart("weekday")}`;
-  const extraFilterCount = Number(projectFilter !== "all") + Number(dateFilter !== "all");
-  const hasActiveFilters = cooperationFilter !== "all" || projectFilter !== "all" || dateFilter !== "all" || search.trim().length > 0;
+  const extraFilterCount = Number(dateFilter !== "all");
+  const hasActiveFilters = dateFilter !== "all" || search.trim().length > 0;
 
   function resetFilters() {
-    setProjectFilter("all");
     setDateFilter("all");
   }
 
   function clearAllFilters() {
     resetFilters();
     setActiveFilter("all");
-    setCooperationFilter("all");
     setSearch("");
   }
 
@@ -489,11 +389,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   }
 
   function openMetricCustomer(item: MetricCustomerItem) {
-    if (item.kind === "single" && item.inquiry) {
-      openInquiryDetail(item.inquiry);
-      return;
-    }
-    if (item.plan) window.location.href = `/admin/monthly?plan=${encodeURIComponent(item.plan.id)}`;
+    openInquiryDetail(item.inquiry);
   }
 
   async function copyContact(inquiry: Inquiry) {
@@ -651,28 +547,12 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     });
   }
 
-  function toggleMonthlyPlanSelection(id: string) {
-    setBatchDeleteArmed(false);
-    setSelectedMonthlyPlanIds((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
   function toggleAllFiltered() {
     setBatchDeleteArmed(false);
     setSelectedIds((current) => {
       const next = new Set(current);
       if (allFilteredSelected) filteredIds.forEach((id) => next.delete(id));
       else filteredIds.forEach((id) => next.add(id));
-      return next;
-    });
-    setSelectedMonthlyPlanIds((current) => {
-      const next = new Set(current);
-      if (allFilteredSelected) filteredMonthlyPlanIds.forEach((id) => next.delete(id));
-      else filteredMonthlyPlanIds.forEach((id) => next.add(id));
       return next;
     });
   }
@@ -727,29 +607,12 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       }
     }));
 
-    const monthlyPlanResults = await Promise.all(selectedMonthlyPlans.map(async (plan) => {
-      try {
-        const response = await fetch(`/api/monthly-plans/${encodeURIComponent(plan.id)}`, {
-          method: "DELETE",
-          headers: { accept: "application/json" },
-        });
-        return { id: plan.id, ok: response.ok };
-      } catch {
-        return { id: plan.id, ok: false };
-      }
-    }));
-
     const successfulIds = new Set(inquiryResults.filter((result) => result.ok).map((result) => result.id));
     const failedIds = new Set(inquiryResults.filter((result) => !result.ok).map((result) => result.id));
-    const successfulMonthlyPlanIds = new Set(monthlyPlanResults.filter((result) => result.ok).map((result) => result.id));
-    const failedMonthlyPlanIds = new Set(monthlyPlanResults.filter((result) => !result.ok).map((result) => result.id));
     setInquiries((current) => current.filter((inquiry) => !successfulIds.has(inquiry.id)));
     setSelectedIds(failedIds);
-    setMonthlyPlans((current) => current.filter((plan) => !successfulMonthlyPlanIds.has(plan.id)));
-    setMonthlyTasks((current) => current.filter((task) => !successfulMonthlyPlanIds.has(task.planId)));
-    setSelectedMonthlyPlanIds(failedMonthlyPlanIds);
     setDetailInquiryId((current) => current && successfulIds.has(current) ? null : current);
-    const failedCount = failedIds.size + failedMonthlyPlanIds.size;
+    const failedCount = failedIds.size;
     if (failedCount > 0) setLoadError(`${failedCount} 筆刪除失敗，已保留選取以便重試。`);
     setBatchDeleteArmed(false);
     setBatchBusy(false);
@@ -757,14 +620,14 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   return (
     <main className="inquiry-app">
-      <AdminSidebar active="inquiries" displayName={displayName} needsReplyCount={needsReplyCount} inquiryCount={inquiries.length} monthlyPlanCount={monthlyPlans.length} />
+      <AdminSidebar active="inquiries" displayName={displayName} needsReplyCount={needsReplyCount} inquiryCount={inquiries.length} monthlyPlanCount={monthlyPlanCount} />
 
       <section className="inquiry-main">
         <header className="admin-header">
           <div>
             <p>{todayLabel}</p>
-            <h1>客戶工作台</h1>
-            <span className="admin-header-subtitle">{customerCount} 位客戶・工作集中管理</span>
+            <h1>單次需求工作台</h1>
+            <span className="admin-header-subtitle">{customerCount} 位客戶・{inquiries.length} 筆需求集中管理</span>
           </div>
           <div className="header-actions">
             <label className="admin-search">
@@ -781,21 +644,21 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
         <section className="metric-overview" id="overview" aria-label="需求處理摘要">
           <div className="metric-grid">
-            <button className={`metric-card is-clickable${combinedOverdueCount > 0 ? " is-urgent" : ""}${selectedMetric === "overdue" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "overdue"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "overdue" ? null : "overdue")}>
-              <span className="metric-icon" aria-hidden="true">!</span>
-              <div><span>已逾期</span><strong>{combinedOverdueCount}</strong><small><b>單次 {overdueCount}</b><i>月方案 {monthlyOverdueCount}</i></small></div>
+            <button className={`metric-card is-clickable is-progress${selectedMetric === "active" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "active"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "active" ? null : "active")}>
+              <span className="metric-icon" aria-hidden="true">進</span>
+              <div><span>進行中</span><strong>{singleActiveCount}</strong><small>洽談、製作與交付</small></div>
             </button>
-            <button className={`metric-card is-clickable${selectedMetric === "today" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "today"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "today" ? null : "today")}>
+            <button className={`metric-card is-clickable is-today${selectedMetric === "today" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "today"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "today" ? null : "today")}>
               <span className="metric-icon" aria-hidden="true">今</span>
-              <div><span>今天到期</span><strong>{todayDueCount}</strong><small><b>單次 {todayFollowUpCount}</b><i>月方案 {monthlyTodayCount}</i></small></div>
+              <div><span>今天追蹤</span><strong>{todayFollowUpCount}</strong><small>今天需要聯絡</small></div>
             </button>
-            <button className={`metric-card is-clickable${selectedMetric === "todo" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "todo"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "todo" ? null : "todo")}>
+            <button className={`metric-card is-clickable is-todo${selectedMetric === "todo" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "todo"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "todo" ? null : "todo")}>
               <span className="metric-icon" aria-hidden="true">回</span>
-              <div><span>待處理</span><strong>{combinedTodoCount}</strong><small><b>單次 {needsReplyCount}</b><i>月方案 {monthlyActionCount}</i></small></div>
+              <div><span>待處理</span><strong>{todoCount}</strong><small>待回覆或需追蹤</small></div>
             </button>
-            <button className={`metric-card is-clickable${unpaidPlanCount > 0 ? " is-urgent" : ""}${selectedMetric === "unpaid" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "unpaid"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "unpaid" ? null : "unpaid")}>
-              <span className="metric-icon" aria-hidden="true">收</span>
-              <div><span>待收款</span><strong>{unpaidPlanCount}</strong><small><b>月方案</b><i>本月尚未收款</i></small></div>
+            <button className={`metric-card is-clickable is-done${selectedMetric === "done" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "done"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "done" ? null : "done")}>
+              <span className="metric-icon" aria-hidden="true">✓</span>
+              <div><span>已完成</span><strong>{completedInquiries.length}</strong><small>已交付完成</small></div>
             </button>
           </div>
 
@@ -805,10 +668,10 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
               {activeMetricItems.length > 0 ? (
                 <div className="metric-customer-list">
                   {activeMetricItems.map((item) => (
-                    <button key={item.id} type="button" onClick={() => openMetricCustomer(item)} aria-label={`開啟 ${item.name} 的${item.kind === "monthly" ? "月方案" : "需求"}`}>
+                    <button key={item.id} type="button" onClick={() => openMetricCustomer(item)} aria-label={`開啟 ${item.name} 的需求`}>
                       <span className="client-avatar">{item.name.slice(0, 1)}</span>
                       <span><strong>{item.name}</strong><small>{item.detail}</small></span>
-                      <span><small>{item.meta}</small><b className={`work-type-tag is-${item.kind}`}>{item.kind === "monthly" ? "月方案" : "單次"}</b></span>
+                      <span><small>{item.meta}</small><b className="metric-open-label">查看</b></span>
                     </button>
                   ))}
                 </div>
@@ -819,7 +682,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
         <section className="response-panel" id="customer-list">
           <div className="panel-heading">
-            <div><h2>客戶與需求</h2><span>目前顯示 {visibleInquiries.length + visibleMonthlyPlans.length} 筆</span></div>
+            <div><h2>客戶與需求</h2><span>目前顯示 {filteredInquiries.length} 筆</span></div>
             <div className="panel-tools">
               <button className="add-customer-button" type="button" onClick={() => { setCreateCustomerError(""); setCreateCustomerOpen(true); }}>新增客戶</button>
               <div className="filter-control">
@@ -829,7 +692,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                 {filterOpen && (
                   <div className="filter-popover" id="inquiry-filter-menu" role="dialog" aria-label="篩選客戶需求">
                     <div className="filter-popover-heading"><strong>篩選需求</strong><button type="button" onClick={() => setFilterOpen(false)} aria-label="關閉篩選">×</button></div>
-                    <label><span>合作方式</span><select value={projectFilter} onChange={(event) => setProjectFilter(event.target.value)}><option value="all">全部方式</option><option value="單次設計">單次設計</option><option value="月方案">月方案</option></select></label>
                     <label><span>收到時間</span><select value={dateFilter} onChange={(event) => setDateFilter(event.target.value as DateFilter)}><option value="all">不限時間</option><option value="today">今天收到</option><option value="week">最近 7 天</option><option value="month">最近 30 天</option></select></label>
                     <div className="filter-popover-actions"><button type="button" onClick={resetFilters}>清除條件</button><button type="button" onClick={() => setFilterOpen(false)}>完成</button></div>
                   </div>
@@ -839,21 +701,15 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
             </div>
           </div>
 
-          <div className="cooperation-tabs" role="tablist" aria-label="依合作類型篩選">
-            {cooperationFilters.map((filter) => <button key={filter.key} className={cooperationFilter === filter.key ? "is-active" : ""} type="button" role="tab" aria-selected={cooperationFilter === filter.key} onClick={() => setCooperationFilter(filter.key)}>
-              {filter.label}<span>{filter.key === "all" ? inquiries.length + monthlyPlans.length : filter.key === "single" ? inquiries.length : monthlyPlans.length}</span>
-            </button>)}
-          </div>
-
           <div className="status-tabs" role="tablist" aria-label="依狀態篩選">
             {filters.map((filter) => {
               const count = filter.key === "all"
-                ? countForView(inquiries.length, monthlyPlans.length)
+                ? inquiries.length
                 : filter.key === "todo"
-                  ? countForView(todoCount, monthlyTodoCount)
+                  ? todoCount
                   : filter.key === "active"
-                    ? countForView(singleActiveCount, monthlyActiveCount)
-                    : countForView(completedCount, monthlyCompletedCount);
+                    ? singleActiveCount
+                    : completedCount;
               return (
                 <button key={filter.key} className={activeFilter === filter.key ? "is-active" : ""} type="button" role="tab" aria-selected={activeFilter === filter.key} onClick={() => setActiveFilter(filter.key)}>
                   {filter.label}<span>{count}</span>
@@ -865,9 +721,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
           {hasActiveFilters && (
             <div className="active-filter-bar" aria-label="目前篩選條件">
               <span>目前顯示</span>
-              {cooperationFilter !== "all" && <button type="button" onClick={() => setCooperationFilter("all")}>類型：{cooperationFilter === "single" ? "單次服務" : "月方案"} <i>×</i></button>}
               {search.trim() && <button type="button" onClick={() => setSearch("")}>搜尋：{search.trim()} <i>×</i></button>}
-              {projectFilter !== "all" && <button type="button" onClick={() => setProjectFilter("all")}>方式：{projectFilter} <i>×</i></button>}
               {dateFilter !== "all" && <button type="button" onClick={() => setDateFilter("all")}>時間：{dateFilterLabels[dateFilter]} <i>×</i></button>}
               <button className="clear-filter-button" type="button" onClick={clearAllFilters}>清除全部</button>
             </div>
@@ -877,19 +731,17 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
             <div className="batch-action-bar" aria-label="批次管理">
               <div className="batch-action-summary">
                 <strong>已選取 {selectedItemCount} 筆</strong>
-                <button type="button" onClick={() => { setSelectedIds(new Set()); setSelectedMonthlyPlanIds(new Set()); setBatchDeleteArmed(false); }}>取消選取</button>
+                <button type="button" onClick={() => { setSelectedIds(new Set()); setBatchDeleteArmed(false); }}>取消選取</button>
               </div>
               <div className="batch-action-controls">
-                {selectedMonthlyPlans.length === 0 && <>
-                  <label>
-                    <span className="sr-only">批次修改狀態</span>
-                    <select value={batchStatus} disabled={batchBusy} onChange={(event) => setBatchStatus(event.target.value as InquiryStatus)}>
-                      {editableStatuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}
-                    </select>
-                  </label>
-                  <button type="button" disabled={batchBusy} onClick={() => batchUpdateStatus(batchStatus)}>更新狀態</button>
-                  <button type="button" disabled={batchBusy} onClick={() => batchUpdateStatus("archived")}>封存</button>
-                </>}
+                <label>
+                  <span className="sr-only">批次修改狀態</span>
+                  <select value={batchStatus} disabled={batchBusy} onChange={(event) => setBatchStatus(event.target.value as InquiryStatus)}>
+                    {editableStatuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}
+                  </select>
+                </label>
+                <button type="button" disabled={batchBusy} onClick={() => batchUpdateStatus(batchStatus)}>更新狀態</button>
+                <button type="button" disabled={batchBusy} onClick={() => batchUpdateStatus("archived")}>封存</button>
                 <button className={`batch-delete${batchDeleteArmed ? " is-armed" : ""}`} type="button" disabled={batchBusy} onClick={batchDelete}>
                   {batchDeleteArmed ? `確認刪除 ${selectedItemCount} 筆` : "刪除"}
                 </button>
@@ -899,26 +751,12 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
           <div className="response-table-wrap">
             <table className="response-table">
-              <thead><tr><th><input className="selection-checkbox" type="checkbox" checked={allFilteredSelected} onChange={toggleAllFiltered} aria-label="選取目前顯示的全部項目" /></th><th>客戶</th><th>類型</th><th>服務／方案</th><th>日期</th><th>狀態</th></tr></thead>
+              <thead><tr><th><input className="selection-checkbox" type="checkbox" checked={allFilteredSelected} onChange={toggleAllFiltered} aria-label="選取目前顯示的全部項目" /></th><th>客戶</th><th>服務項目</th><th>下次追蹤</th><th>處理階段</th></tr></thead>
               <tbody>
-                {visibleMonthlyPlans.map((plan) => {
-                  const planTasks = monthlyTasks.filter((task) => task.planId === plan.id);
-                  const nextTask = planTasks.filter((task) => task.dueDate && task.status !== "completed").sort((a, b) => (a.dueDate || "").localeCompare(b.dueDate || ""))[0];
-                  return (
-                  <tr key={plan.id} className={`is-clickable monthly-table-row${selectedMonthlyPlanIds.has(plan.id) ? " is-selected" : ""}`} tabIndex={0} role="button" aria-label={`管理 ${plan.clientName} 的月方案`} onClick={() => { window.location.href = "/admin/monthly"; }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") window.location.href = "/admin/monthly"; }}>
-                    <td><input className="selection-checkbox" type="checkbox" checked={selectedMonthlyPlanIds.has(plan.id)} onClick={(event) => event.stopPropagation()} onChange={() => toggleMonthlyPlanSelection(plan.id)} aria-label={`選取 ${plan.clientName} 的月方案`} /></td>
-                    <td><div className="client-cell"><span className="client-avatar">{plan.clientName.slice(0, 1)}</span><span><strong>{plan.clientName}</strong><small>{plan.company || "個人委託"}</small></span></div></td>
-                    <td><span className="work-type-tag is-monthly">月方案</span></td>
-                    <td><div className="service-tags"><span>{plan.planName}</span></div></td>
-                    <td><span className="follow-up-cell"><strong>{nextTask?.dueDate || "尚未安排"}</strong><small>{nextTask?.title || `${planTasks.length} 項本月工作`}</small></span></td>
-                    <td><span className={`monthly-plan-stage is-${plan.status}`}>{monthlyPlanStatusLabels[plan.status]}</span></td>
-                  </tr>
-                );})}
-                {visibleInquiries.map((inquiry) => (
+                {filteredInquiries.map((inquiry) => (
                   <tr key={inquiry.id} className={`is-clickable${selectedIds.has(inquiry.id) ? " is-selected" : ""}`} tabIndex={0} role="button" aria-label={`查看 ${inquiry.client} 的需求`} onClick={() => openInquiryDetail(inquiry)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") openInquiryDetail(inquiry); }}>
                     <td><input className="selection-checkbox" type="checkbox" checked={selectedIds.has(inquiry.id)} onClick={(event) => event.stopPropagation()} onChange={() => toggleSelection(inquiry.id)} aria-label={`選取 ${inquiry.client} 的需求`} /></td>
                     <td><div className="client-cell"><span className="client-avatar">{inquiry.client.slice(0, 1)}</span><span><strong>{inquiry.client}</strong><small>{inquiry.company}</small></span></div></td>
-                    <td><span className="work-type-tag is-single">單次</span></td>
                     <td><div className="service-tags">{inquiry.services.slice(0, 2).map((service) => <span key={service}>{service}</span>)}</div></td>
                     <td><span className={`follow-up-cell${isInquiryOverdue(inquiry, dashboardNow) ? " is-overdue" : ""}`}><strong>{inquiry.nextFollowUpAt ? formatTaipeiDateTime(inquiry.nextFollowUpAt) : "尚未安排"}</strong></span></td>
                     <td><StatusEditor inquiry={inquiry} updating={updatingStatuses.has(inquiry.id)} onChange={(status) => updateInquiryStatus(inquiry, status)} /></td>
@@ -927,19 +765,9 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
               </tbody>
             </table>
             <div className="mobile-response-list">
-              {visibleMonthlyPlans.map((plan) => {
-                const planTasks = monthlyTasks.filter((task) => task.planId === plan.id && task.status !== "completed");
-                return <article key={plan.id} className={`mobile-response-card monthly-mobile-card${selectedMonthlyPlanIds.has(plan.id) ? " is-selected" : ""}`}>
-                  <div className="mobile-card-topline"><span className="mobile-card-select"><input className="selection-checkbox" type="checkbox" checked={selectedMonthlyPlanIds.has(plan.id)} onChange={() => toggleMonthlyPlanSelection(plan.id)} aria-label={`選取 ${plan.clientName} 的月方案`} /><span className="work-type-tag is-monthly">月方案</span></span><small>{monthlyPlanStatusLabels[plan.status]}</small></div>
-                  <button className="mobile-card-open" type="button" onClick={() => { window.location.href = "/admin/monthly"; }} aria-label={`管理 ${plan.clientName} 的月方案`}>
-                    <span className="mobile-card-identity"><span className="client-avatar">{plan.clientName.slice(0, 1)}</span><span><strong>{plan.clientName}</strong><small>{plan.planName}</small></span></span>
-                    <span className="mobile-card-footer"><span><small>日期</small><strong>{planTasks.find((task) => task.dueDate)?.dueDate || "尚未安排"}</strong></span><span><small>狀態</small><strong>{monthlyPlanStatusLabels[plan.status]}</strong></span></span>
-                  </button>
-                </article>;
-              })}
-              {visibleInquiries.map((inquiry) => (
+              {filteredInquiries.map((inquiry) => (
                 <article key={inquiry.id} className={`mobile-response-card${selectedIds.has(inquiry.id) ? " is-selected" : ""}`}>
-                  <div className="mobile-card-topline"><span className="mobile-card-select"><input className="selection-checkbox" type="checkbox" checked={selectedIds.has(inquiry.id)} onChange={() => toggleSelection(inquiry.id)} aria-label={`選取 ${inquiry.client} 的需求`} /><span className="work-type-tag is-single">單次</span></span><small>{inquiry.relativeTime}</small></div>
+                  <div className="mobile-card-topline"><span className="mobile-card-select"><input className="selection-checkbox" type="checkbox" checked={selectedIds.has(inquiry.id)} onChange={() => toggleSelection(inquiry.id)} aria-label={`選取 ${inquiry.client} 的需求`} /><ReplyStatusBadge status={inquiry.replyStatus} /></span><small>{inquiry.relativeTime}</small></div>
                   <button className="mobile-card-open" type="button" onClick={() => openInquiryDetail(inquiry)} aria-label={`查看 ${inquiry.client} 的需求`}>
                     <span className="mobile-card-identity"><span className="client-avatar">{inquiry.client.slice(0, 1)}</span><span><strong>{inquiry.client}</strong><small>{inquiry.company}</small></span></span>
                     <span className="mobile-card-services">{inquiry.services.slice(0, 3).map((service) => <i key={service}>{service}</i>)}</span>
@@ -948,7 +776,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                 </article>
               ))}
             </div>
-            {visibleInquiries.length + visibleMonthlyPlans.length === 0 && <div className="empty-responses"><span>⌕</span><strong>找不到符合的需求</strong><small>試著清除搜尋文字或切換篩選條件。</small></div>}
+            {filteredInquiries.length === 0 && <div className="empty-responses"><span>⌕</span><strong>找不到符合的需求</strong><small>試著清除搜尋文字或切換篩選條件。</small></div>}
           </div>
         </section>
       </section>
@@ -966,7 +794,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
               <label><span>客戶名稱 *</span><input name="clientName" required maxLength={80} placeholder="例如：王小姐" /></label>
               <label><span>聯絡方式 *</span><input name="contact" required maxLength={180} placeholder="LINE、電話或 Email" /></label>
               <label><span>品牌／公司</span><input name="company" maxLength={120} placeholder="可留空" /></label>
-              <label><span>合作方式</span><select name="projectType" defaultValue="尚未確認"><option value="尚未確認">尚未確認</option><option value="單次設計">單次設計</option><option value="月方案">月方案</option></select></label>
+              <input name="projectType" type="hidden" value="單次設計" />
               <fieldset className="create-customer-services">
                 <legend><span>服務項目</span><small>可複選</small></legend>
                 <p>先選大致項目即可，數量與規格可之後補充。</p>
