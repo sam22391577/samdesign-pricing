@@ -2204,7 +2204,12 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /aria-pressed=\{summaryFilter === "active"\}/);
   assert.match(dashboard, /yearlyDetailItems\.map/);
   assert.match(dashboard, /className="yearly-detail-list"/);
-  assert.match(dashboard, /className="yearly-detail-row"/);
+  assert.match(dashboard, /<button className="yearly-detail-row"/);
+  assert.match(dashboard, /onClick=\{\(\) => openYearlyPlan\(item\)\}/);
+  assert.match(dashboard, /className="yearly-detail-action">編輯/);
+  assert.match(dashboard, /function openYearlyPlan\(item: YearlyDetailItem\)/);
+  assert.match(dashboard, /setMonth\(item\.targetMonth\)/);
+  assert.match(dashboard, /setSelectedId\(item\.planId\)/);
   assert.match(dashboard, /plans\.map/);
   assert.doesNotMatch(dashboard, /const visiblePlans = plans\.filter/);
   assert.match(dashboard, />返回月份清單<\/button>/);
@@ -2280,6 +2285,8 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(listApi, /yearlyRecords:/);
   assert.match(listApi, /p\.client_name AS clientName/);
   assert.match(listApi, /p\.plan_name AS planName/);
+  assert.match(listApi, /p\.start_month AS startMonth/);
+  assert.match(listApi, /p\.end_month AS endMonth/);
   assert.match(listApi, /c\.due_dates_json AS dueDatesJson/);
   assert.doesNotMatch(listApi, /row\.endMonth.*endedPlanIds/);
   assert.match(worker, /pathname\.startsWith\("\/api\/monthly-plans"\)/);
