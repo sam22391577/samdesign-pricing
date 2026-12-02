@@ -8,6 +8,15 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const payload = await request.json() as { month?: string; usage?: unknown; paymentStatus?: string };
     const month = cleanText(payload.month, 7);
     if (!validMonth(month)) return Response.json({ error: "月份格式不正確。" }, { status: 400 });
+    const database = d1();
+    const plan = await database.prepare(`SELECT quotas_json AS quotasJson, start_month AS startMonth, end_month AS endMonth
+      FROM monthly_plans WHERE id = ?`).bind(id).first<{ quotasJson: string; startMonth: string; endMonth: string | null }>();
+    if (!plan) return Response.json({ error: "找不到這個月方案。" }, { status: 404 });
+    if (month < plan.startMonth || (plan.endMonth && month > plan.endMonth)) return Response.json({ error: "這個月份不在合作期間內。" }, { status: 400 });
+    await database.prepare(`INSERT OR IGNORE INTO monthly_cycles
+      (id, plan_id, month, quotas_json, usage_json, payment_status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, '{}', 'unpaid', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`)
+      .bind(`${id}:${month}`, id, month, plan.quotasJson).run();
     const updates: string[] = [];
     const values: unknown[] = [];
     if (payload.usage !== undefined) { updates.push("usage_json = ?"); values.push(JSON.stringify(cleanQuotas(payload.usage))); }
@@ -18,7 +27,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     }
     if (!updates.length) return Response.json({ error: "沒有可更新的欄位。" }, { status: 400 });
     updates.push("updated_at = ?"); values.push(new Date().toISOString(), id, month);
-    const result = await d1().prepare(`UPDATE monthly_cycles SET ${updates.join(", ")} WHERE plan_id = ? AND month = ?`).bind(...values).run();
+    const result = await database.prepare(`UPDATE monthly_cycles SET ${updates.join(", ")} WHERE plan_id = ? AND month = ?`).bind(...values).run();
     if (!result.meta.changes) return Response.json({ error: "找不到這個月份。" }, { status: 404 });
     return Response.json({ ok: true });
   } catch (error) {
