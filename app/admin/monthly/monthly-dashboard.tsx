@@ -19,8 +19,8 @@ type ApiPlan = {
 };
 type Plan = Omit<ApiPlan, "quotasJson" | "usageJson" | "dueDatesJson"> & { quotas: Numbers; usage: Numbers; dueDates: Dates; paymentStatus: PaymentStatus };
 type YearlySummary = { year: string; activeCount: number; pausedCount: number; endedCount: number; scheduledDueDates: number; unpaidCount: number };
-type YearlyRecord = { planId: string; clientName: string; planName: string; month: string | null; status: PlanStatus; paymentStatus: PaymentStatus | null; dueDates: Dates };
-type YearlyDetailItem = { planId: string; clientName: string; planName: string; months: string[]; details: string[] };
+type YearlyRecord = { planId: string; clientName: string; planName: string; startMonth: string; endMonth: string | null; month: string | null; status: PlanStatus; paymentStatus: PaymentStatus | null; dueDates: Dates };
+type YearlyDetailItem = { planId: string; clientName: string; planName: string; targetMonth: string; months: string[]; details: string[] };
 
 const services = inquiryServiceGroups.flatMap((group) => [...group.services]);
 const money = new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", maximumFractionDigits: 0 });
@@ -145,6 +145,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
         planId: record.planId,
         clientName: record.clientName,
         planName: record.planName,
+        targetMonth: record.month || (record.startMonth > `${yearlySummary.year}-01` ? record.startMonth : `${yearlySummary.year}-01`),
         months: [],
         details: [],
         monthSet: new Set<string>(),
@@ -152,6 +153,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
       };
       const recordMonth = record.month ? `${Number(record.month.slice(5))} 月` : "尚無月份紀錄";
       item.monthSet.add(recordMonth);
+      if (record.month && record.month > item.targetMonth) item.targetMonth = record.month;
       if (summaryFilter === "scheduled") {
         Object.entries(record.dueDates).forEach(([service, date]) => {
           if (date) item.detailSet.add(`${recordMonth}・${service} ${date}`);
@@ -163,6 +165,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
       planId: item.planId,
       clientName: item.clientName,
       planName: item.planName,
+      targetMonth: item.targetMonth,
       months: Array.from(item.monthSet),
       details: Array.from(item.detailSet),
     })).sort((a, b) => a.clientName.localeCompare(b.clientName, "zh-Hant"));
@@ -177,6 +180,12 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
 
   function toggleSummaryFilter(filter: SummaryFilter) {
     setSummaryFilter((current) => current === filter ? null : filter);
+  }
+
+  function openYearlyPlan(item: YearlyDetailItem) {
+    setSummaryFilter(null);
+    setMonth(item.targetMonth);
+    setSelectedId(item.planId);
   }
 
   async function send(url: string, init: RequestInit) {
@@ -351,11 +360,12 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
         <section className="monthly-panel">
           <div className="monthly-panel-heading"><div><h2>{summaryFilter ? `${yearlySummary.year} 年${summaryFilterLabels[summaryFilter]}明細` : `${monthLabel(month)}合作方案`}</h2><span>{summaryFilter ? `${yearlyDetailTotal} ${summaryFilter === "scheduled" ? "項" : "個方案"}` : `${plans.length} 個方案`}</span></div>{summaryFilter && <button type="button" onClick={() => setSummaryFilter(null)}>返回月份清單</button>}</div>
           {summaryFilter ? (yearlyDetailItems.length ? <div className="yearly-detail-list">
-            {yearlyDetailItems.map((item) => <article className="yearly-detail-row" key={item.planId}>
+            {yearlyDetailItems.map((item) => <button className="yearly-detail-row" type="button" key={item.planId} onClick={() => openYearlyPlan(item)} aria-label={`編輯${item.clientName}${item.planName}`}>
               <div className="monthly-client"><i>{item.clientName.slice(0, 1)}</i><span><strong>{item.clientName}</strong><small>{item.planName}</small></span></div>
               <div><small>月份</small><strong>{item.months.join("、")}</strong></div>
               <div><small>年度內容</small><strong>{summaryFilter === "scheduled" ? item.details.join("；") : summaryFilterLabels[summaryFilter]}</strong></div>
-            </article>)}
+              <span className="yearly-detail-action">編輯</span>
+            </button>)}
           </div> : <div className="monthly-empty"><span>◎</span><h3>今年沒有符合的紀錄</h3><p>可點選其他年度統計，或返回月份清單。</p></div>) : plans.length ? <div className="monthly-list">
             {plans.map((plan) => {
               const scheduledServices = Object.entries(plan.dueDates).filter(([, date]) => date).sort((a, b) => a[1].localeCompare(b[1]));
