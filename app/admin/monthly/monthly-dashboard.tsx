@@ -334,7 +334,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
             <div className="task-list">{selectedTasks.map((task) => <article key={task.id}><span><strong>{task.title}</strong><small>{task.service}{task.dueDate ? `・${task.dueDate} 交件` : "・未排日期"}</small></span><select value={task.status} onChange={(event) => setTaskStatus(task, event.target.value as TaskStatus)} aria-label={`${task.title}狀態`}>{(Object.keys(taskLabels) as TaskStatus[]).map((status) => <option key={status} value={status}>{taskLabels[status]}</option>)}</select><button type="button" aria-label={`刪除${task.title}`} onClick={() => deleteTask(task)}>×</button></article>)}{!selectedTasks.length && <p className="drawer-empty">本月尚未新增工作。</p>}</div>
           </section>
           <details className="plan-settings">
-            <summary><span><strong>方案設定</strong><small>月費、收款日與合作期間</small></span><b>展開</b></summary>
+            <summary><span><strong>方案設定</strong><small>月費、收款日與合作期間</small></span><b><span className="settings-open-label">展開</span><span className="settings-close-label">收合</span></b></summary>
             <form className="plan-editor" key={`${selected.id}:${selected.startMonth}:${selected.endMonth || ""}`} onSubmit={updatePlan}>
               <label><span>方案名稱</span><input name="planName" defaultValue={selected.planName} required /></label>
               <div><label><span>月費</span><input name="monthlyFee" type="number" min="0" step="100" defaultValue={selected.monthlyFee} /></label><label><span>收款日</span><input name="paymentDay" type="number" min="1" max="28" defaultValue={selected.paymentDay} /></label></div>
