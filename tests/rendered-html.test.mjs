@@ -2183,8 +2183,10 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /已排交期/);
   assert.match(dashboard, /最近交期/);
   assert.match(dashboard, /待收款/);
-  assert.match(dashboard, /type SummaryFilter = "active" \| "scheduled" \| "unpaid"/);
+  assert.match(dashboard, /type SummaryFilter = "active" \| "paused" \| "ended" \| "scheduled" \| "unpaid"/);
   assert.match(dashboard, /toggleSummaryFilter\("active"\)/);
+  assert.match(dashboard, /toggleSummaryFilter\("paused"\)/);
+  assert.match(dashboard, /toggleSummaryFilter\("ended"\)/);
   assert.match(dashboard, /toggleSummaryFilter\("scheduled"\)/);
   assert.match(dashboard, /toggleSummaryFilter\("unpaid"\)/);
   assert.match(dashboard, /aria-pressed=\{summaryFilter === "active"\}/);
@@ -2220,6 +2222,8 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /requestedPlanId && nextPlans\.some/);
   assert.match(css, /\.monthly-row/);
   assert.match(css, /\.monthly-metrics button\.is-active/);
+  assert.match(css, /\.monthly-metrics button\.is-paused\.is-active/);
+  assert.match(css, /\.monthly-metrics button\.is-ended\.is-active/);
   assert.match(css, /\.monthly-drawer/);
   assert.match(css, /\.month-tabs-panel/);
   assert.match(css, /\.month-tabs button\.is-active::after/);

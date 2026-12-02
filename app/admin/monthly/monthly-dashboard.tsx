@@ -7,7 +7,7 @@ import { inquiryServiceGroups } from "../inquiries/service-options";
 
 type PlanStatus = "active" | "paused" | "ended";
 type PaymentStatus = "unpaid" | "deposit" | "paid";
-type SummaryFilter = "active" | "scheduled" | "unpaid";
+type SummaryFilter = "active" | "paused" | "ended" | "scheduled" | "unpaid";
 type Numbers = Record<string, number>;
 type Dates = Record<string, string>;
 
@@ -103,9 +103,13 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
   }, [selected?.id, selected?.quotas]);
   const scheduledDueDates = plans.reduce((total, plan) => total + Object.values(plan.dueDates).filter(Boolean).length, 0);
   const activeCount = plans.filter((plan) => planStatusForMonth(plan, month) === "active").length;
+  const pausedCount = plans.filter((plan) => planStatusForMonth(plan, month) === "paused").length;
+  const endedCount = plans.filter((plan) => planStatusForMonth(plan, month) === "ended").length;
   const unpaidCount = plans.filter((plan) => plan.paymentStatus !== "paid" && planStatusForMonth(plan, month) !== "ended").length;
   const visiblePlans = plans.filter((plan) => {
     if (summaryFilter === "active") return planStatusForMonth(plan, month) === "active";
+    if (summaryFilter === "paused") return planStatusForMonth(plan, month) === "paused";
+    if (summaryFilter === "ended") return planStatusForMonth(plan, month) === "ended";
     if (summaryFilter === "scheduled") return Object.values(plan.dueDates).some(Boolean);
     if (summaryFilter === "unpaid") return plan.paymentStatus !== "paid" && planStatusForMonth(plan, month) !== "ended";
     return true;
@@ -285,6 +289,8 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
         </nav>
         <section className="monthly-metrics" aria-label="月方案摘要">
           <button className={summaryFilter === "active" ? "is-active" : ""} type="button" aria-pressed={summaryFilter === "active"} onClick={() => toggleSummaryFilter("active")}><span>合作中的方案</span><strong>{activeCount}</strong><small>點擊快速查看</small></button>
+          <button className={`is-paused ${summaryFilter === "paused" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "paused"} onClick={() => toggleSummaryFilter("paused")}><span>暫緩</span><strong>{pausedCount}</strong><small>點擊快速查看</small></button>
+          <button className={`is-ended ${summaryFilter === "ended" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "ended"} onClick={() => toggleSummaryFilter("ended")}><span>已結束</span><strong>{endedCount}</strong><small>點擊快速查看</small></button>
           <button className={summaryFilter === "scheduled" ? "is-active" : ""} type="button" aria-pressed={summaryFilter === "scheduled"} onClick={() => toggleSummaryFilter("scheduled")}><span>已排交期</span><strong>{scheduledDueDates}</strong><small>點擊快速查看</small></button>
           <button className={`${unpaidCount ? "is-alert " : ""}${summaryFilter === "unpaid" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "unpaid"} onClick={() => toggleSummaryFilter("unpaid")}><span>待收款</span><strong>{unpaidCount}</strong><small>{unpaidCount ? "點擊快速確認" : "本月已完成"}</small></button>
         </section>
