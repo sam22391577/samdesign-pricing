@@ -16,6 +16,8 @@ type YearlyPlanRow = {
   planId: string;
   clientName: string;
   planName: string;
+  startMonth: string;
+  endMonth: string | null;
   cycleMonth: string | null;
   status: string;
   paymentStatus: string | null;
@@ -75,7 +77,8 @@ export async function GET(request: Request) {
       database.prepare(`SELECT id, client_name AS clientName, company, email, contact
         FROM inquiries ORDER BY client_name, submitted_at DESC LIMIT 500`).all(),
       database.prepare(`SELECT
-        p.id AS planId, p.client_name AS clientName, p.plan_name AS planName, c.month AS cycleMonth,
+        p.id AS planId, p.client_name AS clientName, p.plan_name AS planName,
+        p.start_month AS startMonth, p.end_month AS endMonth, c.month AS cycleMonth,
         COALESCE(c.status, p.status) AS status,
         c.payment_status AS paymentStatus, c.due_dates_json AS dueDatesJson
         FROM monthly_plans p
@@ -112,6 +115,8 @@ export async function GET(request: Request) {
         planId: row.planId,
         clientName: row.clientName,
         planName: row.planName,
+        startMonth: row.startMonth,
+        endMonth: row.endMonth,
         month: row.cycleMonth,
         status: row.status,
         paymentStatus: row.paymentStatus,
