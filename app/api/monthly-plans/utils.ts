@@ -3,7 +3,7 @@ import { canManageInquiries, unauthorizedResponse } from "../inquiries/access";
 
 export const planStatuses = new Set(["active", "paused", "ended"]);
 export const taskStatuses = new Set(["pending", "in_progress", "waiting_client", "completed"]);
-export const paymentStatuses = new Set(["unpaid", "paid"]);
+export const paymentStatuses = new Set(["unpaid", "deposit", "paid"]);
 
 export async function requireMonthlyAdmin() {
   return (await canManageInquiries()) ? null : unauthorizedResponse();
