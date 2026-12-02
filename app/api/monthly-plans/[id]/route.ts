@@ -1,4 +1,4 @@
-import { cleanQuotas, cleanText, d1, jsonError, planStatuses, requireMonthlyAdmin, validMonth } from "../utils";
+import { cleanQuotas, cleanText, currentTaipeiMonth, d1, jsonError, planStatuses, requireMonthlyAdmin, validMonth } from "../utils";
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const denied = await requireMonthlyAdmin();
@@ -8,6 +8,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const payload = await request.json() as Record<string, unknown>;
     const updates: string[] = [];
     const values: unknown[] = [];
+    let quotaUpdate: { json: string; effectiveMonth: string } | null = null;
     if (payload.planName !== undefined) {
       const value = cleanText(payload.planName, 100);
       if (!value) return Response.json({ error: "方案名稱不可空白。" }, { status: 400 });
@@ -27,22 +28,31 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (typeof payload.status !== "string" || !planStatuses.has(payload.status)) return Response.json({ error: "方案狀態不正確。" }, { status: 400 });
       updates.push("status = ?"); values.push(payload.status);
     }
-    if (payload.endMonth !== undefined) {
-      if (payload.endMonth !== null && !validMonth(payload.endMonth)) return Response.json({ error: "結束月份格式不正確。" }, { status: 400 });
-      if (payload.endMonth !== null) {
-        const plan = await d1().prepare("SELECT start_month AS startMonth FROM monthly_plans WHERE id = ?").bind(id).first<{ startMonth: string }>();
-        if (!plan) return Response.json({ error: "找不到這個月方案。" }, { status: 404 });
-        if (payload.endMonth < plan.startMonth) return Response.json({ error: "結束月份不可早於開始月份。" }, { status: 400 });
-      }
-      updates.push("end_month = ?"); values.push(payload.endMonth);
+    if (payload.startMonth !== undefined || payload.endMonth !== undefined) {
+      const plan = await d1().prepare("SELECT start_month AS startMonth, end_month AS endMonth FROM monthly_plans WHERE id = ?").bind(id).first<{ startMonth: string; endMonth: string | null }>();
+      if (!plan) return Response.json({ error: "找不到這個月方案。" }, { status: 404 });
+      const nextStartMonth = payload.startMonth === undefined ? plan.startMonth : cleanText(payload.startMonth, 7);
+      const nextEndMonth = payload.endMonth === undefined ? plan.endMonth : payload.endMonth ? cleanText(payload.endMonth, 7) : null;
+      if (!validMonth(nextStartMonth)) return Response.json({ error: "開始月份格式不正確。" }, { status: 400 });
+      if (nextEndMonth && (!validMonth(nextEndMonth) || nextEndMonth < nextStartMonth)) return Response.json({ error: "結束月份不可早於開始月份。" }, { status: 400 });
+      if (payload.startMonth !== undefined) { updates.push("start_month = ?"); values.push(nextStartMonth); }
+      if (payload.endMonth !== undefined) { updates.push("end_month = ?"); values.push(nextEndMonth); }
     }
     if (payload.quotas !== undefined) {
-      updates.push("quotas_json = ?"); values.push(JSON.stringify(cleanQuotas(payload.quotas)));
+      const effectiveMonth = payload.effectiveMonth === undefined ? currentTaipeiMonth() : cleanText(payload.effectiveMonth, 7);
+      if (!validMonth(effectiveMonth)) return Response.json({ error: "服務項目的生效月份不正確。" }, { status: 400 });
+      quotaUpdate = { json: JSON.stringify(cleanQuotas(payload.quotas)), effectiveMonth };
+      updates.push("quotas_json = ?"); values.push(quotaUpdate.json);
     }
     if (!updates.length) return Response.json({ error: "沒有可更新的欄位。" }, { status: 400 });
     updates.push("updated_at = ?"); values.push(new Date().toISOString(), id);
     const result = await d1().prepare(`UPDATE monthly_plans SET ${updates.join(", ")} WHERE id = ?`).bind(...values).run();
     if (!result.meta.changes) return Response.json({ error: "找不到這個月方案。" }, { status: 404 });
+    if (quotaUpdate) {
+      await d1().prepare(`UPDATE monthly_cycles SET quotas_json = ?, updated_at = ?
+        WHERE plan_id = ? AND month >= ?`)
+        .bind(quotaUpdate.json, new Date().toISOString(), id, quotaUpdate.effectiveMonth).run();
+    }
     return Response.json({ ok: true });
   } catch (error) {
     return jsonError(error, "更新月方案失敗。");
