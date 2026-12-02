@@ -87,6 +87,7 @@ export const monthlyCycles = sqliteTable("monthly_cycles", {
   dueDatesJson: text("due_dates_json").notNull().default("{}"),
   usageJson: text("usage_json").notNull().default("{}"),
   paymentStatus: text("payment_status").notNull().default("unpaid"),
+  status: text("status"),
   paidAt: text("paid_at"),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
@@ -94,6 +95,7 @@ export const monthlyCycles = sqliteTable("monthly_cycles", {
   uniqueIndex("idx_monthly_cycles_plan_month").on(table.planId, table.month),
   index("idx_monthly_cycles_month").on(table.month),
   index("idx_monthly_cycles_payment").on(table.paymentStatus),
+  index("idx_monthly_cycles_status").on(table.status),
 ]);
 
 export const monthlyTasks = sqliteTable("monthly_tasks", {
