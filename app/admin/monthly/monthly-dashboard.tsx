@@ -44,6 +44,29 @@ function monthLabel(value: string) {
   return `${year} 年 ${Number(month)} 月`;
 }
 
+function monthToDateInput(value: string | null) {
+  return value ? `${value}-01` : "";
+}
+
+function dateInputToMonth(value: FormDataEntryValue | null) {
+  return typeof value === "string" && value ? value.slice(0, 7) : "";
+}
+
+function PlanPeriodDateFields({ startMonth, endMonth = null }: { startMonth: string; endMonth?: string | null }) {
+  const [startDate, setStartDate] = useState(monthToDateInput(startMonth));
+  const [endDate, setEndDate] = useState(monthToDateInput(endMonth));
+
+  function changeStartDate(value: string) {
+    setStartDate(value);
+    setEndDate((current) => current && current < value ? "" : current);
+  }
+
+  return <div className="plan-period-fields">
+    <label><span>開始月份</span><input name="startDate" type="date" value={startDate} required aria-label="開始月份（可選年份）" onChange={(event) => changeStartDate(event.target.value)} /></label>
+    <label><span>結束月份（選填）</span><input name="endDate" type="date" min={startDate} value={endDate} aria-label="結束月份（可選年份）" onChange={(event) => setEndDate(event.target.value)} /></label>
+  </div>;
+}
+
 function setMonthYear(value: string, year: number) {
   return `${year}-${value.slice(5, 7)}`;
 }
@@ -149,7 +172,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
       body: JSON.stringify({
         clientName: form.get("clientName"), company: form.get("company"), contact: form.get("contact"),
         planName: form.get("planName"), monthlyFee: Number(form.get("monthlyFee")),
-        startMonth: form.get("startMonth"), endMonth: form.get("endMonth") || null,
+        startMonth: dateInputToMonth(form.get("startDate")), endMonth: dateInputToMonth(form.get("endDate")) || null,
         paymentDay: Number(form.get("paymentDay")), quotas,
       }),
     });
@@ -244,8 +267,8 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
       method: "PATCH",
       body: JSON.stringify({
         planName: form.get("planName"), monthlyFee: Number(form.get("monthlyFee")),
-        paymentDay: Number(form.get("paymentDay")), startMonth: form.get("startMonth"),
-        endMonth: form.get("endMonth") || null,
+        paymentDay: Number(form.get("paymentDay")), startMonth: dateInputToMonth(form.get("startDate")),
+        endMonth: dateInputToMonth(form.get("endDate")) || null,
       }),
     });
   }
@@ -325,8 +348,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
             <label className="wide"><span>聯絡方式（選填）</span><input name="contact" maxLength={180} placeholder="LINE、電話或 Email" /></label>
             <label><span>方案名稱</span><input name="planName" required placeholder="例如：社群內容月方案" /></label>
             <label><span>每月費用</span><input name="monthlyFee" required type="number" min="0" step="100" placeholder="30000" /></label>
-            <label><span>開始月份</span><input name="startMonth" required type="month" value={createStartMonth} onChange={(event) => setCreateStartMonth(event.target.value)} /></label>
-            <label><span>結束月份（選填）</span><input name="endMonth" type="month" min={createStartMonth} /></label>
+            <PlanPeriodDateFields startMonth={createStartMonth} />
             <label><span>每月收款日</span><input name="paymentDay" required type="number" min="1" max="28" defaultValue="5" /></label>
           </div>
           <fieldset className="quota-editor"><legend>每月服務額度 <small>只填有包含的項目</small></legend><div>{services.map((service) => <label key={service}><span>{service}</span><input name={`quota:${service}`} type="number" min="0" max="999" defaultValue="0" aria-label={`${service}每月額度`} /></label>)}</div></fieldset>
@@ -368,7 +390,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
             <form className="plan-editor" key={`${selected.id}:${selected.startMonth}:${selected.endMonth || ""}`} onSubmit={updatePlan}>
               <label><span>方案名稱</span><input name="planName" defaultValue={selected.planName} required /></label>
               <div><label><span>月費</span><input name="monthlyFee" type="number" min="0" step="100" defaultValue={selected.monthlyFee} /></label><label><span>收款日</span><input name="paymentDay" type="number" min="1" max="28" defaultValue={selected.paymentDay} /></label></div>
-              <div className="plan-period-fields"><label><span>開始月份</span><input name="startMonth" type="month" defaultValue={selected.startMonth} required /></label><label><span>結束月份（選填）</span><input name="endMonth" type="month" min={selected.startMonth} defaultValue={selected.endMonth || ""} /></label></div>
+              <PlanPeriodDateFields startMonth={selected.startMonth} endMonth={selected.endMonth} />
               <p className="plan-period-note">合作狀態依月份自動顯示；合作期間內回看皆會顯示「合作中」。</p>
               <button type="submit" disabled={busy}>儲存方案設定</button>
             </form>
