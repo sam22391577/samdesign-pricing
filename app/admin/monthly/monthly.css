@@ -87,6 +87,7 @@
 .monthly-modal > header > button, .monthly-drawer > header > button { width: 34px; height: 34px; border: 0; border-radius: 8px; color: #7d766f; background: var(--admin-paper-warm); font-size: 1.25rem; cursor: pointer; }
 .monthly-form-grid { display: grid; padding: 20px 24px 0; grid-template-columns: 1fr 1fr; gap: 14px; }
 .monthly-form-grid .wide { grid-column: 1 / -1; }
+.monthly-form-grid .plan-period-fields { display: grid; grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 14px; }
 .monthly-form-grid label, .plan-editor label { display: flex; flex-direction: column; gap: 6px; }
 .monthly-form-grid label > span, .plan-editor label > span { color: #666e67; font-size: .8rem; font-weight: 700; }
 .monthly-form-grid input, .monthly-form-grid select, .plan-editor input, .plan-editor select { width: 100%; height: 42px; padding: 0 34px 0 11px; border: 1px solid var(--admin-line); border-radius: 9px; outline: 0; color: var(--admin-ink); background-color: #fff; }
@@ -216,7 +217,7 @@
   .monthly-row-payment select { max-width: none; }
   .monthly-overlay { padding: 10px; }
   .monthly-modal { max-height: calc(100vh - 20px); }
-  .monthly-form-grid, .quota-editor > div { grid-template-columns: 1fr; }
+  .monthly-form-grid, .monthly-form-grid .plan-period-fields, .quota-editor > div { grid-template-columns: 1fr; }
   .monthly-form-grid .wide { grid-column: auto; }
   .drawer-overlay { padding: 0; }
   .payment-section { align-items: stretch; flex-direction: column; }
