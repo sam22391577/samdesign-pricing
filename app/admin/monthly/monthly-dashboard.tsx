@@ -195,12 +195,12 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     }
   }
 
-  async function updatePlanStatus(plan: Plan, status: PlanStatus) {
+  async function updateMonthStatus(plan: Plan, status: PlanStatus) {
     const previousStatus = plan.status;
     setPlans((current) => current.map((item) => item.id === plan.id ? { ...item, status } : item));
-    const updated = await send(`/api/monthly-plans/${encodeURIComponent(plan.id)}`, {
+    const updated = await send(`/api/monthly-plans/${encodeURIComponent(plan.id)}/cycle`, {
       method: "PATCH",
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ month, status }),
     });
     if (!updated) {
       setPlans((current) => current.map((item) => item.id === plan.id ? { ...item, status: previousStatus } : item));
@@ -332,7 +332,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
                 <span><small>本月額度</small><strong>{usedTotal}／{quotaTotal || "—"}</strong><em>{scheduledServices.length} 項已排交期</em></span>
                 <span><small>最近交期</small><strong>{nextDelivery?.[1] || "尚未安排"}</strong><em>{nextDelivery?.[0] || "可在服務項目設定"}</em></span>
                 <label className={`monthly-row-payment is-${plan.paymentStatus}`}><small>收款</small><select value={plan.paymentStatus} disabled={busy} onChange={(event) => updatePayment(plan, event.target.value as PaymentStatus)} aria-label={`${plan.clientName}本月收款狀態`}>{(Object.keys(paymentLabels) as PaymentStatus[]).map((status) => <option key={status} value={status}>{paymentLabels[status]}</option>)}</select><em>每月 {plan.paymentDay} 日</em></label>
-                <select className={`plan-status-select ${plan.status}`} value={plan.status} disabled={busy} onChange={(event) => updatePlanStatus(plan, event.target.value as PlanStatus)} aria-label={`${plan.clientName}合作狀態`}>{(Object.keys(planLabels) as PlanStatus[]).map((status) => <option key={status} value={status}>{planLabels[status]}</option>)}</select><button className="row-action" type="button" onClick={() => setSelectedId(plan.id)} aria-label={`查看${plan.clientName}月方案`}>查看</button>
+                <select className={`plan-status-select ${plan.status}`} value={plan.status} disabled={busy} onChange={(event) => updateMonthStatus(plan, event.target.value as PlanStatus)} aria-label={`${plan.clientName}${monthLabel(month)}合作狀態`}>{(Object.keys(planLabels) as PlanStatus[]).map((status) => <option key={status} value={status}>{planLabels[status]}</option>)}</select><button className="row-action" type="button" onClick={() => setSelectedId(plan.id)} aria-label={`查看${plan.clientName}月方案`}>查看</button>
               </article>;
             })}
           </div> : plans.length ? <div className="monthly-empty"><span>◎</span><h3>目前沒有符合的方案</h3><p>可切換其他快速查看，或點上方「顯示全部」。</p></div> : <div className="monthly-empty"><span>◎</span><h3>這個月份還沒有月方案</h3><p>按「新增月方案」直接輸入客戶資料即可建立。</p><button type="button" onClick={openCreatePlan}>新增第一個方案</button></div>}
