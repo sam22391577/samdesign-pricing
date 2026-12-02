@@ -2194,6 +2194,10 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /setYearlyRecords\(payload\.yearlyRecords \|\| \[\]\)/);
   assert.match(dashboard, /查看 \{yearlySummary\.year\} 年明細/);
   assert.match(dashboard, /const yearlyDetailItems =/);
+  assert.match(dashboard, /record\.month\.startsWith\(`\$\{yearlySummary\.year\}-`\)/);
+  assert.match(dashboard, /record\.month < record\.startMonth/);
+  assert.match(dashboard, /record\.endMonth && record\.month > record\.endMonth/);
+  assert.match(dashboard, /record\.month \? monthLabel\(record\.month\)/);
   assert.match(dashboard, /summaryFilterLabels/);
   assert.match(dashboard, /年\$\{summaryFilterLabels\[summaryFilter\]\}明細/);
   assert.match(dashboard, /toggleSummaryFilter\("active"\)/);
@@ -2279,6 +2283,9 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(listApi, /COALESCE\(c\.quotas_json, p\.quotas_json\) AS quotasJson/);
   assert.match(listApi, /COALESCE\(c\.status, p\.status\) AS status/);
   assert.match(listApi, /c\.month BETWEEN \? AND \?/);
+  assert.match(listApi, /c\.month >= p\.start_month/);
+  assert.match(listApi, /p\.end_month IS NULL OR c\.month <= p\.end_month/);
+  assert.doesNotMatch(listApi, /p\.end_month >= \? OR c\.id IS NOT NULL/);
   assert.match(listApi, /const activePlanIds = new Set<string>\(\)/);
   assert.match(listApi, /scheduledDueDates \+= countDueDates\(row\.dueDatesJson\)/);
   assert.match(listApi, /yearlySummary:/);
