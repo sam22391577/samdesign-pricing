@@ -2309,6 +2309,8 @@ test("monthly plan APIs validate private plan, cycle, and task updates", async (
   assert.match(cycleApi, /planStatuses\.has\(payload\.status\)/);
   assert.match(cycleApi, /updates\.push\("status = \?"\)/);
   assert.match(cycleApi, /planStatus/);
+  assert.match(cycleApi, /SELECT id FROM monthly_cycles WHERE plan_id = \? AND month = \?/);
+  assert.match(cycleApi, /!existingCycle && \(month < plan\.startMonth/);
   assert.match(cycleApi, /usage_json = \?/);
   assert.match(cycleApi, /due_dates_json = \?/);
   assert.match(utils, /function cleanDueDates/);
