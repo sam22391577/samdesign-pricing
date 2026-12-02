@@ -2176,6 +2176,8 @@ test("monthly plan workspace keeps quota, work, and payment management simple", 
   assert.match(dashboard, /endMonth: form\.get\("endMonth"\) \|\| null/);
   assert.match(dashboard, /startMonth: form\.get\("startMonth"\)/);
   assert.match(dashboard, /planStatusForMonth\(plan, month\)/);
+  assert.match(dashboard, /function planStatusForMonth[\s\S]*?viewedMonth > plan\.endMonth[\s\S]*?return "active"/);
+  assert.doesNotMatch(dashboard, /function planStatusForMonth[\s\S]*?plan\.status === "ended"/);
   assert.match(dashboard, /合作期間內回看皆會顯示「合作中」/);
   assert.match(dashboard, /合作中的方案/);
   assert.match(dashboard, /進行中的工作/);
