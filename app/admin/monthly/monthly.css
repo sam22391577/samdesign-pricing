@@ -96,7 +96,8 @@
 .plan-editor > div { display: grid; grid-template-columns: 1fr 82px; gap: 9px; }
 .plan-editor > div.plan-period-fields { grid-template-columns: 1fr 1fr; }
 .plan-editor > label:first-child, .plan-editor > div { grid-column: 1 / -1; }
-.plan-editor > button { height: 42px; padding: 0 14px; border: 0; border-radius: 9px; color: #fff; background: var(--admin-sage-dark); font-size: .8rem; font-weight: 700; cursor: pointer; }
+.plan-editor > button { height: 42px; padding: 0 14px; grid-column: 1 / -1; border: 0; border-radius: 9px; color: #fff; background: var(--admin-sage-dark); font-size: .875rem; font-weight: 700; cursor: pointer; }
+.plan-period-note { grid-column: 1 / -1; margin: 0; color: #748078; font-size: .8125rem; line-height: 1.65; }
 .drawer-section { padding: 22px 24px; border-bottom: 1px solid var(--admin-line); }
 .drawer-title { display: flex; margin-bottom: 14px; align-items: flex-end; justify-content: space-between; }
 .drawer-title h3 { margin: 4px 0 0; font-family: "Noto Serif TC", Georgia, serif; font-size: 1.05rem; }
@@ -111,6 +112,27 @@
 .counter button { width: 31px; height: 30px; border: 0; color: #5e6e60; background: transparent; font-size: 1rem; cursor: pointer; }
 .counter b { min-width: 28px; color: #3f4a40; font-size: .8rem; text-align: center; }
 .counter button:disabled { opacity: .4; cursor: default; }
+.service-editor-section { padding-bottom: 18px; }
+.add-service-select { display: block; width: 150px; }
+.add-service-select > span { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.add-service-select select { width: 100%; height: 38px; padding: 0 32px 0 10px; border: 1px solid var(--admin-line); border-radius: 8px; outline: 0; color: #526057; background-color: #fff; font-size: .875rem; font-weight: 700; cursor: pointer; }
+.add-service-select select:focus { border-color: var(--admin-sage-dark); box-shadow: 0 0 0 3px rgba(79,104,87,.1); }
+.add-service-select select:disabled { opacity: .55; cursor: default; }
+.service-quota-list { display: flex; flex-direction: column; }
+.service-quota-list article { display: grid; min-height: 70px; padding: 10px 0; grid-template-columns: minmax(130px, 1fr) 92px 120px auto; align-items: center; gap: 12px; border-top: 1px solid var(--admin-line); }
+.service-quota-list article:first-child { border-top: 0; }
+.service-quota-list article > strong { min-width: 0; font-size: .875rem; line-height: 1.5; }
+.quota-input, .service-usage { display: flex; flex-direction: column; gap: 5px; }
+.quota-input > span, .service-usage > span:first-child { color: #788078; font-size: .8125rem; }
+.quota-input input { width: 92px; height: 34px; padding: 0 8px; border: 1px solid var(--admin-line); border-radius: 8px; outline: 0; color: var(--admin-ink); background: #fff; font-size: .875rem; text-align: center; }
+.quota-input input:focus { border-color: var(--admin-sage-dark); box-shadow: 0 0 0 3px rgba(79,104,87,.1); }
+.service-usage .counter { width: max-content; }
+.service-usage > small { min-height: 32px; color: #899089; font-size: .75rem; line-height: 32px; white-space: nowrap; }
+.remove-service-button { min-height: 34px; padding: 0 9px; border: 1px solid #dfc9c4; border-radius: 8px; color: #99584d; background: #fffafa; font-size: .8125rem; font-weight: 700; cursor: pointer; }
+.remove-service-button:disabled { opacity: .5; cursor: wait; }
+.service-save-bar { display: flex; margin-top: 12px; padding: 12px; align-items: center; justify-content: space-between; gap: 12px; border-radius: 10px; background: var(--admin-sage-soft); }
+.service-save-bar span { color: #68736a; font-size: .8125rem; line-height: 1.5; }
+.service-save-bar button { min-height: 38px; padding: 0 12px; border: 0; border-radius: 8px; color: #fff; background: var(--admin-sage-dark); font-size: .8125rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .drawer-empty { margin: 8px 0; color: #8a918a; font-size: .8rem; }
 .task-form { display: grid; grid-template-columns: 1fr 130px 120px auto; gap: 6px; }
 .task-form input, .task-form select { min-width: 0; height: 39px; padding: 0 28px 0 9px; border: 1px solid var(--admin-line); border-radius: 8px; outline: 0; background-color: #fff; font-size: .76rem; }
@@ -135,6 +157,20 @@
 .payment-status-select.is-deposit select { color: #80602d; border-color: #d8c395; }
 .payment-status-select.is-paid select { color: #4f715b; border-color: #b8cbbd; }
 .payment-status-select select:disabled { opacity: .62; cursor: wait; }
+.payment-section-compact { margin-bottom: 0; }
+.payment-section-compact > div > span { color: #4f5d52; font-size: .875rem; font-weight: 700; }
+.plan-settings { margin: 18px 24px 30px; border: 1px solid var(--admin-line); border-radius: 12px; background: var(--admin-paper-warm); overflow: hidden; }
+.plan-settings > summary { display: flex; min-height: 62px; padding: 0 16px; align-items: center; justify-content: space-between; gap: 16px; list-style: none; cursor: pointer; }
+.plan-settings > summary::-webkit-details-marker { display: none; }
+.plan-settings > summary > span { display: flex; flex-direction: column; gap: 3px; }
+.plan-settings > summary strong { color: #4f5750; font-size: .875rem; }
+.plan-settings > summary small { color: #848b84; font-size: .8125rem; }
+.plan-settings > summary b { color: #667168; font-size: .8125rem; font-weight: 700; }
+.plan-settings[open] > summary { border-bottom: 1px solid var(--admin-line); }
+.plan-settings[open] > summary b { font-size: 0; }
+.plan-settings[open] > summary b::after { content: "收合"; font-size: .8125rem; }
+.plan-settings .plan-editor { border-bottom: 0; background: #fff; }
+.plan-settings .delete-plan-section { margin: 0 18px 20px; }
 .delete-plan-section { display: flex; margin: 0 24px 34px; padding: 16px 0 0; align-items: center; justify-content: space-between; gap: 18px; border-top: 1px solid var(--admin-line); }
 .delete-plan-section > div { display: flex; flex-direction: column; gap: 4px; }
 .delete-plan-section strong { color: #6f6258; font-size: .875rem; }
@@ -179,4 +215,15 @@
   .task-form input:first-child { grid-column: 1 / -1; }
   .payment-section { align-items: stretch; flex-direction: column; }
   .payment-status-select { width: 100%; }
+  .drawer-title { align-items: flex-start; gap: 12px; }
+  .add-service-select { width: 138px; }
+  .service-quota-list article { grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; }
+  .service-quota-list article > strong { grid-column: 1 / -1; }
+  .quota-input input { width: 84px; }
+  .service-save-bar { align-items: stretch; flex-direction: column; }
+  .service-save-bar button { width: 100%; }
+  .plan-settings { margin-right: 14px; margin-left: 14px; }
+  .plan-period-fields { grid-template-columns: 1fr !important; }
+  .delete-plan-section { align-items: stretch; flex-direction: column; }
+  .delete-plan-section button { width: 100%; }
 }
