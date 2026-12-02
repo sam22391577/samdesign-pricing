@@ -83,6 +83,7 @@ export const monthlyCycles = sqliteTable("monthly_cycles", {
   id: text("id").primaryKey(),
   planId: text("plan_id").notNull().references(() => monthlyPlans.id, { onDelete: "cascade" }),
   month: text("month").notNull(),
+  quotasJson: text("quotas_json").notNull().default("{}"),
   usageJson: text("usage_json").notNull().default("{}"),
   paymentStatus: text("payment_status").notNull().default("unpaid"),
   paidAt: text("paid_at"),
