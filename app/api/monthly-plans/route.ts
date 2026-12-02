@@ -66,7 +66,7 @@ export async function GET(request: Request) {
         c.payment_status AS paymentStatus, c.paid_at AS paidAt
         FROM monthly_plans p
         LEFT JOIN monthly_cycles c ON c.plan_id = p.id AND c.month = ?
-        WHERE p.start_month <= ? AND (p.end_month IS NULL OR p.end_month >= ? OR c.id IS NOT NULL)
+        WHERE p.start_month <= ? AND (p.end_month IS NULL OR p.end_month >= ?)
         ORDER BY p.client_name`)
         .bind(requestedMonth, requestedMonth, requestedMonth).all(),
       database.prepare(`SELECT id, plan_id AS planId, cycle_month AS cycleMonth, title, service,
@@ -82,8 +82,11 @@ export async function GET(request: Request) {
         COALESCE(c.status, p.status) AS status,
         c.payment_status AS paymentStatus, c.due_dates_json AS dueDatesJson
         FROM monthly_plans p
-        LEFT JOIN monthly_cycles c ON c.plan_id = p.id AND c.month BETWEEN ? AND ?
-        WHERE p.start_month <= ? AND (p.end_month IS NULL OR p.end_month >= ? OR c.id IS NOT NULL)`)
+        LEFT JOIN monthly_cycles c ON c.plan_id = p.id
+          AND c.month BETWEEN ? AND ?
+          AND c.month >= p.start_month
+          AND (p.end_month IS NULL OR c.month <= p.end_month)
+        WHERE p.start_month <= ? AND (p.end_month IS NULL OR p.end_month >= ?)`)
         .bind(yearStart, yearEnd, yearEnd, yearStart).all<YearlyPlanRow>(),
     ]);
     const activePlanIds = new Set<string>();
