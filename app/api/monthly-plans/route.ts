@@ -14,20 +14,23 @@ type NewPlanPayload = {
 
 type YearlyPlanRow = {
   planId: string;
+  clientName: string;
+  planName: string;
   cycleMonth: string | null;
-  endMonth: string | null;
   status: string;
   paymentStatus: string | null;
   dueDatesJson: string | null;
 };
 
-function countDueDates(value: string | null) {
+function parseDueDates(value: string | null) {
   try {
     const dates = JSON.parse(value || "{}");
-    return dates && typeof dates === "object" && !Array.isArray(dates)
-      ? Object.values(dates).filter(Boolean).length
-      : 0;
-  } catch { return 0; }
+    return dates && typeof dates === "object" && !Array.isArray(dates) ? dates as Record<string, string> : {};
+  } catch { return {}; }
+}
+
+function countDueDates(value: string | null) {
+  return Object.values(parseDueDates(value)).filter(Boolean).length;
 }
 
 export async function GET(request: Request) {
@@ -72,7 +75,7 @@ export async function GET(request: Request) {
       database.prepare(`SELECT id, client_name AS clientName, company, email, contact
         FROM inquiries ORDER BY client_name, submitted_at DESC LIMIT 500`).all(),
       database.prepare(`SELECT
-        p.id AS planId, c.month AS cycleMonth, p.end_month AS endMonth,
+        p.id AS planId, p.client_name AS clientName, p.plan_name AS planName, c.month AS cycleMonth,
         COALESCE(c.status, p.status) AS status,
         c.payment_status AS paymentStatus, c.due_dates_json AS dueDatesJson
         FROM monthly_plans p
@@ -89,7 +92,6 @@ export async function GET(request: Request) {
       if (row.status === "active") activePlanIds.add(row.planId);
       if (row.status === "paused") pausedPlanIds.add(row.planId);
       if (row.status === "ended") endedPlanIds.add(row.planId);
-      if (row.endMonth && row.endMonth >= yearStart && row.endMonth <= yearEnd) endedPlanIds.add(row.planId);
       if (row.cycleMonth && row.paymentStatus !== "paid" && row.status !== "ended") unpaidPlanIds.add(row.planId);
       scheduledDueDates += countDueDates(row.dueDatesJson);
     });
@@ -106,6 +108,15 @@ export async function GET(request: Request) {
         scheduledDueDates,
         unpaidCount: unpaidPlanIds.size,
       },
+      yearlyRecords: yearlyPlans.results.map((row) => ({
+        planId: row.planId,
+        clientName: row.clientName,
+        planName: row.planName,
+        month: row.cycleMonth,
+        status: row.status,
+        paymentStatus: row.paymentStatus,
+        dueDates: parseDueDates(row.dueDatesJson),
+      })),
     });
   } catch (error) {
     return jsonError(error, "無法讀取月方案。");
