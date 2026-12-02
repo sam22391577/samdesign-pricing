@@ -44,9 +44,7 @@ function setMonthYear(value: string, year: number) {
 }
 
 function planStatusForMonth(plan: Plan, viewedMonth: string): PlanStatus {
-  if (plan.status === "paused") return "paused";
   if (plan.endMonth && viewedMonth > plan.endMonth) return "ended";
-  if (!plan.endMonth && plan.status === "ended") return "ended";
   return "active";
 }
 
