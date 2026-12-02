@@ -12,7 +12,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const plan = await database.prepare(`SELECT quotas_json AS quotasJson, start_month AS startMonth, end_month AS endMonth, status AS planStatus
       FROM monthly_plans WHERE id = ?`).bind(id).first<{ quotasJson: string; startMonth: string; endMonth: string | null; planStatus: string }>();
     if (!plan) return Response.json({ error: "找不到這個月方案。" }, { status: 404 });
-    if (month < plan.startMonth || (plan.endMonth && month > plan.endMonth)) return Response.json({ error: "這個月份不在合作期間內。" }, { status: 400 });
+    const existingCycle = await database.prepare("SELECT id FROM monthly_cycles WHERE plan_id = ? AND month = ?")
+      .bind(id, month).first<{ id: string }>();
+    if (!existingCycle && (month < plan.startMonth || (plan.endMonth && month > plan.endMonth))) {
+      return Response.json({ error: "這個月份不在合作期間內。" }, { status: 400 });
+    }
     await database.prepare(`INSERT OR IGNORE INTO monthly_cycles
       (id, plan_id, month, quotas_json, due_dates_json, usage_json, payment_status, status, created_at, updated_at)
       VALUES (?, ?, ?, ?, '{}', '{}', 'unpaid', ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`)
