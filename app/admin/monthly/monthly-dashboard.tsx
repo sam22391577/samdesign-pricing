@@ -135,6 +135,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     if (!summaryFilter) return [] as YearlyDetailItem[];
     const grouped = new Map<string, YearlyDetailItem & { monthSet: Set<string>; detailSet: Set<string> }>();
     yearlyRecords.forEach((record) => {
+      if (record.month && (!record.month.startsWith(`${yearlySummary.year}-`) || record.month < record.startMonth || (record.endMonth && record.month > record.endMonth))) return;
       const matches = summaryFilter === "scheduled"
         ? Object.values(record.dueDates).some(Boolean)
         : summaryFilter === "unpaid"
@@ -151,7 +152,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
         monthSet: new Set<string>(),
         detailSet: new Set<string>(),
       };
-      const recordMonth = record.month ? `${Number(record.month.slice(5))} 月` : "尚無月份紀錄";
+      const recordMonth = record.month ? monthLabel(record.month) : "尚無月份紀錄";
       item.monthSet.add(recordMonth);
       if (record.month && record.month > item.targetMonth) item.targetMonth = record.month;
       if (summaryFilter === "scheduled") {
