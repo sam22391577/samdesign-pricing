@@ -2152,8 +2152,8 @@ test("calculator uses compact conversation history with switchable specification
   assert.ok(source.indexOf('className={`live-total') < source.indexOf('<dl className="summary-list">'));
 });
 
-test("monthly plan workspace keeps quota, work, and payment management simple", async () => {
-  const [page, dashboard, css, schema, listApi, worker, migration, quotaMigration] = await Promise.all([
+test("monthly plan workspace keeps quota, delivery, and payment management simple", async () => {
+  const [page, dashboard, css, schema, listApi, worker, migration, quotaMigration, dueDateMigration] = await Promise.all([
     readFile(new URL("../app/admin/monthly/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/monthly/monthly-dashboard.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/monthly/monthly.css", import.meta.url), "utf8"),
@@ -2162,6 +2162,7 @@ test("monthly plan workspace keeps quota, work, and payment management simple", 
     readFile(new URL("../worker/index.ts", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0003_bouncy_mockingbird.sql", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0004_fair_red_skull.sql", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0005_whole_supernaut.sql", import.meta.url), "utf8"),
   ]);
 
   assert.match(page, /MonthlyDashboard/);
@@ -2180,13 +2181,16 @@ test("monthly plan workspace keeps quota, work, and payment management simple", 
   assert.doesNotMatch(dashboard, /function planStatusForMonth[\s\S]*?plan\.status === "ended"/);
   assert.match(dashboard, /合作期間內回看皆會顯示「合作中」/);
   assert.match(dashboard, /合作中的方案/);
-  assert.match(dashboard, /進行中的工作/);
+  assert.match(dashboard, /已排交期/);
+  assert.match(dashboard, /最近交期/);
   assert.match(dashboard, /待收款/);
   assert.match(dashboard, /本月使用量/);
   assert.match(dashboard, /updateUsage\(service, -1\)/);
   assert.match(dashboard, /updateUsage\(service, 1\)/);
   assert.match(dashboard, /舊月份不變/);
-  assert.match(dashboard, /本月工作/);
+  assert.match(dashboard, /aria-label=\{`\$\{service\}交期`\}/);
+  assert.match(dashboard, /updateDueDate\(service, event\.target\.value\)/);
+  assert.doesNotMatch(dashboard, /本月工作|task-form|task-list/);
   assert.match(dashboard, /type PaymentStatus = "unpaid" \| "deposit" \| "paid"/);
   assert.match(dashboard, /unpaid: "未付款", deposit: "已交訂金", paid: "已支付全額"/);
   assert.match(dashboard, /className=\{`payment-status-select is-\$\{selected\.paymentStatus\}`\}/);
@@ -2199,7 +2203,7 @@ test("monthly plan workspace keeps quota, work, and payment management simple", 
   assert.match(dashboard, /addQuotaService\(event\.target\.value\)/);
   assert.match(dashboard, /removeQuotaService\(service\)/);
   assert.match(dashboard, /body: JSON\.stringify\(\{ quotas: quotaDraft, effectiveMonth: month \}\)/);
-  assert.match(dashboard, /Object\.keys\(selected\.quotas\)\.map/);
+  assert.match(dashboard, /selected\.dueDates\[service\]/);
   assert.match(dashboard, /<details className="plan-settings">/);
   assert.match(dashboard, /新增月方案/);
   assert.match(dashboard, /<AdminSidebar active="monthly"/);
@@ -2214,6 +2218,7 @@ test("monthly plan workspace keeps quota, work, and payment management simple", 
   assert.match(css, /\.monthly-row-payment select/);
   assert.match(css, /\.monthly-client-button/);
   assert.match(css, /\.service-quota-list article/);
+  assert.match(css, /\.service-due-date input/);
   assert.match(css, /\.plan-settings > summary/);
   assert.match(schema, /monthlyPlans = sqliteTable\("monthly_plans"/);
   assert.match(schema, /monthlyCycles = sqliteTable\("monthly_cycles"/);
@@ -2223,8 +2228,10 @@ test("monthly plan workspace keeps quota, work, and payment management simple", 
   assert.match(migration, /CREATE TABLE `monthly_tasks`/);
   assert.match(quotaMigration, /ADD `quotas_json`/);
   assert.match(quotaMigration, /UPDATE `monthly_cycles`/);
+  assert.match(dueDateMigration, /ADD `due_dates_json`/);
   assert.match(listApi, /INSERT OR IGNORE INTO monthly_cycles/);
   assert.match(listApi, /COALESCE\(c\.quotas_json, p\.quotas_json\) AS quotasJson/);
+  assert.match(listApi, /c\.due_dates_json AS dueDatesJson/);
   assert.match(worker, /pathname\.startsWith\("\/api\/monthly-plans"\)/);
 });
 
@@ -2248,6 +2255,8 @@ test("monthly plan APIs validate private plan, cycle, and task updates", async (
   assert.match(planApi, /UPDATE monthly_cycles SET quotas_json = \?/);
   assert.match(cycleApi, /paymentStatuses\.has/);
   assert.match(cycleApi, /usage_json = \?/);
+  assert.match(cycleApi, /due_dates_json = \?/);
+  assert.match(utils, /function cleanDueDates/);
   assert.match(cycleApi, /INSERT OR IGNORE INTO monthly_cycles/);
   assert.match(utils, /paymentStatuses = new Set\(\["unpaid", "deposit", "paid"\]\)/);
   assert.match(cycleApi, /payload\.paymentStatus === "paid" \? new Date\(\)\.toISOString\(\) : null/);

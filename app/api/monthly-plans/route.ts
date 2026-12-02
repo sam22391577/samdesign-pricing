@@ -24,8 +24,8 @@ export async function GET(request: Request) {
       .bind(requestedMonth, requestedMonth).all<{ id: string }>();
     if (active.results.length > 0) {
       await database.batch(active.results.map((plan: { id: string }) => database.prepare(`INSERT OR IGNORE INTO monthly_cycles
-        (id, plan_id, month, quotas_json, usage_json, payment_status, created_at, updated_at)
-        SELECT ?, id, ?, quotas_json, '{}', 'unpaid', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        (id, plan_id, month, quotas_json, due_dates_json, usage_json, payment_status, created_at, updated_at)
+        SELECT ?, id, ?, quotas_json, '{}', '{}', 'unpaid', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
         FROM monthly_plans WHERE id = ?`)
         .bind(`${plan.id}:${requestedMonth}`, requestedMonth, plan.id)));
     }
@@ -36,7 +36,8 @@ export async function GET(request: Request) {
         p.end_month AS endMonth, p.payment_day AS paymentDay,
         COALESCE(c.quotas_json, p.quotas_json) AS quotasJson,
         p.status, p.created_at AS createdAt, p.updated_at AS updatedAt,
-        c.usage_json AS usageJson, c.payment_status AS paymentStatus, c.paid_at AS paidAt
+        c.due_dates_json AS dueDatesJson, c.usage_json AS usageJson,
+        c.payment_status AS paymentStatus, c.paid_at AS paidAt
         FROM monthly_plans p
         LEFT JOIN monthly_cycles c ON c.plan_id = p.id AND c.month = ?
         WHERE p.start_month <= ? AND (p.end_month IS NULL OR p.end_month >= ? OR c.id IS NOT NULL)
@@ -84,8 +85,8 @@ export async function POST(request: Request) {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`)
         .bind(id, null, clientName, company, contact, planName, monthlyFee, startMonth, endMonth, paymentDay, JSON.stringify(quotas), now, now),
       database.prepare(`INSERT INTO monthly_cycles
-        (id, plan_id, month, quotas_json, usage_json, payment_status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, '{}', 'unpaid', ?, ?)`)
+        (id, plan_id, month, quotas_json, due_dates_json, usage_json, payment_status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, '{}', '{}', 'unpaid', ?, ?)`)
         .bind(`${id}:${startMonth}`, id, startMonth, JSON.stringify(quotas), now, now),
     ]);
     return Response.json({ plan: { id } }, { status: 201 });

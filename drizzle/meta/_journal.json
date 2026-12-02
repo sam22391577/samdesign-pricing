@@ -36,6 +36,13 @@
       "when": 1796176531190,
       "tag": "0004_fair_red_skull",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796177354178,
+      "tag": "0005_whole_supernaut",
+      "breakpoints": true
     }
   ]
 }

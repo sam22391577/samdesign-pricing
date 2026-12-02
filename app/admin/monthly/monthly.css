@@ -77,7 +77,7 @@
 .monthly-form-grid label, .plan-editor label { display: flex; flex-direction: column; gap: 6px; }
 .monthly-form-grid label > span, .plan-editor label > span { color: #666e67; font-size: .8rem; font-weight: 700; }
 .monthly-form-grid input, .monthly-form-grid select, .plan-editor input, .plan-editor select { width: 100%; height: 42px; padding: 0 34px 0 11px; border: 1px solid var(--admin-line); border-radius: 9px; outline: 0; color: var(--admin-ink); background-color: #fff; }
-.monthly-form-grid input:focus, .monthly-form-grid select:focus, .plan-editor input:focus, .plan-editor select:focus, .task-form input:focus, .task-form select:focus { border-color: #948577; box-shadow: 0 0 0 3px rgba(111,91,73,.09); }
+.monthly-form-grid input:focus, .monthly-form-grid select:focus, .plan-editor input:focus, .plan-editor select:focus { border-color: #948577; box-shadow: 0 0 0 3px rgba(111,91,73,.09); }
 .quota-editor { margin: 20px 24px 0; padding: 0; border: 0; }
 .quota-editor legend { padding: 0; color: #3d453e; font-size: .88rem; font-weight: 750; }
 .quota-editor legend small { margin-left: 6px; color: #8c948d; font-weight: 500; }
@@ -119,13 +119,16 @@
 .add-service-select select:focus { border-color: var(--admin-sage-dark); box-shadow: 0 0 0 3px rgba(79,104,87,.1); }
 .add-service-select select:disabled { opacity: .55; cursor: default; }
 .service-quota-list { display: flex; flex-direction: column; }
-.service-quota-list article { display: grid; min-height: 70px; padding: 10px 0; grid-template-columns: minmax(130px, 1fr) 92px 120px auto; align-items: center; gap: 12px; border-top: 1px solid var(--admin-line); }
+.service-quota-list article { display: grid; min-height: 112px; padding: 13px 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 11px 14px; border-top: 1px solid var(--admin-line); }
 .service-quota-list article:first-child { border-top: 0; }
 .service-quota-list article > strong { min-width: 0; font-size: .875rem; line-height: 1.5; }
-.quota-input, .service-usage { display: flex; flex-direction: column; gap: 5px; }
-.quota-input > span, .service-usage > span:first-child { color: #788078; font-size: .8125rem; }
-.quota-input input { width: 92px; height: 34px; padding: 0 8px; border: 1px solid var(--admin-line); border-radius: 8px; outline: 0; color: var(--admin-ink); background: #fff; font-size: .875rem; text-align: center; }
-.quota-input input:focus { border-color: var(--admin-sage-dark); box-shadow: 0 0 0 3px rgba(79,104,87,.1); }
+.service-controls { display: grid; grid-column: 1 / -1; grid-template-columns: 92px 120px minmax(142px, 1fr); align-items: end; gap: 12px; }
+.quota-input, .service-usage, .service-due-date { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.quota-input > span, .service-usage > span:first-child, .service-due-date > span { color: #788078; font-size: .8125rem; }
+.quota-input input, .service-due-date input { width: 100%; height: 34px; padding: 0 8px; border: 1px solid var(--admin-line); border-radius: 8px; outline: 0; color: var(--admin-ink); background: #fff; font-size: .875rem; }
+.quota-input input { text-align: center; }
+.quota-input input:focus, .service-due-date input:focus { border-color: var(--admin-sage-dark); box-shadow: 0 0 0 3px rgba(79,104,87,.1); }
+.service-due-date input:disabled { color: #9a9f9a; background: #f3f3f1; cursor: default; }
 .service-usage .counter { width: max-content; }
 .service-usage > small { min-height: 32px; color: #899089; font-size: .75rem; line-height: 32px; white-space: nowrap; }
 .remove-service-button { min-height: 34px; padding: 0 9px; border: 1px solid #dfc9c4; border-radius: 8px; color: #99584d; background: #fffafa; font-size: .8125rem; font-weight: 700; cursor: pointer; }
@@ -134,17 +137,6 @@
 .service-save-bar span { color: #68736a; font-size: .8125rem; line-height: 1.5; }
 .service-save-bar button { min-height: 38px; padding: 0 12px; border: 0; border-radius: 8px; color: #fff; background: var(--admin-sage-dark); font-size: .8125rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .drawer-empty { margin: 8px 0; color: #8a918a; font-size: .8rem; }
-.task-form { display: grid; grid-template-columns: 1fr 130px 120px auto; gap: 6px; }
-.task-form input, .task-form select { min-width: 0; height: 39px; padding: 0 28px 0 9px; border: 1px solid var(--admin-line); border-radius: 8px; outline: 0; background-color: #fff; font-size: .76rem; }
-.task-form button { height: 39px; padding: 0 11px; border: 0; border-radius: 8px; color: #fff; background: var(--admin-sage-dark); font-size: .78rem; font-weight: 700; cursor: pointer; }
-.task-list { display: flex; margin-top: 13px; flex-direction: column; }
-.task-list article { display: grid; min-height: 61px; grid-template-columns: minmax(0, 1fr) 90px 25px; align-items: center; gap: 8px; border-top: 1px solid var(--admin-line); }
-.task-list article > span { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
-.task-list strong, .task-list small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.task-list strong { font-size: .82rem; }
-.task-list small { color: #7f877f; font-size: .72rem; }
-.task-list select { width: 90px; height: 32px; padding: 0 24px 0 7px; border: 1px solid var(--admin-line); border-radius: 7px; background-color: #fff; font-size: .72rem; }
-.task-list article > button { width: 25px; height: 25px; border: 0; color: #a0675f; background: transparent; font-size: 1rem; cursor: pointer; }
 .payment-section { display: flex; margin: 20px 24px 30px; padding: 18px; align-items: center; justify-content: space-between; gap: 18px; border: 1px solid #d9dfd7; border-radius: 13px; background: var(--admin-sage-soft); }
 .payment-section > div { display: flex; flex-direction: column; gap: 4px; }
 .payment-section span, .payment-section small { color: #6e786e; font-size: .74rem; }
@@ -212,15 +204,13 @@
   .monthly-form-grid, .quota-editor > div { grid-template-columns: 1fr; }
   .monthly-form-grid .wide { grid-column: auto; }
   .drawer-overlay { padding: 0; }
-  .task-form { grid-template-columns: 1fr 1fr; }
-  .task-form input:first-child { grid-column: 1 / -1; }
   .payment-section { align-items: stretch; flex-direction: column; }
   .payment-status-select { width: 100%; }
   .drawer-title { align-items: flex-start; gap: 12px; }
   .add-service-select { width: 138px; }
-  .service-quota-list article { grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; }
-  .service-quota-list article > strong { grid-column: 1 / -1; }
-  .quota-input input { width: 84px; }
+  .service-quota-list article { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .service-controls { grid-template-columns: 84px minmax(104px, 1fr); }
+  .service-due-date { grid-column: 1 / -1; }
   .service-save-bar { align-items: stretch; flex-direction: column; }
   .service-save-bar button { width: 100%; }
   .plan-settings { margin-right: 14px; margin-left: 14px; }

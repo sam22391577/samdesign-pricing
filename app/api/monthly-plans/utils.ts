@@ -38,6 +38,15 @@ export function cleanQuotas(value: unknown) {
   return Object.fromEntries(entries);
 }
 
+export function cleanDueDates(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const entries = Object.entries(value as Record<string, unknown>)
+    .slice(0, 30)
+    .map(([key, raw]) => [cleanText(key, 80), cleanText(raw, 10)] as const)
+    .filter(([key, date]) => key && (!date || validDate(date)));
+  return Object.fromEntries(entries);
+}
+
 export function jsonError(error: unknown, fallback: string) {
   return Response.json({ error: error instanceof Error ? error.message : fallback }, { status: 500 });
 }
