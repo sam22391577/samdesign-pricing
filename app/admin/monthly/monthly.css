@@ -39,7 +39,7 @@
 .monthly-row { display: grid; min-height: 104px; padding: 17px 20px; grid-template-columns: minmax(180px, 1.15fr) minmax(140px, 1fr) minmax(130px, .8fr) minmax(150px, .95fr) minmax(130px, .78fr) auto auto; align-items: center; gap: 18px; border-bottom: 1px solid var(--admin-line); color: var(--admin-ink); background: transparent; text-align: left; transition: background .15s ease; }
 .monthly-row:last-child { border-bottom: 0; }
 .monthly-row:hover { background: var(--admin-paper-warm); }
-.monthly-row > :is(span, label):not(.monthly-client):not(.plan-status) { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.monthly-row > :is(span, label):not(.monthly-client) { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
 .monthly-row > :is(span, label) > small { color: #898078; font-size: .75rem; }
 .monthly-row > :is(span, label) > strong { overflow: hidden; font-size: .87rem; text-overflow: ellipsis; white-space: nowrap; }
 .monthly-row > :is(span, label) > em { overflow: hidden; color: #899089; font-size: .76rem; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
@@ -51,7 +51,7 @@
 .monthly-client strong, .monthly-client small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .monthly-client strong { font-size: .92rem; }
 .monthly-client small { color: #798079; font-size: .78rem; }
-.payment-badge, .plan-status { display: inline-flex; width: max-content; min-height: 27px; padding: 0 9px; align-items: center; border-radius: 7px; font-size: .76rem; font-style: normal; font-weight: 700; white-space: nowrap; }
+.payment-badge { display: inline-flex; width: max-content; min-height: 27px; padding: 0 9px; align-items: center; border-radius: 7px; font-size: .76rem; font-style: normal; font-weight: 700; white-space: nowrap; }
 .payment-badge.unpaid { color: #a0574a; background: #f8e9e5; }
 .payment-badge.deposit { color: #86642d; background: #f6ecd5; }
 .payment-badge.paid { color: #4f715b; background: #e8f1e9; }
@@ -61,9 +61,12 @@
 .monthly-row-payment.is-deposit select { color: #80602d; border-color: #dfcda6; background-color: #fffdf8; }
 .monthly-row-payment.is-paid select { color: #4f715b; border-color: #c1d0c4; background-color: #fbfefb; }
 .monthly-row-payment select:disabled { opacity: .62; cursor: wait; }
-.plan-status.active { color: #4f715b; background: #e8f1e9; }
-.plan-status.paused { color: #8c6c38; background: #f7efdc; }
-.plan-status.ended { color: #777; background: #eee; }
+.plan-status-select { min-width: 96px; height: 34px; padding: 0 30px 0 9px; border: 1px solid var(--admin-line); border-radius: 8px; outline: 0; font-size: .76rem; font-weight: 700; cursor: pointer; }
+.plan-status-select:focus { border-color: var(--admin-sage-dark); box-shadow: 0 0 0 3px rgba(79,104,87,.1); }
+.plan-status-select.active { color: #4f715b; border-color: #c1d0c4; background-color: #f5faf6; }
+.plan-status-select.paused { color: #8c6c38; border-color: #dfcda6; background-color: #fffaf0; }
+.plan-status-select.ended { color: #6f6f6f; border-color: #d2d2d2; background-color: #f5f5f5; }
+.plan-status-select:disabled { opacity: .62; cursor: wait; }
 .row-action { min-height: 34px; padding: 0 9px; border: 1px solid var(--admin-line); border-radius: 8px; color: #70665d; background: #fff; font-size: .75rem; font-weight: 700; cursor: pointer; }
 .row-action:hover { color: var(--admin-sage-dark); border-color: #bdc8bf; }
 .monthly-empty { display: flex; min-height: 330px; padding: 40px; align-items: center; justify-content: center; flex-direction: column; text-align: center; }
@@ -199,9 +202,9 @@
   .monthly-metrics button { min-height: 88px; }
   .monthly-panel { border-radius: 13px; }
   .monthly-row { min-height: 126px; padding: 15px; grid-template-columns: minmax(130px, 1fr) auto auto; gap: 10px 9px; }
-  .monthly-row > span:not(.plan-status) { display: none !important; }
+  .monthly-row > span { display: none !important; }
   .monthly-client-button { grid-column: 1; grid-row: 1; }
-  .monthly-row > .plan-status { grid-column: 2; grid-row: 1; justify-self: end; }
+  .monthly-row > .plan-status-select { grid-column: 2; grid-row: 1; justify-self: end; }
   .monthly-row > .row-action { grid-column: 3; grid-row: 1; }
   .monthly-row-payment { display: grid !important; grid-column: 1 / -1; grid-row: 2; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--admin-line); }
   .monthly-row-payment select { max-width: none; }

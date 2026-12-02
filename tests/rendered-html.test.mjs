@@ -2177,8 +2177,7 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /endMonth: form\.get\("endMonth"\) \|\| null/);
   assert.match(dashboard, /startMonth: form\.get\("startMonth"\)/);
   assert.match(dashboard, /planStatusForMonth\(plan, month\)/);
-  assert.match(dashboard, /function planStatusForMonth[\s\S]*?viewedMonth > plan\.endMonth[\s\S]*?return "active"/);
-  assert.doesNotMatch(dashboard, /function planStatusForMonth[\s\S]*?plan\.status === "ended"/);
+  assert.match(dashboard, /function planStatusForMonth[\s\S]*?plan\.status === "paused"[\s\S]*?plan\.status === "ended"[\s\S]*?viewedMonth > plan\.endMonth[\s\S]*?return "active"/);
   assert.match(dashboard, /合作期間內回看皆會顯示「合作中」/);
   assert.match(dashboard, /合作中的方案/);
   assert.match(dashboard, /已排交期/);
@@ -2205,6 +2204,9 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /<article className="monthly-row" key=\{plan\.id\}>/);
   assert.match(dashboard, /className=\{`monthly-row-payment is-\$\{plan\.paymentStatus\}`\}/);
   assert.match(dashboard, /onChange=\{\(event\) => updatePayment\(plan, event\.target\.value as PaymentStatus\)\}/);
+  assert.match(dashboard, /className=\{`plan-status-select \$\{plan\.status\}`\}/);
+  assert.match(dashboard, /onChange=\{\(event\) => updatePlanStatus\(plan, event\.target\.value as PlanStatus\)\}/);
+  assert.match(dashboard, /active: "合作中", paused: "暫緩", ended: "已結束"/);
   assert.match(dashboard, /aria-label=\{`查看\$\{plan\.clientName\}月方案`\}/);
   assert.match(dashboard, /className="service-quota-list"/);
   assert.match(dashboard, /addQuotaService\(event\.target\.value\)/);
@@ -2224,6 +2226,9 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(css, /\.payment-badge\.deposit/);
   assert.match(css, /\.payment-status-select select/);
   assert.match(css, /\.monthly-row-payment select/);
+  assert.match(css, /\.plan-status-select\.active/);
+  assert.match(css, /\.plan-status-select\.paused/);
+  assert.match(css, /\.plan-status-select\.ended/);
   assert.match(css, /\.monthly-client-button/);
   assert.match(css, /\.service-quota-list article/);
   assert.match(css, /\.service-due-date input/);
