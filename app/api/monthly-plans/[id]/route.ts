@@ -1,4 +1,4 @@
-import { cleanQuotas, cleanText, currentTaipeiMonth, d1, jsonError, planStatuses, requireMonthlyAdmin, validMonth } from "../utils";
+import { cleanQuotas, cleanText, currentTaipeiMonth, d1, jsonError, requireMonthlyAdmin, validMonth } from "../utils";
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const denied = await requireMonthlyAdmin();
@@ -23,10 +23,6 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       const value = Math.round(Number(payload.paymentDay));
       if (!Number.isFinite(value) || value < 1 || value > 28) return Response.json({ error: "收款日請選擇 1 至 28 日。" }, { status: 400 });
       updates.push("payment_day = ?"); values.push(value);
-    }
-    if (payload.status !== undefined) {
-      if (typeof payload.status !== "string" || !planStatuses.has(payload.status)) return Response.json({ error: "方案狀態不正確。" }, { status: 400 });
-      updates.push("status = ?"); values.push(payload.status);
     }
     if (payload.startMonth !== undefined || payload.endMonth !== undefined) {
       const plan = await d1().prepare("SELECT start_month AS startMonth, end_month AS endMonth FROM monthly_plans WHERE id = ?").bind(id).first<{ startMonth: string; endMonth: string | null }>();
