@@ -18,6 +18,7 @@ type ApiPlan = {
   paymentStatus: PaymentStatus | null; paidAt: string | null;
 };
 type Plan = Omit<ApiPlan, "quotasJson" | "usageJson" | "dueDatesJson"> & { quotas: Numbers; usage: Numbers; dueDates: Dates; paymentStatus: PaymentStatus };
+type YearlySummary = { year: string; activeCount: number; pausedCount: number; endedCount: number; scheduledDueDates: number; unpaidCount: number };
 
 const services = inquiryServiceGroups.flatMap((group) => [...group.services]);
 const money = new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", maximumFractionDigits: 0 });
@@ -90,12 +91,13 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
   const [quotaDraft, setQuotaDraft] = useState<Numbers>({});
   const [quotaDirty, setQuotaDirty] = useState(false);
   const [summaryFilter, setSummaryFilter] = useState<SummaryFilter | null>(null);
+  const [yearlySummary, setYearlySummary] = useState<YearlySummary>({ year: currentMonth().slice(0, 4), activeCount: 0, pausedCount: 0, endedCount: 0, scheduledDueDates: 0, unpaidCount: 0 });
 
   const load = useCallback(async () => {
     setMessage("");
     try {
       const response = await fetch(`/api/monthly-plans?month=${encodeURIComponent(month)}`, { headers: { accept: "application/json" } });
-      const payload = await response.json() as { plans?: ApiPlan[]; error?: string };
+      const payload = await response.json() as { plans?: ApiPlan[]; yearlySummary?: YearlySummary; error?: string };
       if (!response.ok) throw new Error(payload.error || "無法載入月方案");
       const nextPlans = (payload.plans || []).map((plan) => ({
         ...plan,
@@ -105,6 +107,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
         paymentStatus: plan.paymentStatus || "unpaid",
       }));
       setPlans(nextPlans);
+      if (payload.yearlySummary) setYearlySummary(payload.yearlySummary);
       const requestedPlanId = new URLSearchParams(window.location.search).get("plan");
       setSelectedId((current) => {
         if (current && nextPlans.some((plan) => plan.id === current)) return current;
@@ -124,11 +127,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     setQuotaDraft(selected ? { ...selected.quotas } : {});
     setQuotaDirty(false);
   }, [selected?.id, selected?.quotas]);
-  const scheduledDueDates = plans.reduce((total, plan) => total + Object.values(plan.dueDates).filter(Boolean).length, 0);
-  const activeCount = plans.filter((plan) => planStatusForMonth(plan, month) === "active").length;
-  const pausedCount = plans.filter((plan) => planStatusForMonth(plan, month) === "paused").length;
-  const endedCount = plans.filter((plan) => planStatusForMonth(plan, month) === "ended").length;
-  const unpaidCount = plans.filter((plan) => plan.paymentStatus !== "paid" && planStatusForMonth(plan, month) !== "ended").length;
+  const { activeCount, pausedCount, endedCount, scheduledDueDates, unpaidCount } = yearlySummary;
   const visiblePlans = plans.filter((plan) => {
     if (summaryFilter === "active") return planStatusForMonth(plan, month) === "active";
     if (summaryFilter === "paused") return planStatusForMonth(plan, month) === "paused";
@@ -311,11 +310,11 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
           </div>
         </nav>
         <section className="monthly-metrics" aria-label="月方案摘要">
-          <button className={summaryFilter === "active" ? "is-active" : ""} type="button" aria-pressed={summaryFilter === "active"} onClick={() => toggleSummaryFilter("active")}><span>合作中的方案</span><strong>{activeCount}</strong><small>點擊快速查看</small></button>
-          <button className={`is-paused ${summaryFilter === "paused" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "paused"} onClick={() => toggleSummaryFilter("paused")}><span>暫緩</span><strong>{pausedCount}</strong><small>點擊快速查看</small></button>
-          <button className={`is-ended ${summaryFilter === "ended" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "ended"} onClick={() => toggleSummaryFilter("ended")}><span>已結束</span><strong>{endedCount}</strong><small>點擊快速查看</small></button>
-          <button className={summaryFilter === "scheduled" ? "is-active" : ""} type="button" aria-pressed={summaryFilter === "scheduled"} onClick={() => toggleSummaryFilter("scheduled")}><span>已排交期</span><strong>{scheduledDueDates}</strong><small>點擊快速查看</small></button>
-          <button className={`${unpaidCount ? "is-alert " : ""}${summaryFilter === "unpaid" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "unpaid"} onClick={() => toggleSummaryFilter("unpaid")}><span>待收款</span><strong>{unpaidCount}</strong><small>{unpaidCount ? "點擊快速確認" : "本月已完成"}</small></button>
+          <button className={summaryFilter === "active" ? "is-active" : ""} type="button" aria-pressed={summaryFilter === "active"} onClick={() => toggleSummaryFilter("active")}><span>合作中的方案</span><strong>{activeCount}</strong><small>{yearlySummary.year} 年總計</small></button>
+          <button className={`is-paused ${summaryFilter === "paused" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "paused"} onClick={() => toggleSummaryFilter("paused")}><span>暫緩</span><strong>{pausedCount}</strong><small>{yearlySummary.year} 年總計</small></button>
+          <button className={`is-ended ${summaryFilter === "ended" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "ended"} onClick={() => toggleSummaryFilter("ended")}><span>已結束</span><strong>{endedCount}</strong><small>{yearlySummary.year} 年總計</small></button>
+          <button className={summaryFilter === "scheduled" ? "is-active" : ""} type="button" aria-pressed={summaryFilter === "scheduled"} onClick={() => toggleSummaryFilter("scheduled")}><span>已排交期</span><strong>{scheduledDueDates}</strong><small>{yearlySummary.year} 年總計</small></button>
+          <button className={`${unpaidCount ? "is-alert " : ""}${summaryFilter === "unpaid" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "unpaid"} onClick={() => toggleSummaryFilter("unpaid")}><span>待收款</span><strong>{unpaidCount}</strong><small>{yearlySummary.year} 年總計</small></button>
         </section>
 
         <section className="monthly-panel">
