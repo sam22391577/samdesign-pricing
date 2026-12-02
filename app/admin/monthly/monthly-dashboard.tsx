@@ -43,6 +43,13 @@ function setMonthYear(value: string, year: number) {
   return `${year}-${value.slice(5, 7)}`;
 }
 
+function planStatusForMonth(plan: Plan, viewedMonth: string): PlanStatus {
+  if (plan.status === "paused") return "paused";
+  if (plan.endMonth && viewedMonth > plan.endMonth) return "ended";
+  if (!plan.endMonth && plan.status === "ended") return "ended";
+  return "active";
+}
+
 export default function MonthlyDashboard({ displayName }: { displayName: string }) {
   const [month, setMonth] = useState(currentMonth);
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -53,6 +60,8 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [deleteArmed, setDeleteArmed] = useState(false);
+  const [quotaDraft, setQuotaDraft] = useState<Numbers>({});
+  const [quotaDirty, setQuotaDirty] = useState(false);
 
   const load = useCallback(async () => {
     setMessage("");
@@ -82,10 +91,14 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
   useEffect(() => { setDeleteArmed(false); }, [selectedId]);
 
   const selected = plans.find((plan) => plan.id === selectedId) || null;
+  useEffect(() => {
+    setQuotaDraft(selected ? { ...selected.quotas } : {});
+    setQuotaDirty(false);
+  }, [selected?.id, selected?.quotas]);
   const selectedTasks = selected ? tasks.filter((task) => task.planId === selected.id) : [];
   const openTasks = tasks.filter((task) => task.status !== "completed").length;
-  const activeCount = plans.filter((plan) => plan.status === "active").length;
-  const unpaidCount = plans.filter((plan) => plan.paymentStatus !== "paid" && plan.status !== "ended").length;
+  const activeCount = plans.filter((plan) => planStatusForMonth(plan, month) === "active").length;
+  const unpaidCount = plans.filter((plan) => plan.paymentStatus !== "paid" && planStatusForMonth(plan, month) !== "ended").length;
   const selectedYear = Number(month.slice(0, 4));
   const monthTabs = Array.from({ length: 12 }, (_, index) => `${selectedYear}-${String(index + 1).padStart(2, "0")}`);
 
@@ -140,6 +153,42 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     }
   }
 
+  function addQuotaService(service: string) {
+    if (!service || Object.prototype.hasOwnProperty.call(quotaDraft, service)) return;
+    setQuotaDraft((current) => ({ ...current, [service]: 1 }));
+    setQuotaDirty(true);
+  }
+
+  function updateQuota(service: string, amount: number) {
+    setQuotaDraft((current) => ({ ...current, [service]: Math.min(999, Math.max(1, Math.round(amount) || 1)) }));
+    setQuotaDirty(true);
+  }
+
+  function removeQuotaService(service: string) {
+    if (!selected) return;
+    const hasCurrentRecords = (selected.usage[service] || 0) > 0 || selectedTasks.some((task) => task.service === service);
+    if (hasCurrentRecords && !window.confirm(`${service}已有本月使用量或工作紀錄，確定仍要移除嗎？`)) return;
+    setQuotaDraft((current) => {
+      const next = { ...current };
+      delete next[service];
+      return next;
+    });
+    setQuotaDirty(true);
+  }
+
+  async function saveQuotas() {
+    if (!selected) return;
+    if (!Object.keys(quotaDraft).length) {
+      setMessage("請至少保留一個服務項目。");
+      return;
+    }
+    const updated = await send(`/api/monthly-plans/${encodeURIComponent(selected.id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ quotas: quotaDraft, effectiveMonth: month }),
+    });
+    if (updated) setQuotaDirty(false);
+  }
+
   async function updatePlan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected) return;
@@ -148,8 +197,8 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
       method: "PATCH",
       body: JSON.stringify({
         planName: form.get("planName"), monthlyFee: Number(form.get("monthlyFee")),
-        paymentDay: Number(form.get("paymentDay")), endMonth: form.get("endMonth") || null,
-        status: form.get("status"),
+        paymentDay: Number(form.get("paymentDay")), startMonth: form.get("startMonth"),
+        endMonth: form.get("endMonth") || null,
       }),
     });
   }
@@ -224,13 +273,14 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
               const next = incomplete.filter((task) => task.dueDate).sort((a, b) => (a.dueDate || "").localeCompare(b.dueDate || ""))[0];
               const quotaTotal = Object.values(plan.quotas).reduce((sum, value) => sum + value, 0);
               const usedTotal = Object.values(plan.usage).reduce((sum, value) => sum + value, 0);
+              const visibleStatus = planStatusForMonth(plan, month);
               return <article className="monthly-row" key={plan.id}>
                 <button className="monthly-client monthly-client-button" type="button" onClick={() => setSelectedId(plan.id)}><i>{plan.clientName.slice(0, 1)}</i><span><strong>{plan.clientName}</strong><small>{plan.company || "個人委託"}</small></span></button>
                 <span><small>方案</small><strong>{plan.planName}</strong><em>{money.format(plan.monthlyFee)}／月</em></span>
                 <span><small>本月額度</small><strong>{usedTotal}／{quotaTotal || "—"}</strong><em>{incomplete.length} 項工作進行中</em></span>
                 <span><small>下次交件</small><strong>{next?.dueDate || "尚未安排"}</strong><em>{next?.title || "可新增本月工作"}</em></span>
                 <label className={`monthly-row-payment is-${plan.paymentStatus}`}><small>收款</small><select value={plan.paymentStatus} disabled={busy} onChange={(event) => updatePayment(plan, event.target.value as PaymentStatus)} aria-label={`${plan.clientName}本月收款狀態`}>{(Object.keys(paymentLabels) as PaymentStatus[]).map((status) => <option key={status} value={status}>{paymentLabels[status]}</option>)}</select><em>每月 {plan.paymentDay} 日</em></label>
-                <span className={`plan-status ${plan.status}`}>{planLabels[plan.status]}</span><button className="row-action" type="button" onClick={() => setSelectedId(plan.id)} aria-label={`查看${plan.clientName}月方案`}>查看</button>
+                <span className={`plan-status ${visibleStatus}`}>{planLabels[visibleStatus]}</span><button className="row-action" type="button" onClick={() => setSelectedId(plan.id)} aria-label={`查看${plan.clientName}月方案`}>查看</button>
               </article>;
             })}
           </div> : <div className="monthly-empty"><span>◎</span><h3>這個月份還沒有月方案</h3><p>按「新增月方案」直接輸入客戶資料即可建立。</p><button type="button" onClick={openCreatePlan}>新增第一個方案</button></div>}
@@ -258,21 +308,8 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
       {selected && <div className="monthly-overlay drawer-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}>
         <aside className="monthly-drawer" aria-label={`${selected.clientName}月方案內容`}>
           <header><div><span>{monthLabel(month)}</span><h2>{selected.clientName}</h2><p>{selected.company || selected.contact}</p></div><button type="button" aria-label="關閉" onClick={() => setSelectedId(null)}>×</button></header>
-          <form className="plan-editor" key={selected.id} onSubmit={updatePlan}>
-            <label><span>方案名稱</span><input name="planName" defaultValue={selected.planName} required /></label>
-            <div><label><span>月費</span><input name="monthlyFee" type="number" min="0" step="100" defaultValue={selected.monthlyFee} /></label><label><span>收款日</span><input name="paymentDay" type="number" min="1" max="28" defaultValue={selected.paymentDay} /></label></div>
-            <div className="plan-period-fields"><label><span>結束月份（選填）</span><input name="endMonth" type="month" min={selected.startMonth} defaultValue={selected.endMonth || ""} /></label><label><span>合作狀態</span><select name="status" defaultValue={selected.status}><option value="active">合作中</option><option value="paused">暫停</option><option value="ended">已結束</option></select></label></div>
-            <button type="submit" disabled={busy}>儲存方案資料</button>
-          </form>
-          <section className="drawer-section"><div className="drawer-title"><div><span>本月使用量</span><h3>服務額度</h3></div><small>不自動累計到下月</small></div>
-            <div className="usage-list">{Object.keys(selected.quotas).length ? Object.entries(selected.quotas).map(([service, quota]) => <div key={service}><span><strong>{service}</strong><small>{selected.usage[service] || 0}／{quota}</small></span><span className="counter"><button type="button" disabled={busy || !(selected.usage[service] || 0)} onClick={() => updateUsage(service, -1)}>−</button><b>{selected.usage[service] || 0}</b><button type="button" disabled={busy} onClick={() => updateUsage(service, 1)}>＋</button></span></div>) : <p className="drawer-empty">尚未設定服務額度。</p>}</div>
-          </section>
-          <section className="drawer-section"><div className="drawer-title"><div><span>製作排程</span><h3>本月工作</h3></div><small>{selectedTasks.filter((task) => task.status !== "completed").length} 項未完成</small></div>
-            <form className="task-form" onSubmit={addTask}><input name="title" required placeholder="新增工作名稱" aria-label="工作名稱" /><select name="service" aria-label="服務項目">{services.map((service) => <option key={service}>{service}</option>)}<option>其他</option></select><input name="dueDate" type="date" aria-label="交件日期" /><button type="submit" disabled={busy}>新增</button></form>
-            <div className="task-list">{selectedTasks.map((task) => <article key={task.id}><span><strong>{task.title}</strong><small>{task.service}{task.dueDate ? `・${task.dueDate} 交件` : "・未排日期"}</small></span><select value={task.status} onChange={(event) => setTaskStatus(task, event.target.value as TaskStatus)} aria-label={`${task.title}狀態`}>{(Object.keys(taskLabels) as TaskStatus[]).map((status) => <option key={status} value={status}>{taskLabels[status]}</option>)}</select><button type="button" aria-label={`刪除${task.title}`} onClick={() => deleteTask(task)}>×</button></article>)}{!selectedTasks.length && <p className="drawer-empty">本月尚未新增工作。</p>}</div>
-          </section>
-          <section className="payment-section">
-            <div><span>本月收款</span><strong>{money.format(selected.monthlyFee)}</strong><small>約定每月 {selected.paymentDay} 日</small></div>
+          <section className="payment-section payment-section-compact">
+            <div><span>本月收款</span><small>選擇目前收款進度</small></div>
             <label className={`payment-status-select is-${selected.paymentStatus}`}>
               <span>收款狀態</span>
               <select value={selected.paymentStatus} disabled={busy} onChange={(event) => updatePayment(selected, event.target.value as PaymentStatus)} aria-label={`${selected.clientName}本月收款狀態`}>
@@ -280,7 +317,35 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
               </select>
             </label>
           </section>
-          <section className="delete-plan-section"><div><strong>刪除月方案</strong><small>方案、每月紀錄與工作項目會一併刪除。</small></div><button className={deleteArmed ? "is-armed" : ""} type="button" disabled={busy} onClick={deletePlan}>{deleteArmed ? "再次確認刪除" : "刪除月方案"}</button></section>
+          <section className="drawer-section service-editor-section"><div className="drawer-title"><div><span>本月使用量</span><h3>服務項目</h3></div>
+            <label className="add-service-select"><span>新增服務</span><select value="" disabled={busy || services.every((service) => Object.prototype.hasOwnProperty.call(quotaDraft, service))} onChange={(event) => addQuotaService(event.target.value)} aria-label="新增服務項目"><option value="">＋ 新增服務</option>{services.filter((service) => !Object.prototype.hasOwnProperty.call(quotaDraft, service)).map((service) => <option key={service} value={service}>{service}</option>)}</select></label>
+          </div>
+            <div className="service-quota-list">{Object.keys(quotaDraft).length ? Object.entries(quotaDraft).map(([service, quota]) => {
+              const savedService = Object.prototype.hasOwnProperty.call(selected.quotas, service);
+              return <article key={service}>
+                <strong>{service}</strong>
+                <label className="quota-input"><span>每月額度</span><input type="number" min="1" max="999" value={quota} onChange={(event) => updateQuota(service, Number(event.target.value))} aria-label={`${service}每月額度`} /></label>
+                <div className="service-usage"><span>本月已用</span>{savedService ? <span className="counter"><button type="button" disabled={busy || !(selected.usage[service] || 0)} onClick={() => updateUsage(service, -1)}>−</button><b>{selected.usage[service] || 0}</b><button type="button" disabled={busy} onClick={() => updateUsage(service, 1)}>＋</button></span> : <small>儲存後可使用</small>}</div>
+                <button className="remove-service-button" type="button" disabled={busy} onClick={() => removeQuotaService(service)}>移除</button>
+              </article>;
+            }) : <p className="drawer-empty">尚未加入服務項目。</p>}</div>
+            {quotaDirty && <div className="service-save-bar"><span>將從 {monthLabel(month)}起套用，舊月份不變。</span><button type="button" disabled={busy} onClick={saveQuotas}>{busy ? "儲存中…" : "儲存服務項目"}</button></div>}
+          </section>
+          <section className="drawer-section"><div className="drawer-title"><div><span>製作管理</span><h3>本月工作</h3></div><small>{selectedTasks.filter((task) => task.status !== "completed").length} 項未完成</small></div>
+            <form className="task-form" onSubmit={addTask}><input name="title" required placeholder="新增工作名稱" aria-label="工作名稱" /><select name="service" aria-label="服務項目">{Object.keys(selected.quotas).map((service) => <option key={service}>{service}</option>)}<option>其他</option></select><input name="dueDate" type="date" aria-label="交件日期" /><button type="submit" disabled={busy}>新增</button></form>
+            <div className="task-list">{selectedTasks.map((task) => <article key={task.id}><span><strong>{task.title}</strong><small>{task.service}{task.dueDate ? `・${task.dueDate} 交件` : "・未排日期"}</small></span><select value={task.status} onChange={(event) => setTaskStatus(task, event.target.value as TaskStatus)} aria-label={`${task.title}狀態`}>{(Object.keys(taskLabels) as TaskStatus[]).map((status) => <option key={status} value={status}>{taskLabels[status]}</option>)}</select><button type="button" aria-label={`刪除${task.title}`} onClick={() => deleteTask(task)}>×</button></article>)}{!selectedTasks.length && <p className="drawer-empty">本月尚未新增工作。</p>}</div>
+          </section>
+          <details className="plan-settings">
+            <summary><span><strong>方案設定</strong><small>月費、收款日與合作期間</small></span><b>展開</b></summary>
+            <form className="plan-editor" key={`${selected.id}:${selected.startMonth}:${selected.endMonth || ""}`} onSubmit={updatePlan}>
+              <label><span>方案名稱</span><input name="planName" defaultValue={selected.planName} required /></label>
+              <div><label><span>月費</span><input name="monthlyFee" type="number" min="0" step="100" defaultValue={selected.monthlyFee} /></label><label><span>收款日</span><input name="paymentDay" type="number" min="1" max="28" defaultValue={selected.paymentDay} /></label></div>
+              <div className="plan-period-fields"><label><span>開始月份</span><input name="startMonth" type="month" defaultValue={selected.startMonth} required /></label><label><span>結束月份（選填）</span><input name="endMonth" type="month" min={selected.startMonth} defaultValue={selected.endMonth || ""} /></label></div>
+              <p className="plan-period-note">合作狀態依月份自動顯示；合作期間內回看皆會顯示「合作中」。</p>
+              <button type="submit" disabled={busy}>儲存方案設定</button>
+            </form>
+            <section className="delete-plan-section"><div><strong>刪除月方案</strong><small>方案、每月紀錄與工作項目會一併刪除。</small></div><button className={deleteArmed ? "is-armed" : ""} type="button" disabled={busy} onClick={deletePlan}>{deleteArmed ? "再次確認刪除" : "刪除月方案"}</button></section>
+          </details>
         </aside>
       </div>}
     </main>
