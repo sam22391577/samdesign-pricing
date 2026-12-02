@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     if (!validMonth(requestedMonth)) return Response.json({ error: "月份格式不正確。" }, { status: 400 });
     const database = d1();
     const active = await database.prepare(`SELECT id FROM monthly_plans
-      WHERE status = 'active' AND start_month <= ? AND (end_month IS NULL OR end_month >= ?)`)
+      WHERE start_month <= ? AND (end_month IS NULL OR end_month >= ?)`)
       .bind(requestedMonth, requestedMonth).all<{ id: string }>();
     if (active.results.length > 0) {
       await database.batch(active.results.map((plan: { id: string }) => database.prepare(`INSERT OR IGNORE INTO monthly_cycles
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
         FROM monthly_plans p
         LEFT JOIN monthly_cycles c ON c.plan_id = p.id AND c.month = ?
         WHERE p.start_month <= ? AND (p.end_month IS NULL OR p.end_month >= ? OR c.id IS NOT NULL)
-        ORDER BY CASE p.status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END, p.client_name`)
+        ORDER BY p.client_name`)
         .bind(requestedMonth, requestedMonth, requestedMonth).all(),
       database.prepare(`SELECT id, plan_id AS planId, cycle_month AS cycleMonth, title, service,
         due_date AS dueDate, status, created_at AS createdAt, updated_at AS updatedAt
