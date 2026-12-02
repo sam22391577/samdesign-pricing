@@ -2181,7 +2181,10 @@ test("monthly plan workspace keeps quota, work, and payment management simple", 
   assert.match(dashboard, /updateUsage\(service, 1\)/);
   assert.match(dashboard, /不自動累計到下月/);
   assert.match(dashboard, /本月工作/);
-  assert.match(dashboard, /標記為已收款/);
+  assert.match(dashboard, /type PaymentStatus = "unpaid" \| "deposit" \| "paid"/);
+  assert.match(dashboard, /unpaid: "未付款", deposit: "已交訂金", paid: "已支付全額"/);
+  assert.match(dashboard, /className=\{`payment-status-select is-\$\{selected\.paymentStatus\}`\}/);
+  assert.match(dashboard, /onChange=\{\(event\) => updatePayment\(event\.target\.value as PaymentStatus\)\}/);
   assert.match(dashboard, /新增月方案/);
   assert.match(dashboard, /<AdminSidebar active="monthly"/);
   assert.match(dashboard, /new URLSearchParams\(window\.location\.search\)\.get\("plan"\)/);
@@ -2190,6 +2193,8 @@ test("monthly plan workspace keeps quota, work, and payment management simple", 
   assert.match(css, /\.monthly-drawer/);
   assert.match(css, /\.month-tabs-panel/);
   assert.match(css, /\.month-tabs button\.is-active::after/);
+  assert.match(css, /\.payment-badge\.deposit/);
+  assert.match(css, /\.payment-status-select select/);
   assert.match(schema, /monthlyPlans = sqliteTable\("monthly_plans"/);
   assert.match(schema, /monthlyCycles = sqliteTable\("monthly_cycles"/);
   assert.match(schema, /monthlyTasks = sqliteTable\("monthly_tasks"/);
@@ -2217,6 +2222,8 @@ test("monthly plan APIs validate private plan, cycle, and task updates", async (
   assert.match(planApi, /結束月份不可早於開始月份/);
   assert.match(cycleApi, /paymentStatuses\.has/);
   assert.match(cycleApi, /usage_json = \?/);
+  assert.match(utils, /paymentStatuses = new Set\(\["unpaid", "deposit", "paid"\]\)/);
+  assert.match(cycleApi, /payload\.paymentStatus === "paid" \? new Date\(\)\.toISOString\(\) : null/);
   assert.match(taskApi, /taskStatuses\.has/);
   assert.match(taskItemApi, /UPDATE monthly_tasks/);
   assert.match(taskItemApi, /DELETE FROM monthly_tasks/);
