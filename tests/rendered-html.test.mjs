@@ -1717,7 +1717,7 @@ test("inquiry capture uses one required contact method and a three-day reply win
   assert.doesNotMatch(source, /儲存這份需求，交給我們接續確認|帶著需求前往 LINE/);
   assert.match(source, /<span>您的聯絡方式 \*<\/span><input name="contact"[\s\S]*?required/);
   assert.match(source, /品牌／公司（選填）[\s\S]*?placeholder="可留空"/);
-  assert.match(api, /if \(!clientName \|\| !contact \|\| !projectType \|\| services\.length === 0\)/);
+  assert.match(api, /if \(!clientName \|\| !contact \|\| !projectType \|\| normalizedServices\.length === 0\)/);
   assert.match(api, /請填寫姓名與聯絡方式，並完成需求試算/);
   assert.match(api, /https:\/\/sam22391577\.github\.io/);
   assert.match(api, /export async function OPTIONS\(request: Request\)/);
@@ -2233,6 +2233,28 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(listApi, /COALESCE\(c\.quotas_json, p\.quotas_json\) AS quotasJson/);
   assert.match(listApi, /c\.due_dates_json AS dueDatesJson/);
   assert.match(worker, /pathname\.startsWith\("\/api\/monthly-plans"\)/);
+});
+
+test("monthly calculator submissions create editable monthly plan records", async () => {
+  const [calculator, inquiryApi, dashboard, planApi] = await Promise.all([
+    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/inquiries/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/monthly/monthly-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/monthly-plans/[id]/route.ts", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(calculator, /monthlyPlan: answers\.projectType === "monthly"/);
+  assert.match(calculator, /quotas: Object\.fromEntries\(selectedServices\.map/);
+  assert.match(calculator, /service\.name,[\s\S]*?answers\.quantities\[service\.id\]/);
+  assert.match(inquiryApi, /projectType === "月方案"/);
+  assert.match(inquiryApi, /INSERT INTO monthly_plans/);
+  assert.match(inquiryApi, /INSERT INTO monthly_cycles/);
+  assert.match(inquiryApi, /\.bind\(monthlyPlanId, id, clientName/);
+  assert.match(inquiryApi, /await database\.batch\(statements\)/);
+  assert.match(dashboard, /addQuotaService\(event\.target\.value\)/);
+  assert.match(dashboard, /removeQuotaService\(service\)/);
+  assert.match(dashboard, /updateQuota\(service, Number\(event\.target\.value\)\)/);
+  assert.match(planApi, /UPDATE monthly_cycles SET quotas_json = \?/);
 });
 
 test("monthly plan APIs validate private plan, cycle, and task updates", async () => {

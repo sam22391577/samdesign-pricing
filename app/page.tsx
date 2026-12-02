@@ -4723,6 +4723,19 @@ export default function Home() {
           estimateHigh: quote.high,
           summary: summaryLines,
           answers,
+          monthlyPlan: answers.projectType === "monthly" ? {
+            planName: plan?.name ?? "月方案需求",
+            monthlyFee: quote.low,
+            startMonth: new Intl.DateTimeFormat("en-CA", {
+              timeZone: "Asia/Taipei",
+              year: "numeric",
+              month: "2-digit",
+            }).format(new Date()),
+            quotas: Object.fromEntries(selectedServices.map((service) => [
+              service.name,
+              Math.max(1, Math.round(answers.quantities[service.id] ?? 1)),
+            ])),
+          } : undefined,
         }),
       });
       const payload = await response.json() as { inquiry?: { id?: string }; error?: string };

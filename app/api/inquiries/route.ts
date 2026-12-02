@@ -15,6 +15,7 @@ type NewInquiryPayload = {
   budget?: number;
   summary?: unknown;
   answers?: unknown;
+  monthlyPlan?: unknown;
   website?: string;
 };
 
@@ -47,6 +48,27 @@ function cleanText(value: unknown, maxLength: number) {
 function cleanStringArray(value: unknown, limit = 40) {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === "string").slice(0, limit).map((item) => item.slice(0, 500));
+}
+
+function cleanMonthlyQuotas(value: unknown, fallbackServices: string[]) {
+  const quotas: Record<string, number> = {};
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    Object.entries(value as Record<string, unknown>).slice(0, 30).forEach(([rawService, rawAmount]) => {
+      const service = cleanText(rawService, 100);
+      const amount = Math.round(Number(rawAmount));
+      if (service && Number.isFinite(amount) && amount > 0) quotas[service] = Math.min(999, amount);
+    });
+  }
+  if (Object.keys(quotas).length > 0) return quotas;
+  return Object.fromEntries(fallbackServices.slice(0, 30).map((service) => [service, 1]));
+}
+
+function currentTaipeiMonth() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Taipei",
+    year: "numeric",
+    month: "2-digit",
+  }).format(new Date());
 }
 
 function formatInquiryId() {
@@ -159,7 +181,8 @@ export async function POST(request: Request) {
     const id = formatInquiryId();
     const submittedAt = new Date().toISOString();
     await ensureInquirySchema();
-    await getD1().prepare(`INSERT INTO inquiries (
+    const database = getD1();
+    const statements = [database.prepare(`INSERT INTO inquiries (
       id, submitted_at, updated_at, client_name, company, email, contact,
       project_type, services_json, estimate_low, estimate_high, budget,
       summary_json, answers_json, status, priority, assignee, next_follow_up_at, next_action, note
@@ -181,7 +204,34 @@ export async function POST(request: Request) {
         JSON.stringify(payload.answers ?? {}),
         null,
         isManualEntry ? "聯絡客戶確認需求" : "",
-      ).run();
+      )];
+
+    let monthlyPlanId: string | null = null;
+    if (!isManualEntry && projectType === "月方案") {
+      const rawMonthlyPlan = payload.monthlyPlan && typeof payload.monthlyPlan === "object" && !Array.isArray(payload.monthlyPlan)
+        ? payload.monthlyPlan as Record<string, unknown>
+        : {};
+      const requestedStartMonth = cleanText(rawMonthlyPlan.startMonth, 7);
+      const startMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedStartMonth) ? requestedStartMonth : currentTaipeiMonth();
+      const planName = cleanText(rawMonthlyPlan.planName, 100) || "月方案需求";
+      const requestedMonthlyFee = Math.round(Number(rawMonthlyPlan.monthlyFee));
+      const monthlyFee = Number.isFinite(requestedMonthlyFee) && requestedMonthlyFee >= 0 ? requestedMonthlyFee : estimateLow;
+      const quotas = cleanMonthlyQuotas(rawMonthlyPlan.quotas, normalizedServices);
+      monthlyPlanId = `MP-${crypto.randomUUID()}`;
+      statements.push(
+        database.prepare(`INSERT INTO monthly_plans
+          (id, inquiry_id, client_name, company, contact, plan_name, monthly_fee, start_month, end_month,
+           payment_day, quotas_json, status, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, 5, ?, 'active', ?, ?)`)
+          .bind(monthlyPlanId, id, clientName, company, contact, planName, monthlyFee, startMonth, JSON.stringify(quotas), submittedAt, submittedAt),
+        database.prepare(`INSERT INTO monthly_cycles
+          (id, plan_id, month, quotas_json, due_dates_json, usage_json, payment_status, created_at, updated_at)
+          VALUES (?, ?, ?, ?, '{}', '{}', 'unpaid', ?, ?)`)
+          .bind(`${monthlyPlanId}:${startMonth}`, monthlyPlanId, startMonth, JSON.stringify(quotas), submittedAt, submittedAt),
+      );
+    }
+
+    await database.batch(statements);
 
     if (!isManualEntry) {
       scheduleInquiryNotification({
@@ -219,7 +269,7 @@ export async function POST(request: Request) {
       nextFollowUpAt: null,
       nextAction: "聯絡客戶確認需求",
       note: "",
-    } : { id, submittedAt };
+    } : { id, submittedAt, monthlyPlanId };
     return publicFormJson(request, { inquiry }, { status: 201 });
   } catch (error) {
     return publicFormJson(request, { error: error instanceof Error ? error.message : "送出失敗，請稍後再試。" }, { status: 500 });

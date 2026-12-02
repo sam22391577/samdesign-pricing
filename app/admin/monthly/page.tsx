@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "月方案管理｜Sam Design Studio",
-  description: "管理月方案客戶、每月額度、製作工作與收款狀態。",
+  description: "管理月方案客戶、每月額度、服務交期與收款狀態。",
 };
 
 export default async function MonthlyManagementPage() {
