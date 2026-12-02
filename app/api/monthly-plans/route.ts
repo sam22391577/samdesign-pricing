@@ -12,12 +12,33 @@ type NewPlanPayload = {
   quotas?: unknown;
 };
 
+type YearlyPlanRow = {
+  planId: string;
+  cycleMonth: string | null;
+  endMonth: string | null;
+  status: string;
+  paymentStatus: string | null;
+  dueDatesJson: string | null;
+};
+
+function countDueDates(value: string | null) {
+  try {
+    const dates = JSON.parse(value || "{}");
+    return dates && typeof dates === "object" && !Array.isArray(dates)
+      ? Object.values(dates).filter(Boolean).length
+      : 0;
+  } catch { return 0; }
+}
+
 export async function GET(request: Request) {
   const denied = await requireMonthlyAdmin();
   if (denied) return denied;
   try {
     const requestedMonth = new URL(request.url).searchParams.get("month") || currentTaipeiMonth();
     if (!validMonth(requestedMonth)) return Response.json({ error: "月份格式不正確。" }, { status: 400 });
+    const selectedYear = requestedMonth.slice(0, 4);
+    const yearStart = `${selectedYear}-01`;
+    const yearEnd = `${selectedYear}-12`;
     const database = d1();
     const active = await database.prepare(`SELECT id FROM monthly_plans
       WHERE start_month <= ? AND (end_month IS NULL OR end_month >= ?)`)
@@ -29,7 +50,7 @@ export async function GET(request: Request) {
         FROM monthly_plans WHERE id = ?`)
         .bind(`${plan.id}:${requestedMonth}`, requestedMonth, plan.id)));
     }
-    const [plans, tasks, clients] = await Promise.all([
+    const [plans, tasks, clients, yearlyPlans] = await Promise.all([
       database.prepare(`SELECT
         p.id, p.inquiry_id AS inquiryId, p.client_name AS clientName, p.company, p.contact,
         p.plan_name AS planName, p.monthly_fee AS monthlyFee, p.start_month AS startMonth,
@@ -50,8 +71,42 @@ export async function GET(request: Request) {
         CASE WHEN due_date IS NULL THEN 1 ELSE 0 END, due_date, created_at`).bind(requestedMonth).all(),
       database.prepare(`SELECT id, client_name AS clientName, company, email, contact
         FROM inquiries ORDER BY client_name, submitted_at DESC LIMIT 500`).all(),
+      database.prepare(`SELECT
+        p.id AS planId, c.month AS cycleMonth, p.end_month AS endMonth,
+        COALESCE(c.status, p.status) AS status,
+        c.payment_status AS paymentStatus, c.due_dates_json AS dueDatesJson
+        FROM monthly_plans p
+        LEFT JOIN monthly_cycles c ON c.plan_id = p.id AND c.month BETWEEN ? AND ?
+        WHERE p.start_month <= ? AND (p.end_month IS NULL OR p.end_month >= ? OR c.id IS NOT NULL)`)
+        .bind(yearStart, yearEnd, yearEnd, yearStart).all<YearlyPlanRow>(),
     ]);
-    return Response.json({ month: requestedMonth, plans: plans.results, tasks: tasks.results, clients: clients.results });
+    const activePlanIds = new Set<string>();
+    const pausedPlanIds = new Set<string>();
+    const endedPlanIds = new Set<string>();
+    const unpaidPlanIds = new Set<string>();
+    let scheduledDueDates = 0;
+    yearlyPlans.results.forEach((row) => {
+      if (row.status === "active") activePlanIds.add(row.planId);
+      if (row.status === "paused") pausedPlanIds.add(row.planId);
+      if (row.status === "ended") endedPlanIds.add(row.planId);
+      if (row.endMonth && row.endMonth >= yearStart && row.endMonth <= yearEnd) endedPlanIds.add(row.planId);
+      if (row.cycleMonth && row.paymentStatus !== "paid" && row.status !== "ended") unpaidPlanIds.add(row.planId);
+      scheduledDueDates += countDueDates(row.dueDatesJson);
+    });
+    return Response.json({
+      month: requestedMonth,
+      plans: plans.results,
+      tasks: tasks.results,
+      clients: clients.results,
+      yearlySummary: {
+        year: selectedYear,
+        activeCount: activePlanIds.size,
+        pausedCount: pausedPlanIds.size,
+        endedCount: endedPlanIds.size,
+        scheduledDueDates,
+        unpaidCount: unpaidPlanIds.size,
+      },
+    });
   } catch (error) {
     return jsonError(error, "無法讀取月方案。");
   }
