@@ -293,7 +293,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
                 <span className={`plan-status ${visibleStatus}`}>{planLabels[visibleStatus]}</span><button className="row-action" type="button" onClick={() => setSelectedId(plan.id)} aria-label={`查看${plan.clientName}月方案`}>查看</button>
               </article>;
             })}
-          </div> : plans.length ? <div className="monthly-empty"><span>◎</span><h3>目前沒有符合的方案</h3><p>可切換其他快速查看，或顯示全部方案。</p><button type="button" onClick={() => setSummaryFilter(null)}>顯示全部</button></div> : <div className="monthly-empty"><span>◎</span><h3>這個月份還沒有月方案</h3><p>按「新增月方案」直接輸入客戶資料即可建立。</p><button type="button" onClick={openCreatePlan}>新增第一個方案</button></div>}
+          </div> : plans.length ? <div className="monthly-empty"><span>◎</span><h3>目前沒有符合的方案</h3><p>可切換其他快速查看，或點上方「顯示全部」。</p></div> : <div className="monthly-empty"><span>◎</span><h3>這個月份還沒有月方案</h3><p>按「新增月方案」直接輸入客戶資料即可建立。</p><button type="button" onClick={openCreatePlan}>新增第一個方案</button></div>}
         </section>
       </section>
 
