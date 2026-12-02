@@ -2182,8 +2182,6 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /return value \? `\$\{value\}-01` : ""/);
   assert.match(dashboard, /return typeof value === "string" && value \? value\.slice\(0, 7\) : ""/);
   assert.match(dashboard, /setEndDate\(\(current\) => current && current < value \? "" : current\)/);
-  assert.match(dashboard, /planStatusForMonth\(plan, month\)/);
-  assert.match(dashboard, /function planStatusForMonth[\s\S]*?plan\.status === "paused"[\s\S]*?plan\.status === "ended"[\s\S]*?viewedMonth > plan\.endMonth[\s\S]*?return "active"/);
   assert.match(dashboard, /合作期間內回看皆會顯示「合作中」/);
   assert.match(dashboard, /合作中的方案/);
   assert.match(dashboard, /已排交期/);
@@ -2191,16 +2189,25 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /待收款/);
   assert.match(dashboard, /type SummaryFilter = "active" \| "paused" \| "ended" \| "scheduled" \| "unpaid"/);
   assert.match(dashboard, /type YearlySummary =/);
+  assert.match(dashboard, /type YearlyRecord =/);
   assert.match(dashboard, /setYearlySummary\(payload\.yearlySummary\)/);
-  assert.match(dashboard, /\{yearlySummary\.year\} 年總計/);
+  assert.match(dashboard, /setYearlyRecords\(payload\.yearlyRecords \|\| \[\]\)/);
+  assert.match(dashboard, /查看 \{yearlySummary\.year\} 年明細/);
+  assert.match(dashboard, /const yearlyDetailItems =/);
+  assert.match(dashboard, /summaryFilterLabels/);
+  assert.match(dashboard, /年\$\{summaryFilterLabels\[summaryFilter\]\}明細/);
   assert.match(dashboard, /toggleSummaryFilter\("active"\)/);
   assert.match(dashboard, /toggleSummaryFilter\("paused"\)/);
   assert.match(dashboard, /toggleSummaryFilter\("ended"\)/);
   assert.match(dashboard, /toggleSummaryFilter\("scheduled"\)/);
   assert.match(dashboard, /toggleSummaryFilter\("unpaid"\)/);
   assert.match(dashboard, /aria-pressed=\{summaryFilter === "active"\}/);
-  assert.match(dashboard, /visiblePlans\.map/);
-  assert.match(dashboard, />顯示全部<\/button>/);
+  assert.match(dashboard, /yearlyDetailItems\.map/);
+  assert.match(dashboard, /className="yearly-detail-list"/);
+  assert.match(dashboard, /className="yearly-detail-row"/);
+  assert.match(dashboard, /plans\.map/);
+  assert.doesNotMatch(dashboard, /const visiblePlans = plans\.filter/);
+  assert.match(dashboard, />返回月份清單<\/button>/);
   assert.match(dashboard, /本月使用量/);
   assert.match(dashboard, /updateUsage\(service, -1\)/);
   assert.match(dashboard, /updateUsage\(service, 1\)/);
@@ -2232,6 +2239,8 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /new URLSearchParams\(window\.location\.search\)\.get\("plan"\)/);
   assert.match(dashboard, /requestedPlanId && nextPlans\.some/);
   assert.match(css, /\.monthly-row/);
+  assert.match(css, /\.yearly-detail-list/);
+  assert.match(css, /\.yearly-detail-row/);
   assert.match(css, /\.monthly-metrics button\.is-active/);
   assert.match(css, /\.monthly-metrics button\.is-paused\.is-active/);
   assert.match(css, /\.monthly-metrics button\.is-ended\.is-active/);
@@ -2268,7 +2277,11 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(listApi, /const activePlanIds = new Set<string>\(\)/);
   assert.match(listApi, /scheduledDueDates \+= countDueDates\(row\.dueDatesJson\)/);
   assert.match(listApi, /yearlySummary:/);
+  assert.match(listApi, /yearlyRecords:/);
+  assert.match(listApi, /p\.client_name AS clientName/);
+  assert.match(listApi, /p\.plan_name AS planName/);
   assert.match(listApi, /c\.due_dates_json AS dueDatesJson/);
+  assert.doesNotMatch(listApi, /row\.endMonth.*endedPlanIds/);
   assert.match(worker, /pathname\.startsWith\("\/api\/monthly-plans"\)/);
 });
 
