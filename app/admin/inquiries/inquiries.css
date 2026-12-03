@@ -170,7 +170,7 @@
 .admin-search input { min-width: 0; flex: 1; border: 0; outline: 0; color: var(--admin-ink); background: transparent; font-size: .875rem; }
 .admin-search input::placeholder { color: #9da39d; }
 .admin-search kbd { padding: 3px 5px; border: 1px solid #e2e5e1; border-radius: 5px; color: #858c85; background: #f7f8f6; font-family: inherit; font-size: .75rem; }
-.primary-admin-button { display: inline-flex; height: 42px; padding: 0 16px; align-items: center; border-radius: 11px; color: #fff; background: var(--admin-sage-dark); box-shadow: 0 8px 20px rgba(65,50,37,.16); font-size: .875rem; font-weight: 700; text-decoration: none; }
+.primary-admin-button { display: inline-flex; height: 42px; padding: 0 16px; align-items: center; border: 0; border-radius: 11px; color: #fff; background: var(--admin-sage-dark); box-shadow: 0 8px 20px rgba(65,50,37,.16); font-size: .875rem; font-weight: 700; text-decoration: none; cursor: pointer; }
 .admin-sync-note { margin: 16px 0 -8px; padding: 10px 12px; border: 1px solid #eadcc3; border-radius: 8px; color: #755c36; background: #fff8eb; font-size: .875rem; }
 
 .metric-grid { display: grid; margin: 28px 0 22px; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 13px; }
@@ -246,6 +246,23 @@
 .active-filter-bar button i { color: #929991; font-size: .72rem; font-style: normal; }
 .active-filter-bar .clear-filter-button { margin-left: auto; padding: 0; border-color: transparent; color: #7a837c; background: transparent; }
 .active-filter-bar .clear-filter-button:hover { color: #3f5646; }
+
+.single-request-list { display: flex; flex-direction: column; }
+.single-request-row { display: grid; min-height: 92px; padding: 16px 20px; grid-template-columns: minmax(180px, 1.15fr) minmax(190px, 1.2fr) minmax(145px, .9fr) auto auto; align-items: center; gap: 18px; border-bottom: 1px solid var(--admin-line); transition: background .15s ease; }
+.single-request-row:last-child { border-bottom: 0; }
+.single-request-row:hover { background: var(--admin-paper-warm); }
+.single-request-client { display: flex; min-width: 0; padding: 0; align-items: center; gap: 11px; border: 0; color: inherit; background: transparent; text-align: left; cursor: pointer; }
+.single-request-client > span:last-child, .single-request-services, .single-request-follow-up { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.single-request-client strong, .single-request-client small, .single-request-services strong, .single-request-services em, .single-request-follow-up strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.single-request-client strong { font-size: .9375rem; }
+.single-request-client small, .single-request-row > span > small { color: var(--admin-muted); font-size: .75rem; }
+.single-request-services strong, .single-request-follow-up strong { color: #4d453e; font-size: .875rem; line-height: 1.45; }
+.single-request-services em { color: #879087; font-size: .75rem; font-style: normal; }
+.single-request-follow-up.is-overdue strong { color: #a14f43; }
+.single-request-row .status-editor { justify-self: start; }
+.single-request-edit { min-height: 36px; padding: 0 13px; border: 1px solid var(--admin-line); border-radius: 8px; color: #6f5b49; background: var(--admin-paper); font-size: .8125rem; font-weight: 700; cursor: pointer; }
+.single-request-edit:hover { color: #fff; border-color: var(--admin-sage-dark); background: var(--admin-sage-dark); }
+.metric-return-button { white-space: nowrap; }
 
 .batch-action-bar { display: flex; min-height: 58px; padding: 10px 18px 10px 22px; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid rgba(90,72,57,.18); background: #eee7de; }
 .batch-action-summary, .batch-action-controls { display: flex; align-items: center; gap: 8px; }
@@ -410,7 +427,7 @@
 .create-customer-actions button:disabled,
 .create-customer-dialog > header button:disabled { opacity: .55; cursor: wait; }
 .quick-detail-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: rgba(48,40,33,.36); cursor: default; backdrop-filter: blur(2px); }
-.quick-detail-panel { position: relative; display: grid; width: min(440px, calc(100vw - 24px)); height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; color: var(--admin-ink); background: var(--admin-paper); box-shadow: -24px 0 70px rgba(65,50,37,.2); animation: quick-detail-enter .2s ease-out; }
+.quick-detail-panel { position: relative; display: grid; width: min(560px, calc(100vw - 24px)); height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; color: var(--admin-ink); background: var(--admin-paper); box-shadow: -24px 0 70px rgba(65,50,37,.2); animation: quick-detail-enter .2s ease-out; }
 .quick-detail-header { display: flex; min-height: 68px; padding: 0 22px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--admin-line); }
 .quick-detail-header > div { display: flex; flex-direction: column; gap: 3px; }
 .quick-detail-header span { color: var(--admin-muted); font-size: .8125rem; font-weight: 700; letter-spacing: .08em; }
@@ -1312,6 +1329,9 @@
 @media (max-width: 1220px) {
   .inquiry-app { grid-template-columns: 208px minmax(700px, 1fr); }
   .inquiry-detail { display: none; }
+  .single-request-row { grid-template-columns: minmax(180px, 1.2fr) minmax(190px, 1fr) minmax(145px, .8fr); }
+  .single-request-row .status-editor { grid-column: 2; }
+  .single-request-edit { grid-column: 3; justify-self: end; }
 }
 
 @media (max-width: 900px) {
@@ -1348,11 +1368,10 @@
   .metric-icon { width: 30px; height: 30px; border-radius: 9px; font-size: .7rem; }
   .metric-card > div > strong { margin-top: 7px; font-size: 1.65rem; }
   .metric-card > div > small { align-items: flex-start; flex-direction: column; }
-  .metric-customer-panel { margin-top: -12px; }
-  .metric-customer-list { grid-template-columns: 1fr; }
-  .metric-customer-list > button, .metric-customer-list > button:nth-child(-n + 2) { border-top: 1px solid var(--admin-line); }
-  .metric-customer-list > button:first-child { border-top: 0; }
-  .metric-customer-list > button:nth-child(odd) { border-right: 0; }
+  .single-request-row { padding: 16px; grid-template-columns: 1fr auto; gap: 13px; }
+  .single-request-client, .single-request-services, .single-request-follow-up { grid-column: 1 / -1; }
+  .single-request-row .status-editor { grid-column: 1; }
+  .single-request-edit { grid-column: 2; justify-self: end; }
   .status-tabs { gap: 18px; overflow-x: auto; }
   .status-tabs button { white-space: nowrap; }
   .response-table { display: none; }
