@@ -2223,13 +2223,13 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /aria-pressed=\{summaryFilter === "active"\}/);
   assert.match(dashboard, /yearlyDetailItems\.map/);
   assert.match(dashboard, /className="yearly-detail-list"/);
-  assert.match(dashboard, /<article className="yearly-detail-row"/);
+  assert.match(dashboard, /<article[\s\S]*?className="yearly-detail-row"/);
   assert.match(dashboard, /className="yearly-status-select"/);
   assert.match(dashboard, /className=\{`yearly-payment-select is-\$\{item\.paymentStatus\}`\}/);
   assert.match(dashboard, /updateYearlyStatus\(item, event\.target\.value as PlanStatus\)/);
   assert.match(dashboard, /updateYearlyPayment\(item, event\.target\.value as PaymentStatus\)/);
   assert.match(dashboard, /item\.nextDeliveryDate \|\| "尚未安排"/);
-  assert.doesNotMatch(dashboard, /function openYearlyPlan|yearly-detail-action/);
+  assert.match(dashboard, /function openYearlyPlan\(item: YearlyDetailItem\)/);\n  assert.match(dashboard, /setSelectedId\(item\.planId\)/);\n  assert.match(dashboard, /if \(month !== item\.targetMonth\) setMonth\(item\.targetMonth\)/);\n  assert.match(dashboard, /closest\("select"\)/);\n  assert.match(dashboard, /openYearlyPlan\(item\)/);
   assert.match(dashboard, /plans\.map/);
   assert.doesNotMatch(dashboard, /const visiblePlans = plans\.filter/);
   assert.match(dashboard, />返回月份清單<\/button>/);
@@ -2265,7 +2265,7 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /requestedPlanId && nextPlans\.some/);
   assert.match(css, /\.monthly-row/);
   assert.match(css, /\.yearly-detail-list/);
-  assert.match(css, /\.yearly-detail-row/);
+  assert.match(css, /\.yearly-detail-row/);\n  assert.match(css, /\.yearly-detail-row:focus-visible/);
   assert.match(css, /\.monthly-metrics button\.is-active/);
   assert.match(css, /\.monthly-metrics button\.is-new\.is-active/);
   assert.match(css, /\.monthly-metrics button\.is-paused\.is-active/);
