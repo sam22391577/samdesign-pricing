@@ -112,6 +112,8 @@ export async function GET() {
       assignee,
       last_contact_at AS lastContactAt,
       next_follow_up_at AS nextFollowUpAt,
+      delivery_due_date AS deliveryDueDate,
+      payment_status AS paymentStatus,
       next_action AS nextAction,
       note
       FROM inquiries
@@ -267,6 +269,8 @@ export async function POST(request: Request) {
       assignee: "Sam",
       lastContactAt: null,
       nextFollowUpAt: null,
+      deliveryDueDate: null,
+      paymentStatus: "unpaid",
       nextAction: "聯絡客戶確認需求",
       note: "",
     } : { id, submittedAt, monthlyPlanId };
