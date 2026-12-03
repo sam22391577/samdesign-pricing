@@ -77,6 +77,7 @@ function setMonthYear(value: string, year: number) {
 
 export default function MonthlyDashboard({ displayName }: { displayName: string }) {
   const [month, setMonth] = useState(currentMonth);
+  const [monthSelected, setMonthSelected] = useState(true);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -125,7 +126,15 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     setQuotaDraft(selected ? { ...selected.quotas } : {});
     setQuotaDirty(false);
   }, [selected?.id, selected?.quotas]);
-  const { newCount, activeCount, pausedCount, endedCount, unpaidCount } = yearlySummary;
+  const monthlySummary = {
+    newCount: plans.filter((plan) => plan.status === "new").length,
+    activeCount: plans.filter((plan) => plan.status === "active").length,
+    pausedCount: plans.filter((plan) => plan.status === "paused").length,
+    endedCount: plans.filter((plan) => plan.status === "ended").length,
+    unpaidCount: plans.filter((plan) => plan.paymentStatus !== "paid" && plan.status !== "ended").length,
+  };
+  const displayedSummary = monthSelected ? monthlySummary : yearlySummary;
+  const { newCount, activeCount, pausedCount, endedCount, unpaidCount } = displayedSummary;
   const yearlyDetailTotal = summaryFilter === "new" ? newCount
     : summaryFilter === "active" ? activeCount
       : summaryFilter === "paused" ? pausedCount
@@ -133,6 +142,24 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
           : summaryFilter === "unpaid" ? unpaidCount : 0;
   const yearlyDetailItems = (() => {
     if (!summaryFilter) return [] as YearlyDetailItem[];
+    if (monthSelected) {
+      return plans.filter((plan) => summaryFilter === "unpaid"
+        ? plan.paymentStatus !== "paid" && plan.status !== "ended"
+        : plan.status === summaryFilter).map((plan) => {
+        const nextDelivery = Object.entries(plan.dueDates).filter(([, date]) => date).sort((a, b) => a[1].localeCompare(b[1]))[0];
+        return {
+          planId: plan.id,
+          clientName: plan.clientName,
+          planName: plan.planName,
+          targetMonth: month,
+          months: [`${Number(month.slice(5))} 月`],
+          status: plan.status,
+          paymentStatus: plan.paymentStatus,
+          nextDeliveryDate: nextDelivery?.[1] || "",
+          nextDeliveryService: nextDelivery?.[0] || "",
+        };
+      }).sort((a, b) => a.clientName.localeCompare(b.clientName, "zh-Hant"));
+    }
     const grouped = new Map<string, YearlyDetailItem & { monthSet: Set<string> }>();
     yearlyRecords.forEach((record) => {
       if (record.month && (!record.month.startsWith(`${yearlySummary.year}-`) || record.month < record.startMonth || (record.endMonth && record.month > record.endMonth))) return;
@@ -191,8 +218,19 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     setSummaryFilter((current) => current === filter ? null : filter);
   }
 
+  function selectMonth(value: string) {
+    setSummaryFilter(null);
+    if (monthSelected && month === value) {
+      setMonthSelected(false);
+      return;
+    }
+    if (month !== value) setMonth(value);
+    setMonthSelected(true);
+  }
+
   function openYearlyPlan(item: YearlyDetailItem) {
     setSelectedId(item.planId);
+    setMonthSelected(true);
     if (month !== item.targetMonth) setMonth(item.targetMonth);
   }
 
@@ -363,24 +401,24 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
           <div className="month-tabs" role="tablist" aria-label={`${selectedYear} 年月份`}>
             {monthTabs.map((value, index) => <button
               key={value}
-              className={month === value ? "is-active" : ""}
+              className={monthSelected && month === value ? "is-active" : ""}
               type="button"
               role="tab"
-              aria-selected={month === value}
-              onClick={() => setMonth(value)}
+              aria-selected={monthSelected && month === value}
+              onClick={() => selectMonth(value)}
             >{index + 1} 月</button>)}
           </div>
         </nav>
         <section className="monthly-metrics" aria-label="月方案摘要">
-          <button className={`is-new ${summaryFilter === "new" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "new"} onClick={() => toggleSummaryFilter("new")}><span>新需求</span><strong>{newCount}</strong><small>查看 {yearlySummary.year} 年明細</small></button>
-          <button className={summaryFilter === "active" ? "is-active" : ""} type="button" aria-pressed={summaryFilter === "active"} onClick={() => toggleSummaryFilter("active")}><span>合作中的方案</span><strong>{activeCount}</strong><small>查看 {yearlySummary.year} 年明細</small></button>
-          <button className={`is-paused ${summaryFilter === "paused" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "paused"} onClick={() => toggleSummaryFilter("paused")}><span>暫緩</span><strong>{pausedCount}</strong><small>查看 {yearlySummary.year} 年明細</small></button>
-          <button className={`is-ended ${summaryFilter === "ended" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "ended"} onClick={() => toggleSummaryFilter("ended")}><span>已結束</span><strong>{endedCount}</strong><small>查看 {yearlySummary.year} 年明細</small></button>
-          <button className={`${unpaidCount ? "is-alert " : ""}${summaryFilter === "unpaid" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "unpaid"} onClick={() => toggleSummaryFilter("unpaid")}><span>待收款</span><strong>{unpaidCount}</strong><small>查看 {yearlySummary.year} 年明細</small></button>
+          <button className={`is-new ${summaryFilter === "new" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "new"} onClick={() => toggleSummaryFilter("new")}><span>新需求</span><strong>{newCount}</strong><small>{monthSelected ? "查看本月明細" : "查看全年明細"}</small></button>
+          <button className={summaryFilter === "active" ? "is-active" : ""} type="button" aria-pressed={summaryFilter === "active"} onClick={() => toggleSummaryFilter("active")}><span>合作中的方案</span><strong>{activeCount}</strong><small>{monthSelected ? "查看本月明細" : "查看全年明細"}</small></button>
+          <button className={`is-paused ${summaryFilter === "paused" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "paused"} onClick={() => toggleSummaryFilter("paused")}><span>暫緩</span><strong>{pausedCount}</strong><small>{monthSelected ? "查看本月明細" : "查看全年明細"}</small></button>
+          <button className={`is-ended ${summaryFilter === "ended" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "ended"} onClick={() => toggleSummaryFilter("ended")}><span>已結束</span><strong>{endedCount}</strong><small>{monthSelected ? "查看本月明細" : "查看全年明細"}</small></button>
+          <button className={`${unpaidCount ? "is-alert " : ""}${summaryFilter === "unpaid" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "unpaid"} onClick={() => toggleSummaryFilter("unpaid")}><span>待收款</span><strong>{unpaidCount}</strong><small>{monthSelected ? "查看本月明細" : "查看全年明細"}</small></button>
         </section>
 
         <section className="monthly-panel">
-          <div className="monthly-panel-heading"><div><h2>{summaryFilter ? `${yearlySummary.year} 年${summaryFilterLabels[summaryFilter]}明細` : `${monthLabel(month)}合作方案`}</h2><span>{summaryFilter ? `${yearlyDetailTotal} 個方案` : `${plans.length} 個方案`}</span></div>{summaryFilter && <button type="button" onClick={() => setSummaryFilter(null)}>返回月份清單</button>}</div>
+          <div className="monthly-panel-heading"><div><h2>{summaryFilter ? `${monthSelected ? `${Number(month.slice(5))} 月` : "全年"}${summaryFilterLabels[summaryFilter]}明細` : monthSelected ? `${monthLabel(month)}合作方案` : "全年統計"}</h2><span>{summaryFilter ? `${yearlyDetailTotal} 個方案` : monthSelected ? `${plans.length} 個方案` : "點選狀態查看案件"}</span></div>{summaryFilter && <button type="button" onClick={() => setSummaryFilter(null)}>{monthSelected ? "返回月份清單" : "返回全年統計"}</button>}</div>
           {summaryFilter ? (yearlyDetailItems.length ? <div className="yearly-detail-list">
             {yearlyDetailItems.map((item) => <article
               className="yearly-detail-row"
@@ -403,7 +441,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
               <div className="yearly-next-delivery"><small>最近交期</small><strong>{item.nextDeliveryDate || "尚未安排"}</strong><em>{item.nextDeliveryService || "可在服務項目設定"}</em></div>
               <label className={`yearly-payment-select is-${item.paymentStatus}`}><small>收款狀態</small><select value={item.paymentStatus} disabled={busy} onChange={(event) => updateYearlyPayment(item, event.target.value as PaymentStatus)} aria-label={`${item.clientName}${item.targetMonth}收款狀態`}>{(Object.keys(paymentLabels) as PaymentStatus[]).map((status) => <option key={status} value={status}>{paymentLabels[status]}</option>)}</select></label>
             </article>)}
-          </div> : <div className="monthly-empty"><span>◎</span><h3>今年沒有符合的紀錄</h3><p>可點選其他年度統計，或返回月份清單。</p></div>) : plans.length ? <div className="monthly-list">
+          </div> : <div className="monthly-empty"><span>◎</span><h3>{monthSelected ? "本月沒有符合的案件" : "全年沒有符合的紀錄"}</h3><p>{monthSelected ? "可點選其他狀態，或返回月份清單。" : "可點選其他狀態，或選擇月份查看當月案件。"}</p></div>) : monthSelected ? (plans.length ? <div className="monthly-list">
             {plans.map((plan) => {
               const scheduledServices = Object.entries(plan.dueDates).filter(([, date]) => date).sort((a, b) => a[1].localeCompare(b[1]));
               const nextDelivery = scheduledServices[0];
@@ -418,7 +456,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
                 <select className={`plan-status-select ${plan.status}`} value={plan.status} disabled={busy} onChange={(event) => updateMonthStatus(plan, event.target.value as PlanStatus)} aria-label={`${plan.clientName}${monthLabel(month)}合作狀態`}>{(Object.keys(planLabels) as PlanStatus[]).map((status) => <option key={status} value={status}>{planLabels[status]}</option>)}</select><button className="row-action" type="button" onClick={() => setSelectedId(plan.id)} aria-label={`查看${plan.clientName}月方案`}>查看</button>
               </article>;
             })}
-          </div> : <div className="monthly-empty"><span>◎</span><h3>這個月份還沒有月方案</h3><p>按「新增月方案」直接輸入客戶資料即可建立。</p><button type="button" onClick={openCreatePlan}>新增第一個方案</button></div>}
+          </div> : <div className="monthly-empty"><span>◎</span><h3>這個月份還沒有月方案</h3><p>按「新增月方案」直接輸入客戶資料即可建立。</p><button type="button" onClick={openCreatePlan}>新增第一個方案</button></div>) : <div className="monthly-empty yearly-overview-empty"><span>◎</span><h3>目前顯示全年統計</h3><p>點選上方狀態查看全年案件，或選擇月份查看當月清單。</p></div>}
         </section>
       </section>
 
