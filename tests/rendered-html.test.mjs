@@ -3,24 +3,23 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 test("admin console only exposes customer inquiries", async () => {
-  const [dashboard, sidebar, formerQuestionnairePage, inquiryPage, inquiryRecordPage] = await Promise.all([
+  const [dashboard, sidebar, formerQuestionnairePage, inquiryPage] = await Promise.all([
     readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/admin-sidebar.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/forms/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/admin/inquiries/[id]/page.tsx", import.meta.url), "utf8"),
   ]);
 
   assert.match(sidebar, /href="\/admin\/inquiries"/);
   assert.match(sidebar, /> 客戶需求 <b>/);
   assert.match(sidebar, /const publicPricingUrl = "https:\/\/sam22391577\.github\.io\/samdesign-pricing\/calculator\/"/);
-  assert.match(sidebar, /href=\{publicPricingUrl\}[^>]*>[^<]*前台試算<\/a>/);
+  assert.match(sidebar, /href=\{publicPricingUrl\}[^>]*><span[^>]*>⌁<\/span> 前台試算<\/a>/);
   assert.doesNotMatch(sidebar, /href="\/"[^>]*>[^<]*前台試算<\/a>/);
   assert.doesNotMatch(dashboard, /href="\/admin\/forms"|問卷管理/);
   assert.match(formerQuestionnairePage, /redirect\("\/admin\/inquiries"\)/);
   assert.doesNotMatch(formerQuestionnairePage, /QuestionnaireDashboard/);
   assert.match(inquiryPage, /title: "客戶需求管理｜Sam Design Studio"/);
-  assert.match(inquiryRecordPage, /title: "需求內容｜客戶需求管理"/);
+  assert.doesNotMatch(dashboard, /查看完整內容|href=\{`\/admin\/inquiries\/\$\{/);
 });
 
 test("price site keeps print guidance inside one notes section", async () => {
@@ -1686,10 +1685,9 @@ test("live summary and downloaded PDF explain each price calculation", async () 
 });
 
 test("inquiry capture uses one required contact method and a three-day reply window", async () => {
-  const [source, api, record, dashboard, worker] = await Promise.all([
+  const [source, api, dashboard, worker] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/api/inquiries/route.ts", import.meta.url), "utf8"),
-    readFile(new URL("../app/admin/inquiries/[id]/inquiry-record.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
     readFile(new URL("../worker/index.ts", import.meta.url), "utf8"),
   ]);
@@ -1723,17 +1721,15 @@ test("inquiry capture uses one required contact method and a three-day reply win
   assert.match(api, /export async function OPTIONS\(request: Request\)/);
   assert.match(api, /access-control-allow-origin/);
   assert.match(worker, /\["POST", "OPTIONS"\]\.includes\(request\.method\)/);
-  assert.match(record, /const contactValue = inquiry\.contact \|\| inquiry\.email \|\| "未填寫"/);
-  assert.match(record, /<span>您的聯絡方式<\/span><button className=\{`record-contact-copy[\s\S]*?<strong>\{contactValue\}<\/strong>/);
-  assert.doesNotMatch(record, /其他聯絡方式|寄送 Email/);
+  assert.match(dashboard, /className=\{`quick-contact-copy/);
+  assert.doesNotMatch(dashboard, /其他聯絡方式|寄送 Email/);
   assert.match(dashboard, /contact: row\.contact \|\| row\.email \|\| "未填寫"/);
   assert.match(dashboard, /\["編號", "收到時間", "客戶", "品牌／公司", "聯絡方式"/);
 });
 
 test("inquiry dashboard uses task-focused groups and plain-language controls", async () => {
-  const [dashboard, record, workflow, css] = await Promise.all([
+  const [dashboard, workflow, css] = await Promise.all([
     readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/admin/inquiries/[id]/inquiry-record.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/workflow-options.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/inquiries.css", import.meta.url), "utf8"),
   ]);
@@ -1778,46 +1774,42 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.ok(dashboard.indexOf("<span>新需求</span>") < dashboard.indexOf("<span>進行中</span>"));
   assert.doesNotMatch(dashboard, /<span>今天追蹤<\/span>|<span>待處理<\/span>/);
   assert.doesNotMatch(dashboard, />已逾期</);
-  assert.match(dashboard, /<span>單次需求<\/span><strong>編輯需求<\/strong>/);
-  assert.match(dashboard, /name="caseStage" defaultValue=\{detailInquiry\.status\}/);
-  assert.match(dashboard, /getReplyStatusForStage\(nextStage\)/);
+  assert.match(dashboard, /<span>單次需求<\/span><h2 id="quick-detail-title">\{detailInquiry\.client\}<\/h2>/);
+  assert.match(dashboard, /<span>案件狀態<\/span>/);
+  assert.match(dashboard, /updateInquiryStatus\(detailInquiry, event\.target\.value as InquiryStatus\)/);
   assert.doesNotMatch(dashboard, /變更安排|quickWorkflowOpen|套用安排|name="nextAction"|>其他處理</);
   assert.doesNotMatch(dashboard, /followUpPresets\.map|追蹤時間設為3 天後|追蹤時間設為5 天後/);
   assert.match(dashboard, /<span>追蹤日期<\/span>/);
-  assert.match(dashboard, /這位客戶另有 \{relatedInquiries\.length\} 筆需求/);
+  assert.doesNotMatch(dashboard, /relatedInquiries|這位客戶另有/);
   assert.doesNotMatch(dashboard, /這位客戶的歷史需求|寄送 Email|<h3>聯絡與負責<\/h3>/);
-  assert.match(dashboard, /detailInquiry\.services\.slice\(0, 2\)/);
   assert.match(dashboard, /detailInquiry\.summary\.slice\(0, 3\)/);
   assert.match(dashboard, /aria-label=\{`查看 \$\{inquiry\.client\} 的需求`\}/);
   assert.match(dashboard, /aria-label=\{`開啟 \$\{inquiry\.client\} 的單次需求編輯`\}/);
   assert.match(dashboard, /closest\("button, select, input, a"\)/);
-  assert.match(dashboard, />查看完整內容<\/a>/);
+  assert.doesNotMatch(dashboard, /查看完整內容|href=\{`\/admin\/inquiries\/\$\{/);
+  assert.match(dashboard, /className="quick-detail-primary"[\s\S]*?>完成<\/button>/);
   assert.match(dashboard, />下載資料<\/button>/);
   assert.match(dashboard, /<span>服務項目<\/span>/);
   assert.match(dashboard, /<small>最近交期<\/small>/);
   assert.match(dashboard, /<small>收款狀態<\/small>/);
   assert.match(dashboard, /className="single-request-delivery"/);
   assert.match(dashboard, /className=\{`single-request-payment is-\$\{inquiry\.paymentStatus\}`\}/);
-  assert.match(dashboard, /<span>處理階段<\/span>/);
-  assert.match(dashboard, /<small>網站初估<\/small>/);
-  assert.match(dashboard, /<small>客戶預算<\/small>/);
+  assert.match(dashboard, /<span>初估最低<\/span>/);
+  assert.match(dashboard, /<span>初估最高<\/span>/);
+  assert.match(dashboard, /<span>客戶預算<\/span>/);
   assert.doesNotMatch(dashboard, /本月額度|每月費用|開始月份|結束月份|monthly-row-payment|paymentDay/);
   assert.doesNotMatch(dashboard, /進行中的洽談|優先層級|快速查看|開啟完整資料|匯出 CSV/);
-  assert.match(record, /<h2>處理與排程<\/h2>/);
-  assert.match(record, /aria-label="網站初估最低金額"/);
-  assert.match(record, /aria-label="網站初估最高金額"/);
-  assert.match(record, /aria-label="客戶預算金額"/);
-  assert.match(record, /儲存金額/);
-  assert.match(record, /savePatch\(\{ estimateLow, estimateHigh, budget: inquiry\.budget \}\)/);
-  assert.doesNotMatch(record, /優先順序|標記已回覆客戶|recordNextAction|下一步事項|workflow-action-option/);
-  assert.match(record, />返回全部需求<\/a>/);
+  assert.match(dashboard, /detailEstimateLow/);
+  assert.match(dashboard, /detailEstimateHigh/);
+  assert.match(dashboard, /detailBudget/);
+  assert.match(dashboard, />儲存金額<\/button>/);
+  assert.match(dashboard, />儲存備註<\/button>/);
   for (const label of ["新需求", "報價洽談", "合作確認", "製作中", "交付中", "已完成", "確認客戶需求", "製作正式報價", "等待訂金", "等待客戶提供素材", "寄送初稿", "寄送修改稿", "等待尾款", "交付成品", "完成並結案", "暫緩追蹤", "未合作", "封存案件"]) {
     assert.match(workflow, new RegExp(label));
   }
-  assert.match(dashboard, /className="workflow-stage-picker"/);
-  assert.match(record, /className="workflow-stage-picker record-stage-picker"/);
+  assert.match(dashboard, /className="drawer-common-controls"/);
+  assert.match(dashboard, /className="drawer-field"/);
   assert.doesNotMatch(dashboard, /getQuickWorkflowActionsForStage|getOtherWorkflowActionsForStage|quickWorkflowActions|otherWorkflowActions/);
-  assert.match(record, /getReplyStatusForStage\(inquiry\.status\)/);
   assert.match(workflow, /normalizeCaseStage/);
   assert.match(workflow, /contacted: "negotiating"/);
   assert.match(workflow, /quoted: "negotiating"/);
@@ -1841,10 +1833,9 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(css, /\.inquiry-month-tabs button\.is-active::after/);
   assert.match(css, /\.quick-detail-panel \{[^}]*width: min\(560px/);
   assert.match(css, /\.reply-needs_reply \{/);
-  assert.match(css, /\.workflow-stage-picker \{/);
-  assert.match(css, /\.quick-workflow-auto-note \{/);
+  assert.match(css, /\.drawer-common-controls \{/);
+  assert.match(css, /\.drawer-field > input, \.drawer-field > select/);
   assert.doesNotMatch(dashboard, /priorityFilter|priority-dot|優先順序/);
-  assert.doesNotMatch(record, /priorityLabels|priority: Priority|優先順序/);
 });
 
 test("single requests persist their own delivery date and payment status", async () => {
@@ -1873,47 +1864,39 @@ test("single requests persist their own delivery date and payment status", async
 });
 
 test("admin follow-up scheduling uses calendar dates", async () => {
-  const [dashboard, record] = await Promise.all([
-    readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/admin/inquiries/[id]/inquiry-record.tsx", import.meta.url), "utf8"),
-  ]);
+  const dashboard = await readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8");
 
-  for (const source of [dashboard, record]) {
-    assert.match(source, /function followUpDateToIso\(value: string\)/);
-    assert.match(source, /T09:00:00\+08:00/);
-    assert.match(source, /追蹤日期/);
-    assert.match(source, /type="date"/);
-    assert.doesNotMatch(source, /type="datetime-local"|toDateTimeLocalValue/);
-  }
-  assert.match(dashboard, /name="customFollowUpAt" type="date"/);
+  assert.match(dashboard, /function followUpDateToIso\(value: string\)/);
+  assert.match(dashboard, /T09:00:00\+08:00/);
+  assert.match(dashboard, /追蹤日期/);
+  assert.match(dashboard, /type="date"/);
+  assert.doesNotMatch(dashboard, /type="datetime-local"|toDateTimeLocalValue/);
+  assert.match(dashboard, /nextFollowUpAt: event\.target\.value \? followUpDateToIso\(event\.target\.value\) : ""/);
   assert.doesNotMatch(dashboard, /quickDateOpen|調整日期|followUpPreset/);
-  assert.match(record, /未選日期則不安排追蹤/);
-  assert.doesNotMatch(record, /followUpPresets|followUpAfterDays|selectedFollowUpPreset/);
 });
 
-test("inquiry records show editable service items in the requirement summary", async () => {
-  const [record, serviceOptions, detailApi, css] = await Promise.all([
-    readFile(new URL("../app/admin/inquiries/[id]/inquiry-record.tsx", import.meta.url), "utf8"),
+test("single inquiry drawer shows editable service items in the requirement summary", async () => {
+  const [dashboard, serviceOptions, detailApi, css] = await Promise.all([
+    readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/service-options.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/api/inquiries/[id]/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/inquiries.css", import.meta.url), "utf8"),
   ]);
 
-  assert.match(record, /<strong>服務項目<\/strong>/);
-  assert.match(record, /inquiryServiceGroups\.map/);
-  assert.match(record, /type="checkbox" checked=\{services\.includes\(service\)\}/);
-  assert.match(record, /toggleService\(service\)/);
-  assert.match(record, /savePatch\(\{ servicesJson: JSON\.stringify\(services\) \}\)/);
-  assert.match(record, /儲存服務項目/);
+  assert.match(dashboard, /<h3>服務項目<\/h3>/);
+  assert.match(dashboard, /availableInquiryServices/);
+  assert.match(dashboard, /addDetailService\(event\.target\.value\)/);
+  assert.match(dashboard, /removeDetailService\(service\)/);
+  assert.match(dashboard, /updateInquiryFields\(detailInquiry, \{ services: detailServicesDraft \}\)/);
+  assert.match(dashboard, /儲存服務項目/);
   for (const service of ["網站橫幅／活動主視覺", "IG／FB 社群圖文", "影片封面／YouTube 縮圖", "商品主圖套版", "活動／促銷海報", "傳單／宣傳單", "菜單設計", "名片／會員卡", "Resize", "修圖／去背", "簡報／版型模板", "需求待確認"]) {
     assert.match(serviceOptions, new RegExp(service.replace(/[／]/g, "／")));
   }
   assert.match(detailApi, /servicesJson\?: string/);
   assert.match(detailApi, /updates\.push\("services_json = \?"\)/);
   assert.match(detailApi, /請至少選擇一個服務項目/);
-  assert.match(css, /\.record-service-editor \{/);
-  assert.match(css, /\.record-service-options \{/);
-  assert.match(css, /\.record-service-save \{/);
+  assert.match(css, /\.quick-service-list/);
+  assert.match(css, /\.quick-section-save/);
 });
 
 test("inquiry backend stores reply tracking and follow-up schedule fields", async () => {
@@ -1993,22 +1976,20 @@ test("manual customer creation receives the signed-in admin identity", async () 
 });
 
 test("new inquiries start without an automatic follow-up date", async () => {
-  const [listApi, dashboard, record, workflow] = await Promise.all([
+  const [listApi, dashboard, workflow] = await Promise.all([
     readFile(new URL("../app/api/inquiries/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/admin/inquiries/[id]/inquiry-record.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/workflow-options.ts", import.meta.url), "utf8"),
   ]);
 
   assert.match(listApi, /assignee, next_follow_up_at, next_action, note/);
   assert.match(listApi, /JSON\.stringify\(payload\.answers \?\? \{\}\),\s*null,/);
   assert.match(listApi, /nextFollowUpAt: null/);
-  for (const source of [listApi, dashboard, record, workflow]) {
+  for (const source of [listApi, dashboard, workflow]) {
     assert.doesNotMatch(source, /defaultFollowUpAt|defaultNextFollowUpAt|getSuggestedFollowUpAt|followUpDays|followUpPresets|[0-9]+ 天後/);
   }
-  assert.match(dashboard, /nextFollowUpAt: customFollowUp \? followUpDateToIso\(customFollowUp\) : ""/);
+  assert.match(dashboard, /nextFollowUpAt: event\.target\.value \? followUpDateToIso\(event\.target\.value\) : ""/);
   assert.match(dashboard, /尚未安排/);
-  assert.match(record, /nextFollowUpAt: inquiry\.nextFollowUpAt \|\| null/);
 });
 
 test("new inquiry submissions schedule a private Gmail notification without blocking storage", async () => {
@@ -2032,11 +2013,10 @@ test("new inquiry submissions schedule a private Gmail notification without bloc
   assert.match(worker, /GMAIL_NOTIFICATION_WEBHOOK_URL\?: string/);
 });
 
-test("inquiry backend presents compact and complete answers in readable language", async () => {
-  const [compactSummary, dashboard, record, css] = await Promise.all([
+test("inquiry drawer presents compact answers without a separate full-content page", async () => {
+  const [compactSummary, dashboard, css] = await Promise.all([
     readFile(new URL("../app/admin/inquiries/compact-summary.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/admin/inquiries/[id]/inquiry-record.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/inquiries.css", import.meta.url), "utf8"),
   ]);
 
@@ -2045,29 +2025,21 @@ test("inquiry backend presents compact and complete answers in readable language
   assert.match(compactSummary, /planParts\.join\("｜"\)/);
   assert.match(compactSummary, /replaceAll\("視覺／排程：", "排程："\)/);
   assert.match(dashboard, /compactInquirySummary\(safeStringArray\(row\.summaryJson\)\)/);
-  assert.match(record, /compactInquirySummary\(parseStringArray\(inquiry\.summaryJson\)\)/);
-  assert.match(record, /parseReadableAnswers\(inquiry\.summaryJson\)/);
-  assert.match(record, /查看所有填寫內容/);
-  assert.match(record, /className="full-answer-list"/);
-  assert.doesNotMatch(record, /prettyAnswers|<pre>/);
-  assert.match(css, /\.full-answer-row/);
+  assert.match(dashboard, /detailInquiry\.summary\.slice\(0, 3\)/);
+  assert.doesNotMatch(dashboard, /查看所有填寫內容|查看完整內容|full-answer-list|prettyAnswers|<pre>/);
+  assert.match(css, /\.quick-detail-summary/);
 });
 
 test("inquiry contact details support one-click copy with visible feedback", async () => {
-  const [dashboard, record, css] = await Promise.all([
+  const [dashboard, css] = await Promise.all([
     readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/admin/inquiries/[id]/inquiry-record.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/inquiries.css", import.meta.url), "utf8"),
   ]);
 
   assert.match(dashboard, /className=\{`quick-contact-copy/);
   assert.match(dashboard, /navigator\.clipboard\.writeText\(inquiry\.contact\)/);
-  assert.match(record, /className=\{`record-contact-copy/);
-  assert.match(record, /navigator\.clipboard\.writeText\(contactValue\)/);
   assert.match(dashboard, /已複製/);
-  assert.match(record, /已複製/);
   assert.match(css, /\.quick-contact-copy\.is-copied small/);
-  assert.match(css, /\.record-contact-copy\.is-copied small/);
 });
 
 test("live summary abbreviates services and keeps every item inside its panel", async () => {
@@ -2305,8 +2277,13 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.doesNotMatch(dashboard, /本月工作|task-form|task-list/);
   assert.match(dashboard, /type PaymentStatus = "unpaid" \| "deposit" \| "paid"/);
   assert.match(dashboard, /unpaid: "未付款", deposit: "已交訂金", paid: "已支付全額"/);
-  assert.match(dashboard, /className=\{`payment-status-select is-\$\{selected\.paymentStatus\}`\}/);
+  assert.match(dashboard, /className=\{`drawer-field drawer-payment is-\$\{selected\.paymentStatus\}`\}/);
   assert.match(dashboard, /onChange=\{\(event\) => updatePayment\(selected, event\.target\.value as PaymentStatus\)\}/);
+  assert.match(dashboard, /className="drawer-common-controls" aria-label="月方案快速管理"/);
+  assert.match(dashboard, /<span>案件狀態<\/span>/);
+  assert.match(dashboard, /selectedNextDelivery\?\.\[1\] \|\| "尚未安排"/);
+  assert.match(dashboard, /className="drawer-section drawer-contact-summary"/);
+  assert.match(dashboard, /className="drawer-close-footer"/);
   assert.match(dashboard, /<article className="monthly-row" key=\{plan\.id\}>/);
   assert.match(dashboard, /className=\{`monthly-row-payment is-\$\{plan\.paymentStatus\}`\}/);
   assert.match(dashboard, /onChange=\{\(event\) => updatePayment\(plan, event\.target\.value as PaymentStatus\)\}/);
@@ -2314,7 +2291,7 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /onChange=\{\(event\) => updateMonthStatus\(plan, event\.target\.value as PlanStatus\)\}/);
   assert.match(dashboard, /body: JSON\.stringify\(\{ month, status \}\)/);
   assert.match(dashboard, /\/cycle`, \{\s*method: "PATCH"/);
-  assert.match(dashboard, /new: "新需求", active: "合作中", paused: "暫緩", ended: "已結束"/);
+  assert.match(dashboard, /new: "新需求", active: "進行中", paused: "暫緩", ended: "已完成"/);
   assert.match(dashboard, /aria-label=\{`查看\$\{plan\.clientName\}月方案`\}/);
   assert.match(dashboard, /className="service-quota-list"/);
   assert.match(dashboard, /addQuotaService\(event\.target\.value\)/);
@@ -2349,6 +2326,7 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(css, /\.service-quota-list article/);
   assert.match(css, /\.service-due-date input/);
   assert.match(css, /\.plan-settings > summary/);
+  assert.match(css, /\.drawer-close-footer/);
   assert.match(schema, /monthlyPlans = sqliteTable\("monthly_plans"/);
   assert.match(schema, /monthlyCycles = sqliteTable\("monthly_cycles"/);
   assert.match(schema, /status: text\("status"\)/);
