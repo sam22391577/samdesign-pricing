@@ -1762,18 +1762,21 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(dashboard, /className="single-request-row"/);
   assert.match(dashboard, /className="single-request-client"/);
   assert.match(dashboard, /className="single-request-services"/);
-  assert.match(dashboard, /single-request-follow-up/);
+  assert.match(dashboard, /single-request-delivery/);
+  assert.match(dashboard, /single-request-payment/);
   assert.match(dashboard, /className="single-request-edit"/);
   assert.doesNotMatch(dashboard, /<table className="response-table"|selection-checkbox|batch-action-bar/);
   assert.doesNotMatch(dashboard, /follow-up-board|id="schedule"|type ScheduleView|scheduleView/);
-  assert.match(dashboard, /type MetricView = "active" \| "today" \| "todo" \| "done"/);
+  assert.match(dashboard, /type MetricView = "new" \| "active" \| "done"/);
   assert.match(dashboard, /activeMetricItems\.map/);
+  assert.match(dashboard, /aria-expanded=\{selectedMetric === "new"\}/);
   assert.match(dashboard, /aria-expanded=\{selectedMetric === "active"\}/);
   assert.match(dashboard, /monthSelected \? "返回月份清單" : "返回全年統計"/);
+  assert.match(dashboard, /<span>新需求<\/span>/);
   assert.match(dashboard, /<span>進行中<\/span>/);
-  assert.match(dashboard, /<span>今天追蹤<\/span>/);
-  assert.match(dashboard, /<span>待處理<\/span>/);
   assert.match(dashboard, /<span>已完成<\/span>/);
+  assert.ok(dashboard.indexOf("<span>新需求</span>") < dashboard.indexOf("<span>進行中</span>"));
+  assert.doesNotMatch(dashboard, /<span>今天追蹤<\/span>|<span>待處理<\/span>/);
   assert.doesNotMatch(dashboard, />已逾期</);
   assert.match(dashboard, /<span>單次需求<\/span><strong>編輯需求<\/strong>/);
   assert.match(dashboard, /name="caseStage" defaultValue=\{detailInquiry\.status\}/);
@@ -1791,11 +1794,14 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(dashboard, />查看完整內容<\/a>/);
   assert.match(dashboard, />下載資料<\/button>/);
   assert.match(dashboard, /<span>服務項目<\/span>/);
-  assert.match(dashboard, /<small>下次追蹤<\/small>/);
+  assert.match(dashboard, /<small>最近交期<\/small>/);
+  assert.match(dashboard, /<small>收款狀態<\/small>/);
+  assert.match(dashboard, /className="single-request-delivery"/);
+  assert.match(dashboard, /className=\{`single-request-payment is-\$\{inquiry\.paymentStatus\}`\}/);
   assert.match(dashboard, /<span>處理階段<\/span>/);
   assert.match(dashboard, /<small>網站初估<\/small>/);
   assert.match(dashboard, /<small>客戶預算<\/small>/);
-  assert.doesNotMatch(dashboard, /本月額度|每月費用|收款狀態|開始月份|結束月份/);
+  assert.doesNotMatch(dashboard, /本月額度|每月費用|開始月份|結束月份|monthly-row-payment|paymentDay/);
   assert.doesNotMatch(dashboard, /進行中的洽談|優先層級|快速查看|開啟完整資料|匯出 CSV/);
   assert.match(record, /<h2>處理與排程<\/h2>/);
   assert.match(record, /aria-label="網站初估最低金額"/);
@@ -1826,6 +1832,8 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(workflow, /replyStatus: "waiting_client"/);
   assert.match(css, /\.single-request-row \{[^}]*grid-template-columns:/);
   assert.match(css, /\.single-request-row:focus-visible/);
+  assert.match(css, /\.single-request-delivery input/);
+  assert.match(css, /\.single-request-payment\.is-unpaid select/);
   assert.match(css, /\.single-request-edit \{/);
   assert.match(css, /\.quick-detail-summary li \{[^}]*font-size: \.875rem/);
   assert.match(css, /\.metric-card\.is-clickable/);
@@ -1837,6 +1845,31 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(css, /\.quick-workflow-auto-note \{/);
   assert.doesNotMatch(dashboard, /priorityFilter|priority-dot|優先順序/);
   assert.doesNotMatch(record, /priorityLabels|priority: Priority|優先順序/);
+});
+
+test("single requests persist their own delivery date and payment status", async () => {
+  const [dashboard, listApi, itemApi, schema, database] = await Promise.all([
+    readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/inquiries/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/inquiries/[id]/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
+    readFile(new URL("../db/index.ts", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(dashboard, /type PaymentStatus = "unpaid" \| "deposit" \| "paid"/);
+  assert.match(dashboard, /unpaid: "未付款",[\s\S]*?deposit: "已交訂金",[\s\S]*?paid: "已支付全額"/);
+  assert.match(dashboard, /updateInquiryFields\(inquiry, \{ deliveryDueDate: event\.target\.value \}\)/);
+  assert.match(dashboard, /updateInquiryFields\(inquiry, \{ paymentStatus: event\.target\.value as PaymentStatus \}\)/);
+  assert.match(listApi, /delivery_due_date AS deliveryDueDate/);
+  assert.match(listApi, /payment_status AS paymentStatus/);
+  assert.match(itemApi, /const allowedPaymentStatuses = new Set\(\["unpaid", "deposit", "paid"\]\)/);
+  assert.match(itemApi, /updates\.push\("delivery_due_date = \?"\)/);
+  assert.match(itemApi, /updates\.push\("payment_status = \?"\)/);
+  assert.match(schema, /deliveryDueDate: text\("delivery_due_date"\)/);
+  assert.match(schema, /paymentStatus: text\("payment_status"\)\.notNull\(\)\.default\("unpaid"\)/);
+  assert.match(database, /ALTER TABLE inquiries ADD COLUMN delivery_due_date TEXT/);
+  assert.match(database, /ALTER TABLE inquiries ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'unpaid'/);
+  assert.doesNotMatch(dashboard, /monthlyCycles|monthly_plans|monthly_cycles|paymentDay|本月額度|每月費用|開始月份|結束月份/);
 });
 
 test("admin follow-up scheduling uses calendar dates", async () => {
@@ -2458,10 +2491,10 @@ test("single-service workspace stays focused while monthly plans remain a separa
   assert.match(dashboard, /id="customer-list"/);
   assert.match(dashboard, /\{customerCount\} 位客戶/);
   assert.match(dashboard, /待我處理/);
+  assert.match(dashboard, /<span>新需求<\/span>/);
   assert.match(dashboard, /<span>進行中<\/span>/);
-  assert.match(dashboard, /<span>今天追蹤<\/span>/);
-  assert.match(dashboard, /<span>待處理<\/span>/);
   assert.match(dashboard, /<span>已完成<\/span>/);
+  assert.doesNotMatch(dashboard, /<span>今天追蹤<\/span>|<span>待處理<\/span>/);
   assert.match(dashboard, /const metricItems: Record<MetricView, MetricCustomerItem\[]>/);
   assert.match(dashboard, /const \[monthlyPlanCount, setMonthlyPlanCount\] = useState\(0\)/);
   assert.match(dashboard, /monthlyPlanCount=\{monthlyPlanCount\}/);
@@ -2472,5 +2505,7 @@ test("single-service workspace stays focused while monthly plans remain a separa
   assert.match(css, /\.customer-nav-options/);
   assert.match(css, /\.metric-card\.is-progress/);
   assert.match(css, /\.single-request-list/);
-  assert.doesNotMatch(dashboard, /本月額度|每月費用|收款狀態|開始月份|結束月份/);
+  assert.match(dashboard, /<small>最近交期<\/small>/);
+  assert.match(dashboard, /<small>收款狀態<\/small>/);
+  assert.doesNotMatch(dashboard, /本月額度|每月費用|開始月份|結束月份|monthly-row-payment|paymentDay/);
 });
