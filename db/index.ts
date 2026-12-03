@@ -18,7 +18,6 @@ export function getD1() {
   }
   return env.DB;
 }
-
 export async function ensureInquirySchema() {
   const d1 = getD1();
   await d1.prepare(`CREATE TABLE IF NOT EXISTS inquiries (
@@ -42,6 +41,8 @@ export async function ensureInquirySchema() {
       assignee TEXT NOT NULL DEFAULT 'Sam',
       last_contact_at TEXT,
       next_follow_up_at TEXT,
+      delivery_due_date TEXT,
+      payment_status TEXT NOT NULL DEFAULT 'unpaid',
       next_action TEXT NOT NULL DEFAULT '',
       note TEXT NOT NULL DEFAULT ''
     )`).run();
@@ -52,6 +53,8 @@ export async function ensureInquirySchema() {
     ["reply_status", "ALTER TABLE inquiries ADD COLUMN reply_status TEXT NOT NULL DEFAULT 'needs_reply'"],
     ["last_contact_at", "ALTER TABLE inquiries ADD COLUMN last_contact_at TEXT"],
     ["next_follow_up_at", "ALTER TABLE inquiries ADD COLUMN next_follow_up_at TEXT"],
+    ["delivery_due_date", "ALTER TABLE inquiries ADD COLUMN delivery_due_date TEXT"],
+    ["payment_status", "ALTER TABLE inquiries ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'unpaid'"],
     ["next_action", "ALTER TABLE inquiries ADD COLUMN next_action TEXT NOT NULL DEFAULT ''"],
   ] as const;
 
