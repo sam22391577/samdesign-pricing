@@ -22,7 +22,10 @@ type Inquiry = {
   contact: string;
   projectType: string;
   services: string[];
+  estimateLow: number;
+  estimateHigh: number;
   estimate: string;
+  budgetValue: number | null;
   budget: string;
   submittedAt: string;
   submittedTime: number;
@@ -109,6 +112,7 @@ const dateFilterLabels: Record<DateFilter, string> = {
 };
 
 const editableStatuses = editableCaseStages;
+const availableInquiryServices = manualServiceGroups.flatMap((group) => [...group.services]);
 
 const currency = new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", maximumFractionDigits: 0 });
 
@@ -185,7 +189,10 @@ function toInquiry(row: ApiInquiry): Inquiry {
     contact: row.contact || row.email || "未填寫",
     projectType: row.projectType,
     services: safeStringArray(row.servicesJson),
+    estimateLow: row.estimateLow,
+    estimateHigh: row.estimateHigh,
     estimate: row.estimateLow === 0 && row.estimateHigh === 0 ? "尚未估價" : `${currency.format(row.estimateLow)} – ${currency.format(row.estimateHigh)}`,
+    budgetValue: row.budget,
     budget: row.budget ? currency.format(row.budget) : "未設定",
     submittedAt: dateTime,
     submittedTime: submittedDate.getTime(),
@@ -253,6 +260,12 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const [loadError, setLoadError] = useState("");
   const [updatingStatuses, setUpdatingStatuses] = useState<Set<string>>(() => new Set());
   const [detailInquiryId, setDetailInquiryId] = useState<string | null>(null);
+  const [detailServicesDraft, setDetailServicesDraft] = useState<string[]>([]);
+  const [detailServicesDirty, setDetailServicesDirty] = useState(false);
+  const [detailEstimateLow, setDetailEstimateLow] = useState("");
+  const [detailEstimateHigh, setDetailEstimateHigh] = useState("");
+  const [detailBudget, setDetailBudget] = useState("");
+  const [detailNoteDraft, setDetailNoteDraft] = useState("");
   const [copiedContactId, setCopiedContactId] = useState<string | null>(null);
   const [dashboardNow] = useState(() => new Date().getTime());
 
@@ -342,10 +355,17 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   }, [activeFilter, dashboardNow, dateFilter, periodInquiries, search]);
 
   const detailInquiry = inquiries.find((inquiry) => inquiry.id === detailInquiryId) ?? null;
-  const relatedInquiries = detailInquiry ? inquiries.filter((inquiry) => {
-    const sameContact = detailInquiry.contact !== "未填寫" && inquiry.contact === detailInquiry.contact;
-    return inquiry.id !== detailInquiry.id && (sameContact || (inquiry.client === detailInquiry.client && inquiry.company === detailInquiry.company));
-  }) : [];
+
+  useEffect(() => {
+    const inquiry = inquiries.find((item) => item.id === detailInquiryId);
+    if (!inquiry) return;
+    setDetailServicesDraft([...inquiry.services]);
+    setDetailServicesDirty(false);
+    setDetailEstimateLow(inquiry.estimateLow ? String(inquiry.estimateLow) : "");
+    setDetailEstimateHigh(inquiry.estimateHigh ? String(inquiry.estimateHigh) : "");
+    setDetailBudget(inquiry.budgetValue === null ? "" : String(inquiry.budgetValue));
+    setDetailNoteDraft(inquiry.note);
+  }, [detailInquiryId]);
 
   const newCount = inquiries.filter((inquiry) => inquiry.replyStatus === "needs_reply").length;
   const clientRepliedCount = inquiries.filter((inquiry) => inquiry.replyStatus === "client_replied").length;
@@ -484,6 +504,49 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     });
   }
 
+  function addDetailService(service: string) {
+    if (!service || detailServicesDraft.includes(service)) return;
+    setDetailServicesDraft((current) => [...current.filter((item) => item !== "需求待確認"), service]);
+    setDetailServicesDirty(true);
+  }
+
+  function removeDetailService(service: string) {
+    if (detailServicesDraft.length <= 1) {
+      setLoadError("請至少保留一個服務項目。");
+      return;
+    }
+    setDetailServicesDraft((current) => current.filter((item) => item !== service));
+    setDetailServicesDirty(true);
+  }
+
+  async function saveDetailServices() {
+    if (!detailInquiry || detailServicesDraft.length === 0) return;
+    await updateInquiryFields(detailInquiry, { services: detailServicesDraft });
+    setDetailServicesDirty(false);
+  }
+
+  async function saveDetailFinance(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!detailInquiry) return;
+    const estimateLow = detailEstimateLow ? Number(detailEstimateLow) : 0;
+    const estimateHigh = detailEstimateHigh ? Number(detailEstimateHigh) : 0;
+    const budgetValue = detailBudget ? Number(detailBudget) : null;
+    if (![estimateLow, estimateHigh].every((value) => Number.isFinite(value) && value >= 0) || (budgetValue !== null && (!Number.isFinite(budgetValue) || budgetValue < 0))) {
+      setLoadError("請輸入正確的金額。");
+      return;
+    }
+    if (estimateHigh < estimateLow) {
+      setLoadError("網站初估最高金額不可低於最低金額。");
+      return;
+    }
+    await updateInquiryFields(detailInquiry, { estimateLow, estimateHigh, budgetValue });
+  }
+
+  async function saveDetailNote() {
+    if (!detailInquiry) return;
+    await updateInquiryFields(detailInquiry, { note: detailNoteDraft });
+  }
+
   function exportCsv() {
     const rows = [
       ["編號", "收到時間", "客戶", "品牌／公司", "聯絡方式", "合作方式", "服務項目", "網站初估", "預算", "回覆狀況", "處理階段", "最近交期", "收款狀態", "下次追蹤", "最後聯絡", "負責人"],
@@ -500,12 +563,17 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   async function updateInquiryFields(
     inquiry: Inquiry,
-    patch: Partial<Pick<Inquiry, "status" | "replyStatus" | "assignee" | "lastContactAt" | "nextFollowUpAt" | "deliveryDueDate" | "paymentStatus" | "nextAction" | "note">>,
+    patch: Partial<Pick<Inquiry, "status" | "replyStatus" | "assignee" | "lastContactAt" | "nextFollowUpAt" | "deliveryDueDate" | "paymentStatus" | "nextAction" | "note" | "services" | "estimateLow" | "estimateHigh" | "budgetValue">>,
   ) {
     if (updatingStatuses.has(inquiry.id)) return;
     const previousInquiry = inquiry;
+    const nextEstimateLow = patch.estimateLow ?? inquiry.estimateLow;
+    const nextEstimateHigh = patch.estimateHigh ?? inquiry.estimateHigh;
+    const nextBudgetValue = patch.budgetValue !== undefined ? patch.budgetValue : inquiry.budgetValue;
     const optimisticPatch = {
       ...patch,
+      estimate: nextEstimateLow === 0 && nextEstimateHigh === 0 ? "尚未估價" : `${currency.format(nextEstimateLow)} – ${currency.format(nextEstimateHigh)}`,
+      budget: nextBudgetValue === null ? "未設定" : currency.format(nextBudgetValue),
       ...(patch.nextFollowUpAt !== undefined
         ? { nextFollowUpTime: patch.nextFollowUpAt ? new Date(patch.nextFollowUpAt).getTime() : null }
         : {}),
@@ -517,10 +585,15 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
     setUpdatingStatuses((current) => new Set(current).add(inquiry.id));
     try {
+      const { services, budgetValue, ...fieldPatch } = patch;
       const response = await fetch(`/api/inquiries/${encodeURIComponent(inquiry.id)}`, {
         method: "PATCH",
         headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify(patch),
+        body: JSON.stringify({
+          ...fieldPatch,
+          ...(services !== undefined ? { servicesJson: JSON.stringify(services) } : {}),
+          ...(budgetValue !== undefined ? { budget: budgetValue } : {}),
+        }),
       });
       if (!response.ok) {
         const payload = await response.json().catch(() => null) as { error?: string } | null;
@@ -541,19 +614,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   async function updateInquiryStatus(inquiry: Inquiry, nextStatus: InquiryStatus) {
     if (nextStatus === inquiry.status) return;
     await updateInquiryFields(inquiry, { status: nextStatus, replyStatus: getReplyStatusForStage(nextStatus) });
-  }
-
-  async function saveFollowUp(event: FormEvent<HTMLFormElement>, inquiry: Inquiry) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const requestedStage = String(formData.get("caseStage") ?? inquiry.status) as CaseStage;
-    const nextStage = editableCaseStages.includes(requestedStage) ? requestedStage : inquiry.status;
-    const customFollowUp = String(formData.get("customFollowUpAt") ?? "");
-    await updateInquiryFields(inquiry, {
-      status: nextStage,
-      replyStatus: getReplyStatusForStage(nextStage),
-      nextFollowUpAt: customFollowUp ? followUpDateToIso(customFollowUp) : "",
-    });
   }
 
   return (
@@ -751,46 +811,46 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
           <button className="quick-detail-backdrop" type="button" onClick={() => setDetailInquiryId(null)} aria-label="關閉需求內容" />
           <aside className="quick-detail-panel" role="dialog" aria-modal="true" aria-labelledby="quick-detail-title">
             <header className="quick-detail-header">
-              <div><span>單次需求</span><strong>編輯需求</strong></div>
+              <div><span>單次需求</span><h2 id="quick-detail-title">{detailInquiry.client}</h2><p>{detailInquiry.company}</p></div>
               <button type="button" onClick={() => setDetailInquiryId(null)} aria-label="關閉需求內容">×</button>
             </header>
             <div className="quick-detail-scroll">
-              <div className="quick-detail-identity">
-                <span className="detail-avatar">{detailInquiry.client.slice(0, 1)}</span>
-                <div><h2 id="quick-detail-title">{detailInquiry.client}</h2><p>{detailInquiry.company}</p></div>
-                <ReplyStatusBadge status={detailInquiry.replyStatus} />
-              </div>
-              <form key={`${detailInquiry.id}-${detailInquiry.status}-${detailInquiry.nextFollowUpAt}`} className="quick-workflow-form quick-workflow-simple" onSubmit={(event) => { void saveFollowUp(event, detailInquiry); }}>
-                <label className="workflow-stage-picker">
-                  <span>處理階段</span>
-                  <select name="caseStage" defaultValue={detailInquiry.status}>
+              <section className="drawer-common-controls" aria-label="單次需求快速管理">
+                <label className="drawer-field">
+                  <span>案件狀態</span>
+                  <select value={detailInquiry.status} disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => { void updateInquiryStatus(detailInquiry, event.target.value as InquiryStatus); }}>
                     {editableCaseStages.map((stage) => <option key={stage} value={stage}>{statusLabels[stage]}</option>)}
                   </select>
                 </label>
-                <div className="quick-custom-follow-up">
-                  <label className="custom-follow-up-date"><span>追蹤日期</span><input name="customFollowUpAt" type="date" defaultValue={toDateInputValue(detailInquiry.nextFollowUpAt)} /></label>
-                  <small className="quick-workflow-auto-note">未選日期則不安排追蹤。</small>
-                </div>
-                <div className="quick-workflow-actions">
-                  <button type="submit" disabled={updatingStatuses.has(detailInquiry.id)}>{updatingStatuses.has(detailInquiry.id) ? "儲存中…" : "儲存"}</button>
-                </div>
-              </form>
+                <label className="drawer-field"><span>最近交期</span><input type="date" value={detailInquiry.deliveryDueDate} disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => { void updateInquiryFields(detailInquiry, { deliveryDueDate: event.target.value }); }} /></label>
+                <label className={`drawer-field drawer-payment is-${detailInquiry.paymentStatus}`}><span>收款狀態</span><select value={detailInquiry.paymentStatus} disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => { void updateInquiryFields(detailInquiry, { paymentStatus: event.target.value as PaymentStatus }); }}>{(Object.keys(paymentStatusLabels) as PaymentStatus[]).map((status) => <option key={status} value={status}>{paymentStatusLabels[status]}</option>)}</select></label>
+                <label className="drawer-field"><span>追蹤日期</span><input type="date" value={toDateInputValue(detailInquiry.nextFollowUpAt)} disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => { void updateInquiryFields(detailInquiry, { nextFollowUpAt: event.target.value ? followUpDateToIso(event.target.value) : "" }); }} /></label>
+              </section>
               <section className="quick-detail-section quick-contact-section">
-                <h3>聯絡方式</h3>
+                <div className="quick-detail-section-heading"><div><span>客戶資料</span><h3>聯絡方式</h3></div><ReplyStatusBadge status={detailInquiry.replyStatus} /></div>
                 <button className={`quick-contact-copy${copiedContactId === detailInquiry.id ? " is-copied" : ""}`} type="button" onClick={() => copyContact(detailInquiry)} title="點擊複製聯絡方式"><span>{detailInquiry.contact}</span><small aria-live="polite">{copiedContactId === detailInquiry.id ? "已複製" : "點擊複製"}</small></button>
               </section>
+              <section className="quick-detail-section quick-service-editor">
+                <div className="quick-detail-section-heading"><div><span>可新增或移除</span><h3>服務項目</h3></div><label className="quick-add-service"><span className="sr-only">新增服務項目</span><select value="" disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => addDetailService(event.target.value)}><option value="">＋ 新增服務</option>{[...availableInquiryServices, "需求待確認"].filter((service) => !detailServicesDraft.includes(service)).map((service) => <option key={service} value={service}>{service}</option>)}</select></label></div>
+                <div className="quick-service-list">{detailServicesDraft.map((service) => <span key={service}>{service}<button type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => removeDetailService(service)} aria-label={`移除 ${service}`}>×</button></span>)}</div>
+                {detailServicesDirty && <button className="quick-section-save" type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => { void saveDetailServices(); }}>儲存服務項目</button>}
+              </section>
               <section className="quick-detail-section">
-                <h3>需求重點</h3>
-                <div className="quick-detail-tags">{detailInquiry.services.slice(0, 2).map((service) => <span key={service}>{service}</span>)}{detailInquiry.services.length > 2 && <span>+{detailInquiry.services.length - 2}</span>}</div>
+                <div className="quick-detail-section-heading"><div><span>客戶填寫內容</span><h3>需求摘要</h3></div></div>
                 <ul className="quick-detail-summary">{detailInquiry.summary.slice(0, 3).map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul>
-                <div className={`quick-detail-estimate${detailInquiry.budget && detailInquiry.budget !== "未設定" ? " has-budget" : ""}`}><span><small>網站初估</small><strong>{detailInquiry.estimate}</strong></span>{detailInquiry.budget && detailInquiry.budget !== "未設定" && <span><small>客戶預算</small><strong>{detailInquiry.budget}</strong></span>}</div>
-                {relatedInquiries.length > 0 && <p className="quick-detail-related">這位客戶另有 {relatedInquiries.length} 筆需求，可在完整內容查看。</p>}
-                {detailInquiry.note && <p className="quick-detail-note-indicator"><strong>有內部備註</strong><span>請至完整內容查看</span></p>}
+              </section>
+              <section className="quick-detail-section">
+                <div className="quick-detail-section-heading"><div><span>單次案件</span><h3>金額與備註</h3></div></div>
+                <form className="quick-finance-form" onSubmit={(event) => { void saveDetailFinance(event); }}>
+                  <div className="quick-money-grid"><label><span>初估最低</span><input type="number" min="0" step="100" value={detailEstimateLow} onChange={(event) => setDetailEstimateLow(event.target.value)} /></label><label><span>初估最高</span><input type="number" min="0" step="100" value={detailEstimateHigh} onChange={(event) => setDetailEstimateHigh(event.target.value)} /></label><label><span>客戶預算</span><input type="number" min="0" step="100" value={detailBudget} onChange={(event) => setDetailBudget(event.target.value)} /></label></div>
+                  <button className="quick-section-save" type="submit" disabled={updatingStatuses.has(detailInquiry.id)}>儲存金額</button>
+                </form>
+                <label className="quick-note-field"><span>內部備註</span><textarea rows={4} value={detailNoteDraft} onChange={(event) => setDetailNoteDraft(event.target.value)} placeholder="記錄客戶回覆或待確認事項" /></label>
+                <button className="quick-section-save" type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => { void saveDetailNote(); }}>儲存備註</button>
               </section>
             </div>
             <footer className="quick-detail-footer">
-              <button type="button" disabled={detailInquiry.contact === "未填寫"} onClick={() => copyContact(detailInquiry)}>{copiedContactId === detailInquiry.id ? "已複製" : "複製聯絡方式"}</button>
-              <a className="quick-detail-primary" href={`/admin/inquiries/${encodeURIComponent(detailInquiry.id)}`}>查看完整內容</a>
+              <button className="quick-detail-primary" type="button" onClick={() => setDetailInquiryId(null)}>完成</button>
             </footer>
           </aside>
         </div>
