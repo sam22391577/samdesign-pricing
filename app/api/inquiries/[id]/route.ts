@@ -18,6 +18,7 @@ const allowedStatuses = new Set([
 ]);
 const allowedReplyStatuses = new Set(["needs_reply", "waiting_client", "client_replied", "scheduled", "paused", "completed"]);
 const allowedPriorities = new Set(["high", "normal", "low"]);
+const allowedPaymentStatuses = new Set(["unpaid", "deposit", "paid"]);
 
 const inquirySelectSql = `SELECT
   id,
@@ -40,6 +41,8 @@ const inquirySelectSql = `SELECT
   assignee,
   last_contact_at AS lastContactAt,
   next_follow_up_at AS nextFollowUpAt,
+  delivery_due_date AS deliveryDueDate,
+  payment_status AS paymentStatus,
   next_action AS nextAction,
   note
   FROM inquiries
@@ -71,6 +74,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       assignee?: string;
       lastContactAt?: string | null;
       nextFollowUpAt?: string | null;
+      deliveryDueDate?: string | null;
+      paymentStatus?: string;
       nextAction?: string;
       note?: string;
       estimateLow?: number;
@@ -111,6 +116,17 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (nextFollowUpAt && Number.isNaN(nextFollowUpAt.getTime())) return Response.json({ error: "下次追蹤時間格式不正確。" }, { status: 400 });
       updates.push("next_follow_up_at = ?");
       values.push(nextFollowUpAt?.toISOString() ?? null);
+    }
+    if (payload.deliveryDueDate !== undefined) {
+      const deliveryDueDate = payload.deliveryDueDate?.trim() || null;
+      if (deliveryDueDate && !/^\d{4}-\d{2}-\d{2}$/.test(deliveryDueDate)) return Response.json({ error: "最近交期格式不正確。" }, { status: 400 });
+      updates.push("delivery_due_date = ?");
+      values.push(deliveryDueDate);
+    }
+    if (payload.paymentStatus !== undefined) {
+      if (!allowedPaymentStatuses.has(payload.paymentStatus)) return Response.json({ error: "收款狀態不正確。" }, { status: 400 });
+      updates.push("payment_status = ?");
+      values.push(payload.paymentStatus);
     }
     if (payload.nextAction !== undefined) {
       updates.push("next_action = ?");
