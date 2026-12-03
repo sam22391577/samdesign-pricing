@@ -2197,7 +2197,7 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /record\.month\.startsWith\(`\$\{yearlySummary\.year\}-`\)/);
   assert.match(dashboard, /record\.month < record\.startMonth/);
   assert.match(dashboard, /record\.endMonth && record\.month > record\.endMonth/);
-  assert.match(dashboard, /record\.month \? monthLabel\(record\.month\)/);
+  assert.match(dashboard, /record\.month \? `\$\{Number\(record\.month\.slice\(5\)\)\} 月`/);
   assert.match(dashboard, /summaryFilterLabels/);
   assert.match(dashboard, /年\$\{summaryFilterLabels\[summaryFilter\]\}明細/);
   assert.match(dashboard, /toggleSummaryFilter\("active"\)/);
