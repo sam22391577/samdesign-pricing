@@ -9,9 +9,10 @@ import { inquiryServiceGroups as manualServiceGroups } from "./service-options";
 
 type InquiryStatus = CaseStage;
 type ReplyStatus = "needs_reply" | "waiting_client" | "client_replied" | "scheduled" | "paused" | "completed";
+type PaymentStatus = "unpaid" | "deposit" | "paid";
 type StatusView = "todo" | "active" | "done" | "all";
 type DateFilter = "all" | "today" | "week" | "month";
-type MetricView = "active" | "today" | "todo" | "done";
+type MetricView = "new" | "active" | "done";
 
 type Inquiry = {
   id: string;
@@ -32,6 +33,8 @@ type Inquiry = {
   lastContactAt: string;
   nextFollowUpAt: string;
   nextFollowUpTime: number | null;
+  deliveryDueDate: string;
+  paymentStatus: PaymentStatus;
   nextAction: string;
   summary: string[];
   note: string;
@@ -56,6 +59,8 @@ type ApiInquiry = {
   assignee: string;
   lastContactAt: string | null;
   nextFollowUpAt: string | null;
+  deliveryDueDate: string | null;
+  paymentStatus: PaymentStatus | null;
   nextAction: string;
   note: string;
 };
@@ -81,6 +86,12 @@ const replyStatusLabels: Record<ReplyStatus, string> = {
   scheduled: "已安排處理",
   paused: "暫緩",
   completed: "已完成",
+};
+
+const paymentStatusLabels: Record<PaymentStatus, string> = {
+  unpaid: "未付款",
+  deposit: "已交訂金",
+  paid: "已支付全額",
 };
 
 const filters: Array<{ key: StatusView; label: string }> = [
@@ -185,6 +196,8 @@ function toInquiry(row: ApiInquiry): Inquiry {
     lastContactAt: row.lastContactAt || "",
     nextFollowUpAt: row.nextFollowUpAt || "",
     nextFollowUpTime: row.nextFollowUpAt ? new Date(row.nextFollowUpAt).getTime() : null,
+    deliveryDueDate: row.deliveryDueDate || "",
+    paymentStatus: row.paymentStatus || "unpaid",
     nextAction: row.nextAction || "",
     summary: compactInquirySummary(safeStringArray(row.summaryJson)),
     note: row.note,
@@ -338,11 +351,10 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const clientRepliedCount = inquiries.filter((inquiry) => inquiry.replyStatus === "client_replied").length;
   const needsReplyCount = newCount + clientRepliedCount;
   const activeInquiries = periodInquiries.filter((inquiry) => ["negotiating", "confirmed", "production", "delivery"].includes(inquiry.status));
+  const newInquiries = periodInquiries.filter((inquiry) => inquiry.status === "new");
   const singleActiveCount = activeInquiries.length;
   const completedInquiries = periodInquiries.filter((inquiry) => inquiry.replyStatus === "completed" || inquiry.status === "completed");
   const completedCount = periodInquiries.filter((inquiry) => inquiry.replyStatus === "completed" || ["completed", "lost", "archived"].includes(inquiry.status)).length;
-  const todayDateKey = taipeiDateKey(dashboardNow);
-  const todayFollowUpCount = periodInquiries.filter((inquiry) => inquiry.nextFollowUpAt && taipeiDateKey(inquiry.nextFollowUpAt) === todayDateKey && inquiry.replyStatus !== "completed").length;
   const todoCount = periodInquiries.filter((inquiry) => ["needs_reply", "client_replied"].includes(inquiry.replyStatus) || isInquiryOverdue(inquiry, dashboardNow)).length;
   const customerKeys = periodInquiries
     .map((inquiry) => inquiry.contact !== "未填寫" ? inquiry.contact : `${inquiry.client}|${inquiry.company}`)
@@ -356,16 +368,11 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     inquiry,
   });
   const metricItems: Record<MetricView, MetricCustomerItem[]> = {
+    new: newInquiries.map((inquiry) => singleMetricItem(inquiry, inquiry.services.slice(0, 2).join("、") || "單次需求", "新需求")),
     active: activeInquiries.map((inquiry) => singleMetricItem(inquiry, inquiry.services.slice(0, 2).join("、") || "單次需求", statusLabels[inquiry.status])),
-    today: periodInquiries
-      .filter((inquiry) => inquiry.nextFollowUpAt && taipeiDateKey(inquiry.nextFollowUpAt) === todayDateKey && inquiry.replyStatus !== "completed")
-      .map((inquiry) => singleMetricItem(inquiry, inquiry.services.slice(0, 2).join("、") || "單次需求", "今天追蹤")),
-    todo: periodInquiries
-      .filter((inquiry) => ["needs_reply", "client_replied"].includes(inquiry.replyStatus) || isInquiryOverdue(inquiry, dashboardNow))
-      .map((inquiry) => singleMetricItem(inquiry, inquiry.services.slice(0, 2).join("、") || "單次需求", isInquiryOverdue(inquiry, dashboardNow) ? "需追蹤" : replyStatusLabels[inquiry.replyStatus])),
     done: completedInquiries.map((inquiry) => singleMetricItem(inquiry, inquiry.services.slice(0, 2).join("、") || "單次需求", "已完成")),
   };
-  const metricLabels: Record<MetricView, string> = { active: "進行中", today: "今天追蹤", todo: "待處理", done: "已完成" };
+  const metricLabels: Record<MetricView, string> = { new: "新需求", active: "進行中", done: "已完成" };
   const activeMetricItems = selectedMetric ? metricItems[selectedMetric] : [];
   const visibleInquiries = selectedMetric ? activeMetricItems.map((item) => item.inquiry) : filteredInquiries;
   const todayParts = new Intl.DateTimeFormat("zh-TW", {
@@ -479,8 +486,8 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   function exportCsv() {
     const rows = [
-      ["編號", "收到時間", "客戶", "品牌／公司", "聯絡方式", "合作方式", "服務項目", "網站初估", "預算", "回覆狀況", "處理階段", "下次追蹤", "最後聯絡", "負責人"],
-      ...filteredInquiries.map((item) => [item.id, item.submittedAt, item.client, item.company, item.contact, item.projectType, item.services.join("、"), item.estimate, item.budget, replyStatusLabels[item.replyStatus], statusLabels[item.status], formatTaipeiDateTime(item.nextFollowUpAt), formatTaipeiDateTime(item.lastContactAt), item.assignee]),
+      ["編號", "收到時間", "客戶", "品牌／公司", "聯絡方式", "合作方式", "服務項目", "網站初估", "預算", "回覆狀況", "處理階段", "最近交期", "收款狀態", "下次追蹤", "最後聯絡", "負責人"],
+      ...filteredInquiries.map((item) => [item.id, item.submittedAt, item.client, item.company, item.contact, item.projectType, item.services.join("、"), item.estimate, item.budget, replyStatusLabels[item.replyStatus], statusLabels[item.status], item.deliveryDueDate || "尚未安排", paymentStatusLabels[item.paymentStatus], formatTaipeiDateTime(item.nextFollowUpAt), formatTaipeiDateTime(item.lastContactAt), item.assignee]),
     ];
     const csv = `\uFEFF${rows.map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(",")).join("\n")}`;
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -493,7 +500,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   async function updateInquiryFields(
     inquiry: Inquiry,
-    patch: Partial<Pick<Inquiry, "status" | "replyStatus" | "assignee" | "lastContactAt" | "nextFollowUpAt" | "nextAction" | "note">>,
+    patch: Partial<Pick<Inquiry, "status" | "replyStatus" | "assignee" | "lastContactAt" | "nextFollowUpAt" | "deliveryDueDate" | "paymentStatus" | "nextAction" | "note">>,
   ) {
     if (updatingStatuses.has(inquiry.id)) return;
     const previousInquiry = inquiry;
@@ -593,17 +600,13 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
         <section className="metric-overview" id="overview" aria-label="需求處理摘要">
           <div className="metric-grid">
+            <button className={`metric-card is-clickable is-new${selectedMetric === "new" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "new"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "new" ? null : "new")}>
+              <span className="metric-icon" aria-hidden="true">新</span>
+              <div><span>新需求</span><strong>{newInquiries.length}</strong><small>{monthSelected ? "查看本月案件" : "查看全年案件"}</small></div>
+            </button>
             <button className={`metric-card is-clickable is-progress${selectedMetric === "active" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "active"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "active" ? null : "active")}>
               <span className="metric-icon" aria-hidden="true">進</span>
               <div><span>進行中</span><strong>{singleActiveCount}</strong><small>{monthSelected ? "查看本月案件" : "查看全年案件"}</small></div>
-            </button>
-            <button className={`metric-card is-clickable is-today${selectedMetric === "today" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "today"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "today" ? null : "today")}>
-              <span className="metric-icon" aria-hidden="true">今</span>
-              <div><span>今天追蹤</span><strong>{todayFollowUpCount}</strong><small>{monthSelected ? "查看本月案件" : "查看全年案件"}</small></div>
-            </button>
-            <button className={`metric-card is-clickable is-todo${selectedMetric === "todo" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "todo"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "todo" ? null : "todo")}>
-              <span className="metric-icon" aria-hidden="true">回</span>
-              <div><span>待處理</span><strong>{todoCount}</strong><small>{monthSelected ? "查看本月案件" : "查看全年案件"}</small></div>
             </button>
             <button className={`metric-card is-clickable is-done${selectedMetric === "done" ? " is-active" : ""}`} type="button" aria-expanded={selectedMetric === "done"} aria-controls="metric-customer-list" onClick={() => setSelectedMetric((current) => current === "done" ? null : "done")}>
               <span className="metric-icon" aria-hidden="true">✓</span>
@@ -681,7 +684,10 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                   <span><strong>{inquiry.client}</strong><small>{inquiry.company}</small></span>
                 </button>
                 <span className="single-request-services"><small>服務項目</small><strong>{inquiry.services.slice(0, 2).join("、") || "需求待確認"}</strong>{inquiry.services.length > 2 && <em>另有 {inquiry.services.length - 2} 項</em>}</span>
-                <span className={`single-request-follow-up${isInquiryOverdue(inquiry, dashboardNow) ? " is-overdue" : ""}`}><small>下次追蹤</small><strong>{inquiry.nextFollowUpAt ? formatTaipeiDateTime(inquiry.nextFollowUpAt) : "尚未安排"}</strong></span>
+                <label className="single-request-delivery"><small>最近交期</small><input type="date" value={inquiry.deliveryDueDate} disabled={updatingStatuses.has(inquiry.id)} onChange={(event) => { void updateInquiryFields(inquiry, { deliveryDueDate: event.target.value }); }} aria-label={`${inquiry.client} 最近交期`} /></label>
+                <label className={`single-request-payment is-${inquiry.paymentStatus}`}><small>收款狀態</small><select value={inquiry.paymentStatus} disabled={updatingStatuses.has(inquiry.id)} onChange={(event) => { void updateInquiryFields(inquiry, { paymentStatus: event.target.value as PaymentStatus }); }} aria-label={`${inquiry.client} 收款狀態`}>
+                  {(Object.keys(paymentStatusLabels) as PaymentStatus[]).map((status) => <option key={status} value={status}>{paymentStatusLabels[status]}</option>)}
+                </select></label>
                 <StatusEditor inquiry={inquiry} updating={updatingStatuses.has(inquiry.id)} onChange={(status) => updateInquiryStatus(inquiry, status)} />
                 <button className="single-request-edit" type="button" onClick={() => openInquiryDetail(inquiry)}>編輯</button>
               </article>
