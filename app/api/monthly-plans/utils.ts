@@ -1,7 +1,7 @@
 import { getD1 } from "../../../db";
 import { canManageInquiries, unauthorizedResponse } from "../inquiries/access";
 
-export const planStatuses = new Set(["active", "paused", "ended"]);
+export const planStatuses = new Set(["new", "active", "paused", "ended"]);
 export const taskStatuses = new Set(["pending", "in_progress", "waiting_client", "completed"]);
 export const paymentStatuses = new Set(["unpaid", "deposit", "paid"]);
 
