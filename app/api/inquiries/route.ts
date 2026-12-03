@@ -125,7 +125,7 @@ export async function GET() {
         c.payment_status AS paymentStatus
         FROM monthly_plans p
         LEFT JOIN monthly_cycles c ON c.plan_id = p.id AND c.month = ?
-        ORDER BY CASE COALESCE(c.status, p.status) WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END, p.client_name`)
+        ORDER BY CASE COALESCE(c.status, p.status) WHEN 'new' THEN 0 WHEN 'active' THEN 1 WHEN 'paused' THEN 2 ELSE 3 END, p.client_name`)
         .bind(currentMonth).all(),
       database.prepare(`SELECT id, plan_id AS planId, title, service,
         due_date AS dueDate, status
@@ -222,11 +222,11 @@ export async function POST(request: Request) {
         database.prepare(`INSERT INTO monthly_plans
           (id, inquiry_id, client_name, company, contact, plan_name, monthly_fee, start_month, end_month,
            payment_day, quotas_json, status, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, 5, ?, 'active', ?, ?)`)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, 5, ?, 'new', ?, ?)`)
           .bind(monthlyPlanId, id, clientName, company, contact, planName, monthlyFee, startMonth, JSON.stringify(quotas), submittedAt, submittedAt),
         database.prepare(`INSERT INTO monthly_cycles
           (id, plan_id, month, quotas_json, due_dates_json, usage_json, payment_status, status, created_at, updated_at)
-          VALUES (?, ?, ?, ?, '{}', '{}', 'unpaid', 'active', ?, ?)`)
+          VALUES (?, ?, ?, ?, '{}', '{}', 'unpaid', 'new', ?, ?)`)
           .bind(`${monthlyPlanId}:${startMonth}`, monthlyPlanId, startMonth, JSON.stringify(quotas), submittedAt, submittedAt),
       );
     }
