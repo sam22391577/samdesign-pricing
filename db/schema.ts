@@ -22,6 +22,8 @@ export const inquiries = sqliteTable("inquiries", {
   assignee: text("assignee").notNull().default("Sam"),
   lastContactAt: text("last_contact_at"),
   nextFollowUpAt: text("next_follow_up_at"),
+  deliveryDueDate: text("delivery_due_date"),
+  paymentStatus: text("payment_status").notNull().default("unpaid"),
   nextAction: text("next_action").notNull().default(""),
   note: text("note").notNull().default(""),
 }, (table) => [
