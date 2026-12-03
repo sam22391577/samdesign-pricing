@@ -24,7 +24,7 @@ type YearlyDetailItem = { planId: string; clientName: string; planName: string; 
 
 const services = inquiryServiceGroups.flatMap((group) => [...group.services]);
 const money = new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", maximumFractionDigits: 0 });
-const planLabels: Record<PlanStatus, string> = { new: "新需求", active: "合作中", paused: "暫緩", ended: "已結束" };
+const planLabels: Record<PlanStatus, string> = { new: "新需求", active: "進行中", paused: "暫緩", ended: "已完成" };
 const paymentLabels: Record<PaymentStatus, string> = { unpaid: "未付款", deposit: "已交訂金", paid: "已支付全額" };
 const summaryFilterLabels: Record<SummaryFilter, string> = { new: "新需求", active: "合作中", paused: "暫緩", ended: "已結束", unpaid: "待收款" };
 
@@ -122,6 +122,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
   useEffect(() => { setSummaryFilter(null); }, [month]);
 
   const selected = plans.find((plan) => plan.id === selectedId) || null;
+  const selectedNextDelivery = selected ? Object.entries(selected.dueDates).filter(([, date]) => date).sort((a, b) => a[1].localeCompare(b[1]))[0] : null;
   useEffect(() => {
     setQuotaDraft(selected ? { ...selected.quotas } : {});
     setQuotaDirty(false);
@@ -479,16 +480,21 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
 
       {selected && <div className="monthly-overlay drawer-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}>
         <aside className="monthly-drawer" aria-label={`${selected.clientName}月方案內容`}>
-          <header><div><span>{monthLabel(month)}</span><h2>{selected.clientName}</h2><p>{selected.company || selected.contact}</p></div><button type="button" aria-label="關閉" onClick={() => setSelectedId(null)}>×</button></header>
-          <section className="payment-section payment-section-compact">
-            <div><span>本月收款</span><small>選擇目前收款進度</small></div>
-            <label className={`payment-status-select is-${selected.paymentStatus}`}>
+          <header><div><span>月方案</span><h2>{selected.clientName}</h2><p>{monthLabel(month)}・{selected.company || "個人委託"}</p></div><button type="button" aria-label="關閉" onClick={() => setSelectedId(null)}>×</button></header>
+          <section className="drawer-common-controls" aria-label="月方案快速管理">
+            <label className="drawer-field">
+              <span>案件狀態</span>
+              <select className={`plan-status-select ${selected.status}`} value={selected.status} disabled={busy} onChange={(event) => updateMonthStatus(selected, event.target.value as PlanStatus)} aria-label={`${selected.clientName}${monthLabel(month)}案件狀態`}>{(Object.keys(planLabels) as PlanStatus[]).map((status) => <option key={status} value={status}>{planLabels[status]}</option>)}</select>
+            </label>
+            <div className="drawer-field drawer-readonly"><span>最近交期</span><strong>{selectedNextDelivery?.[1] || "尚未安排"}</strong></div>
+            <label className={`drawer-field drawer-payment is-${selected.paymentStatus}`}>
               <span>收款狀態</span>
               <select value={selected.paymentStatus} disabled={busy} onChange={(event) => updatePayment(selected, event.target.value as PaymentStatus)} aria-label={`${selected.clientName}本月收款狀態`}>
                 {(Object.keys(paymentLabels) as PaymentStatus[]).map((status) => <option key={status} value={status}>{paymentLabels[status]}</option>)}
               </select>
             </label>
           </section>
+          <section className="drawer-section drawer-contact-summary"><div className="drawer-title"><div><span>客戶資料</span><h3>聯絡方式</h3></div></div><strong>{selected.contact || "尚未填寫"}</strong></section>
           <section className="drawer-section service-editor-section"><div className="drawer-title"><div><span>本月使用量與交期</span><h3>服務項目</h3></div>
             <label className="add-service-select"><span>新增服務</span><select value="" disabled={busy || services.every((service) => Object.prototype.hasOwnProperty.call(quotaDraft, service))} onChange={(event) => addQuotaService(event.target.value)} aria-label="新增服務項目"><option value="">＋ 新增服務</option>{services.filter((service) => !Object.prototype.hasOwnProperty.call(quotaDraft, service)).map((service) => <option key={service} value={service}>{service}</option>)}</select></label>
           </div>
@@ -517,6 +523,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
             </form>
             <section className="delete-plan-section"><div><strong>刪除月方案</strong><small>方案與每月紀錄會一併刪除。</small></div><button className={deleteArmed ? "is-armed" : ""} type="button" disabled={busy} onClick={deletePlan}>{deleteArmed ? "再次確認刪除" : "刪除月方案"}</button></section>
           </details>
+          <footer className="drawer-close-footer"><button type="button" onClick={() => setSelectedId(null)}>完成</button></footer>
         </aside>
       </div>}
     </main>
