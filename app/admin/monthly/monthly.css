@@ -43,9 +43,11 @@
 .monthly-panel-heading > button:focus-visible { outline: 2px solid var(--admin-sage-dark); outline-offset: 2px; }
 .monthly-list { display: flex; flex-direction: column; }
 .yearly-detail-list { display: flex; flex-direction: column; }
-.yearly-detail-row { display: grid; width: 100%; min-height: 104px; padding: 16px 20px; grid-template-columns: minmax(180px, 1.1fr) minmax(120px, .65fr) minmax(112px, .7fr) minmax(150px, .85fr) minmax(140px, .8fr); align-items: center; gap: 18px; border-bottom: 1px solid var(--admin-line); color: inherit; background: transparent; text-align: left; transition: background .15s ease; }
+.yearly-detail-row { display: grid; width: 100%; min-height: 104px; padding: 16px 20px; grid-template-columns: minmax(180px, 1.1fr) minmax(120px, .65fr) minmax(112px, .7fr) minmax(150px, .85fr) minmax(140px, .8fr); align-items: center; gap: 18px; border-bottom: 1px solid var(--admin-line); color: inherit; background: transparent; text-align: left; cursor: pointer; transition: background .15s ease; }
 .yearly-detail-row:last-child { border-bottom: 0; }
 .yearly-detail-row:hover { background: var(--admin-paper-warm); }
+.yearly-detail-row:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--admin-sage-dark); outline-offset: -3px; }
+.yearly-detail-row select { cursor: pointer; }
 .yearly-detail-row > :is(div, label):not(.monthly-client) { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
 .yearly-detail-row small { color: #898078; font-size: .75rem; }
 .yearly-detail-row strong { overflow: hidden; font-size: .875rem; line-height: 1.55; text-overflow: ellipsis; white-space: nowrap; }
