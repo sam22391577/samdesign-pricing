@@ -2184,7 +2184,7 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /monthTabs\.map/);
   assert.match(dashboard, />上一年<\/button>/);
   assert.match(dashboard, />下一年<\/button>/);
-  assert.match(dashboard, /aria-selected=\{month === value\}/);
+  assert.match(dashboard, /aria-selected=\{monthSelected && month === value\}/);\n  assert.match(dashboard, /const \[monthSelected, setMonthSelected\] = useState\(true\)/);\n  assert.match(dashboard, /function selectMonth\(value: string\)/);\n  assert.match(dashboard, /if \(monthSelected && month === value\)/);\n  assert.match(dashboard, /setMonthSelected\(false\)/);\n  assert.match(dashboard, /onClick=\{\(\) => selectMonth\(value\)\}/);
   assert.match(dashboard, /name="startDate" type="date"/);
   assert.match(dashboard, /name="endDate" type="date"/);
   assert.match(dashboard, /aria-label="開始月份（可選年份）"/);
@@ -2205,14 +2205,14 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /type YearlyRecord =/);
   assert.match(dashboard, /setYearlySummary\(payload\.yearlySummary\)/);
   assert.match(dashboard, /setYearlyRecords\(payload\.yearlyRecords \|\| \[\]\)/);
-  assert.match(dashboard, /查看 \{yearlySummary\.year\} 年明細/);
+  assert.match(dashboard, /const monthlySummary =/);\n  assert.match(dashboard, /plans\.filter\(\(plan\) => plan\.status === "new"\)\.length/);\n  assert.match(dashboard, /plans\.filter\(\(plan\) => plan\.paymentStatus !== "paid" && plan\.status !== "ended"\)\.length/);\n  assert.match(dashboard, /const displayedSummary = monthSelected \? monthlySummary : yearlySummary/);\n  assert.match(dashboard, /monthSelected \? "查看本月明細" : "查看全年明細"/);
   assert.match(dashboard, /const yearlyDetailItems =/);
   assert.match(dashboard, /record\.month\.startsWith\(`\$\{yearlySummary\.year\}-`\)/);
   assert.match(dashboard, /record\.month < record\.startMonth/);
   assert.match(dashboard, /record\.endMonth && record\.month > record\.endMonth/);
   assert.match(dashboard, /record\.month \? `\$\{Number\(record\.month\.slice\(5\)\)\} 月`/);
   assert.match(dashboard, /summaryFilterLabels/);
-  assert.match(dashboard, /年\$\{summaryFilterLabels\[summaryFilter\]\}明細/);
+  assert.match(dashboard, /monthSelected \? `\$\{Number\(month\.slice\(5\)\)\} 月` : "全年"/);\n  assert.match(dashboard, /目前顯示全年統計/);
   assert.match(dashboard, /toggleSummaryFilter\("new"\)/);
   assert.match(dashboard, /toggleSummaryFilter\("active"\)/);
   assert.ok(dashboard.indexOf('toggleSummaryFilter("new")') < dashboard.indexOf('toggleSummaryFilter("active")'));
@@ -2229,10 +2229,10 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /updateYearlyStatus\(item, event\.target\.value as PlanStatus\)/);
   assert.match(dashboard, /updateYearlyPayment\(item, event\.target\.value as PaymentStatus\)/);
   assert.match(dashboard, /item\.nextDeliveryDate \|\| "尚未安排"/);
-  assert.match(dashboard, /function openYearlyPlan\(item: YearlyDetailItem\)/);\n  assert.match(dashboard, /setSelectedId\(item\.planId\)/);\n  assert.match(dashboard, /if \(month !== item\.targetMonth\) setMonth\(item\.targetMonth\)/);\n  assert.match(dashboard, /closest\("select"\)/);\n  assert.match(dashboard, /openYearlyPlan\(item\)/);
+  assert.match(dashboard, /function openYearlyPlan\(item: YearlyDetailItem\)/);\n  assert.match(dashboard, /setSelectedId\(item\.planId\)/);\n  assert.match(dashboard, /setMonthSelected\(true\)/);\n  assert.match(dashboard, /if \(month !== item\.targetMonth\) setMonth\(item\.targetMonth\)/);\n  assert.match(dashboard, /closest\("select"\)/);\n  assert.match(dashboard, /openYearlyPlan\(item\)/);
   assert.match(dashboard, /plans\.map/);
   assert.doesNotMatch(dashboard, /const visiblePlans = plans\.filter/);
-  assert.match(dashboard, />返回月份清單<\/button>/);
+  assert.match(dashboard, /monthSelected \? "返回月份清單" : "返回全年統計"/);
   assert.match(dashboard, /本月使用量/);
   assert.match(dashboard, /updateUsage\(service, -1\)/);
   assert.match(dashboard, /updateUsage\(service, 1\)/);
