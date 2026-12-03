@@ -5,9 +5,9 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import AdminSidebar from "../admin-sidebar";
 import { inquiryServiceGroups } from "../inquiries/service-options";
 
-type PlanStatus = "active" | "paused" | "ended";
+type PlanStatus = "new" | "active" | "paused" | "ended";
 type PaymentStatus = "unpaid" | "deposit" | "paid";
-type SummaryFilter = "active" | "paused" | "ended" | "scheduled" | "unpaid";
+type SummaryFilter = "new" | "active" | "paused" | "ended" | "unpaid";
 type Numbers = Record<string, number>;
 type Dates = Record<string, string>;
 
@@ -18,15 +18,15 @@ type ApiPlan = {
   paymentStatus: PaymentStatus | null; paidAt: string | null;
 };
 type Plan = Omit<ApiPlan, "quotasJson" | "usageJson" | "dueDatesJson"> & { quotas: Numbers; usage: Numbers; dueDates: Dates; paymentStatus: PaymentStatus };
-type YearlySummary = { year: string; activeCount: number; pausedCount: number; endedCount: number; scheduledDueDates: number; unpaidCount: number };
+type YearlySummary = { year: string; newCount: number; activeCount: number; pausedCount: number; endedCount: number; unpaidCount: number };
 type YearlyRecord = { planId: string; clientName: string; planName: string; startMonth: string; endMonth: string | null; month: string | null; status: PlanStatus; paymentStatus: PaymentStatus | null; dueDates: Dates };
-type YearlyDetailItem = { planId: string; clientName: string; planName: string; targetMonth: string; months: string[]; details: string[] };
+type YearlyDetailItem = { planId: string; clientName: string; planName: string; targetMonth: string; months: string[]; status: PlanStatus; paymentStatus: PaymentStatus; nextDeliveryDate: string; nextDeliveryService: string };
 
 const services = inquiryServiceGroups.flatMap((group) => [...group.services]);
 const money = new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", maximumFractionDigits: 0 });
-const planLabels: Record<PlanStatus, string> = { active: "合作中", paused: "暫緩", ended: "已結束" };
+const planLabels: Record<PlanStatus, string> = { new: "新需求", active: "合作中", paused: "暫緩", ended: "已結束" };
 const paymentLabels: Record<PaymentStatus, string> = { unpaid: "未付款", deposit: "已交訂金", paid: "已支付全額" };
-const summaryFilterLabels: Record<SummaryFilter, string> = { active: "合作中", paused: "暫緩", ended: "已結束", scheduled: "已排交期", unpaid: "待收款" };
+const summaryFilterLabels: Record<SummaryFilter, string> = { new: "新需求", active: "合作中", paused: "暫緩", ended: "已結束", unpaid: "待收款" };
 
 function currentMonth() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit" }).format(new Date());
@@ -87,7 +87,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
   const [quotaDraft, setQuotaDraft] = useState<Numbers>({});
   const [quotaDirty, setQuotaDirty] = useState(false);
   const [summaryFilter, setSummaryFilter] = useState<SummaryFilter | null>(null);
-  const [yearlySummary, setYearlySummary] = useState<YearlySummary>({ year: currentMonth().slice(0, 4), activeCount: 0, pausedCount: 0, endedCount: 0, scheduledDueDates: 0, unpaidCount: 0 });
+  const [yearlySummary, setYearlySummary] = useState<YearlySummary>({ year: currentMonth().slice(0, 4), newCount: 0, activeCount: 0, pausedCount: 0, endedCount: 0, unpaidCount: 0 });
   const [yearlyRecords, setYearlyRecords] = useState<YearlyRecord[]>([]);
 
   const load = useCallback(async () => {
@@ -125,22 +125,20 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     setQuotaDraft(selected ? { ...selected.quotas } : {});
     setQuotaDirty(false);
   }, [selected?.id, selected?.quotas]);
-  const { activeCount, pausedCount, endedCount, scheduledDueDates, unpaidCount } = yearlySummary;
-  const yearlyDetailTotal = summaryFilter === "active" ? activeCount
-    : summaryFilter === "paused" ? pausedCount
-      : summaryFilter === "ended" ? endedCount
-        : summaryFilter === "scheduled" ? scheduledDueDates
+  const { newCount, activeCount, pausedCount, endedCount, unpaidCount } = yearlySummary;
+  const yearlyDetailTotal = summaryFilter === "new" ? newCount
+    : summaryFilter === "active" ? activeCount
+      : summaryFilter === "paused" ? pausedCount
+        : summaryFilter === "ended" ? endedCount
           : summaryFilter === "unpaid" ? unpaidCount : 0;
   const yearlyDetailItems = (() => {
     if (!summaryFilter) return [] as YearlyDetailItem[];
-    const grouped = new Map<string, YearlyDetailItem & { monthSet: Set<string>; detailSet: Set<string> }>();
+    const grouped = new Map<string, YearlyDetailItem & { monthSet: Set<string> }>();
     yearlyRecords.forEach((record) => {
       if (record.month && (!record.month.startsWith(`${yearlySummary.year}-`) || record.month < record.startMonth || (record.endMonth && record.month > record.endMonth))) return;
-      const matches = summaryFilter === "scheduled"
-        ? Object.values(record.dueDates).some(Boolean)
-        : summaryFilter === "unpaid"
-          ? Boolean(record.month) && record.paymentStatus !== "paid" && record.status !== "ended"
-          : record.status === summaryFilter;
+      const matches = summaryFilter === "unpaid"
+        ? Boolean(record.month) && record.paymentStatus !== "paid" && record.status !== "ended"
+        : record.status === summaryFilter;
       if (!matches) return;
       const item = grouped.get(record.planId) || {
         planId: record.planId,
@@ -148,18 +146,25 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
         planName: record.planName,
         targetMonth: record.month || (record.startMonth > `${yearlySummary.year}-01` ? record.startMonth : `${yearlySummary.year}-01`),
         months: [],
-        details: [],
+        status: record.status,
+        paymentStatus: record.paymentStatus || "unpaid",
+        nextDeliveryDate: "",
+        nextDeliveryService: "",
         monthSet: new Set<string>(),
-        detailSet: new Set<string>(),
       };
       const recordMonth = record.month ? `${Number(record.month.slice(5))} 月` : "尚無月份紀錄";
       item.monthSet.add(recordMonth);
-      if (record.month && record.month > item.targetMonth) item.targetMonth = record.month;
-      if (summaryFilter === "scheduled") {
-        Object.entries(record.dueDates).forEach(([service, date]) => {
-          if (date) item.detailSet.add(`${recordMonth}・${service} ${date}`);
-        });
+      if (record.month && record.month >= item.targetMonth) {
+        item.targetMonth = record.month;
+        item.status = record.status;
+        item.paymentStatus = record.paymentStatus || "unpaid";
       }
+      Object.entries(record.dueDates).forEach(([service, date]) => {
+        if (date && (!item.nextDeliveryDate || date < item.nextDeliveryDate)) {
+          item.nextDeliveryDate = date;
+          item.nextDeliveryService = service;
+        }
+      });
       grouped.set(record.planId, item);
     });
     return Array.from(grouped.values()).map((item) => ({
@@ -168,7 +173,10 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
       planName: item.planName,
       targetMonth: item.targetMonth,
       months: Array.from(item.monthSet),
-      details: Array.from(item.detailSet),
+      status: item.status,
+      paymentStatus: item.paymentStatus,
+      nextDeliveryDate: item.nextDeliveryDate,
+      nextDeliveryService: item.nextDeliveryService,
     })).sort((a, b) => a.clientName.localeCompare(b.clientName, "zh-Hant"));
   })();
   const selectedYear = Number(month.slice(0, 4));
@@ -181,12 +189,6 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
 
   function toggleSummaryFilter(filter: SummaryFilter) {
     setSummaryFilter((current) => current === filter ? null : filter);
-  }
-
-  function openYearlyPlan(item: YearlyDetailItem) {
-    setSummaryFilter(null);
-    setMonth(item.targetMonth);
-    setSelectedId(item.planId);
   }
 
   async function send(url: string, init: RequestInit) {
@@ -245,6 +247,20 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     if (!updated) {
       setPlans((current) => current.map((item) => item.id === plan.id ? { ...item, status: previousStatus } : item));
     }
+  }
+
+  async function updateYearlyStatus(item: YearlyDetailItem, status: PlanStatus) {
+    await send(`/api/monthly-plans/${encodeURIComponent(item.planId)}/cycle`, {
+      method: "PATCH",
+      body: JSON.stringify({ month: item.targetMonth, status }),
+    });
+  }
+
+  async function updateYearlyPayment(item: YearlyDetailItem, paymentStatus: PaymentStatus) {
+    await send(`/api/monthly-plans/${encodeURIComponent(item.planId)}/cycle`, {
+      method: "PATCH",
+      body: JSON.stringify({ month: item.targetMonth, paymentStatus }),
+    });
   }
 
   function addQuotaService(service: string) {
@@ -351,22 +367,23 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
           </div>
         </nav>
         <section className="monthly-metrics" aria-label="月方案摘要">
+          <button className={`is-new ${summaryFilter === "new" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "new"} onClick={() => toggleSummaryFilter("new")}><span>新需求</span><strong>{newCount}</strong><small>查看 {yearlySummary.year} 年明細</small></button>
           <button className={summaryFilter === "active" ? "is-active" : ""} type="button" aria-pressed={summaryFilter === "active"} onClick={() => toggleSummaryFilter("active")}><span>合作中的方案</span><strong>{activeCount}</strong><small>查看 {yearlySummary.year} 年明細</small></button>
           <button className={`is-paused ${summaryFilter === "paused" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "paused"} onClick={() => toggleSummaryFilter("paused")}><span>暫緩</span><strong>{pausedCount}</strong><small>查看 {yearlySummary.year} 年明細</small></button>
           <button className={`is-ended ${summaryFilter === "ended" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "ended"} onClick={() => toggleSummaryFilter("ended")}><span>已結束</span><strong>{endedCount}</strong><small>查看 {yearlySummary.year} 年明細</small></button>
-          <button className={summaryFilter === "scheduled" ? "is-active" : ""} type="button" aria-pressed={summaryFilter === "scheduled"} onClick={() => toggleSummaryFilter("scheduled")}><span>已排交期</span><strong>{scheduledDueDates}</strong><small>查看 {yearlySummary.year} 年明細</small></button>
           <button className={`${unpaidCount ? "is-alert " : ""}${summaryFilter === "unpaid" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "unpaid"} onClick={() => toggleSummaryFilter("unpaid")}><span>待收款</span><strong>{unpaidCount}</strong><small>查看 {yearlySummary.year} 年明細</small></button>
         </section>
 
         <section className="monthly-panel">
-          <div className="monthly-panel-heading"><div><h2>{summaryFilter ? `${yearlySummary.year} 年${summaryFilterLabels[summaryFilter]}明細` : `${monthLabel(month)}合作方案`}</h2><span>{summaryFilter ? `${yearlyDetailTotal} ${summaryFilter === "scheduled" ? "項" : "個方案"}` : `${plans.length} 個方案`}</span></div>{summaryFilter && <button type="button" onClick={() => setSummaryFilter(null)}>返回月份清單</button>}</div>
+          <div className="monthly-panel-heading"><div><h2>{summaryFilter ? `${yearlySummary.year} 年${summaryFilterLabels[summaryFilter]}明細` : `${monthLabel(month)}合作方案`}</h2><span>{summaryFilter ? `${yearlyDetailTotal} 個方案` : `${plans.length} 個方案`}</span></div>{summaryFilter && <button type="button" onClick={() => setSummaryFilter(null)}>返回月份清單</button>}</div>
           {summaryFilter ? (yearlyDetailItems.length ? <div className="yearly-detail-list">
-            {yearlyDetailItems.map((item) => <button className="yearly-detail-row" type="button" key={item.planId} onClick={() => openYearlyPlan(item)} aria-label={`編輯${item.clientName}${item.planName}`}>
+            {yearlyDetailItems.map((item) => <article className="yearly-detail-row" key={item.planId}>
               <div className="monthly-client"><i>{item.clientName.slice(0, 1)}</i><span><strong>{item.clientName}</strong><small>{item.planName}</small></span></div>
               <div><small>月份</small><strong>{item.months.join("、")}</strong></div>
-              <div><small>年度內容</small><strong>{summaryFilter === "scheduled" ? item.details.join("；") : summaryFilterLabels[summaryFilter]}</strong></div>
-              <span className="yearly-detail-action">編輯</span>
-            </button>)}
+              <label className="yearly-status-select"><small>合作狀態</small><select className={`plan-status-select ${item.status}`} value={item.status} disabled={busy} onChange={(event) => updateYearlyStatus(item, event.target.value as PlanStatus)} aria-label={`${item.clientName}${item.targetMonth}合作狀態`}>{(Object.keys(planLabels) as PlanStatus[]).map((status) => <option key={status} value={status}>{planLabels[status]}</option>)}</select></label>
+              <div className="yearly-next-delivery"><small>最近交期</small><strong>{item.nextDeliveryDate || "尚未安排"}</strong><em>{item.nextDeliveryService || "可在服務項目設定"}</em></div>
+              <label className={`yearly-payment-select is-${item.paymentStatus}`}><small>收款狀態</small><select value={item.paymentStatus} disabled={busy} onChange={(event) => updateYearlyPayment(item, event.target.value as PaymentStatus)} aria-label={`${item.clientName}${item.targetMonth}收款狀態`}>{(Object.keys(paymentLabels) as PaymentStatus[]).map((status) => <option key={status} value={status}>{paymentLabels[status]}</option>)}</select></label>
+            </article>)}
           </div> : <div className="monthly-empty"><span>◎</span><h3>今年沒有符合的紀錄</h3><p>可點選其他年度統計，或返回月份清單。</p></div>) : plans.length ? <div className="monthly-list">
             {plans.map((plan) => {
               const scheduledServices = Object.entries(plan.dueDates).filter(([, date]) => date).sort((a, b) => a[1].localeCompare(b[1]));
