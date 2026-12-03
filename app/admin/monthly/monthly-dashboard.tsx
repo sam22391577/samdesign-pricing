@@ -191,6 +191,11 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     setSummaryFilter((current) => current === filter ? null : filter);
   }
 
+  function openYearlyPlan(item: YearlyDetailItem) {
+    setSelectedId(item.planId);
+    if (month !== item.targetMonth) setMonth(item.targetMonth);
+  }
+
   async function send(url: string, init: RequestInit) {
     setBusy(true); setMessage("");
     try {
@@ -377,7 +382,21 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
         <section className="monthly-panel">
           <div className="monthly-panel-heading"><div><h2>{summaryFilter ? `${yearlySummary.year} 年${summaryFilterLabels[summaryFilter]}明細` : `${monthLabel(month)}合作方案`}</h2><span>{summaryFilter ? `${yearlyDetailTotal} 個方案` : `${plans.length} 個方案`}</span></div>{summaryFilter && <button type="button" onClick={() => setSummaryFilter(null)}>返回月份清單</button>}</div>
           {summaryFilter ? (yearlyDetailItems.length ? <div className="yearly-detail-list">
-            {yearlyDetailItems.map((item) => <article className="yearly-detail-row" key={item.planId}>
+            {yearlyDetailItems.map((item) => <article
+              className="yearly-detail-row"
+              key={item.planId}
+              tabIndex={0}
+              aria-label={`開啟${item.clientName}月方案編輯`}
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest("select")) return;
+                openYearlyPlan(item);
+              }}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+                event.preventDefault();
+                openYearlyPlan(item);
+              }}
+            >
               <div className="monthly-client"><i>{item.clientName.slice(0, 1)}</i><span><strong>{item.clientName}</strong><small>{item.planName}</small></span></div>
               <div><small>月份</small><strong>{item.months.join("、")}</strong></div>
               <label className="yearly-status-select"><small>合作狀態</small><select className={`plan-status-select ${item.status}`} value={item.status} disabled={busy} onChange={(event) => updateYearlyStatus(item, event.target.value as PlanStatus)} aria-label={`${item.clientName}${item.targetMonth}合作狀態`}>{(Object.keys(planLabels) as PlanStatus[]).map((status) => <option key={status} value={status}>{planLabels[status]}</option>)}</select></label>
