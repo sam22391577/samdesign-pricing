@@ -90,8 +90,6 @@ const filters: Array<{ key: StatusView; label: string }> = [
   { key: "done", label: "已完成" },
 ];
 
-const publicPricingUrl = "https://sam22391577.github.io/samdesign-pricing/calculator/";
-
 const dateFilterLabels: Record<DateFilter, string> = {
   all: "不限時間",
   today: "今天收到",
@@ -231,10 +229,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const [search, setSearch] = useState("");
   const [loadError, setLoadError] = useState("");
   const [updatingStatuses, setUpdatingStatuses] = useState<Set<string>>(() => new Set());
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const [batchStatus, setBatchStatus] = useState<InquiryStatus>("negotiating");
-  const [batchBusy, setBatchBusy] = useState(false);
-  const [batchDeleteArmed, setBatchDeleteArmed] = useState(false);
   const [detailInquiryId, setDetailInquiryId] = useState<string | null>(null);
   const [copiedContactId, setCopiedContactId] = useState<string | null>(null);
   const [dashboardNow] = useState(() => new Date().getTime());
@@ -317,12 +311,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     });
   }, [activeFilter, dashboardNow, dateFilter, inquiries, search]);
 
-  const selectedInquiries = inquiries.filter((inquiry) => selectedIds.has(inquiry.id));
-  const filteredIds = filteredInquiries.map((inquiry) => inquiry.id);
-  const selectedItemCount = selectedInquiries.length;
-  const visibleItemCount = filteredIds.length;
-  const allFilteredSelected = visibleItemCount > 0
-    && filteredIds.every((id) => selectedIds.has(id));
   const detailInquiry = inquiries.find((inquiry) => inquiry.id === detailInquiryId) ?? null;
   const relatedInquiries = detailInquiry ? inquiries.filter((inquiry) => {
     const sameContact = detailInquiry.contact !== "未填寫" && inquiry.contact === detailInquiry.contact;
@@ -362,6 +350,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   };
   const metricLabels: Record<MetricView, string> = { active: "進行中", today: "今天追蹤", todo: "待處理", done: "已完成" };
   const activeMetricItems = selectedMetric ? metricItems[selectedMetric] : [];
+  const visibleInquiries = selectedMetric ? activeMetricItems.map((item) => item.inquiry) : filteredInquiries;
   const todayParts = new Intl.DateTimeFormat("zh-TW", {
     timeZone: "Asia/Taipei",
     year: "numeric",
@@ -386,10 +375,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   function openInquiryDetail(inquiry: Inquiry) {
     setDetailInquiryId(inquiry.id);
-  }
-
-  function openMetricCustomer(item: MetricCustomerItem) {
-    openInquiryDetail(item.inquiry);
   }
 
   async function copyContact(inquiry: Inquiry) {
@@ -537,87 +522,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     });
   }
 
-  function toggleSelection(id: string) {
-    setBatchDeleteArmed(false);
-    setSelectedIds((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function toggleAllFiltered() {
-    setBatchDeleteArmed(false);
-    setSelectedIds((current) => {
-      const next = new Set(current);
-      if (allFilteredSelected) filteredIds.forEach((id) => next.delete(id));
-      else filteredIds.forEach((id) => next.add(id));
-      return next;
-    });
-  }
-
-  async function batchUpdateStatus(nextStatus: InquiryStatus) {
-    if (batchBusy || selectedInquiries.length === 0) return;
-    setBatchBusy(true);
-    setBatchDeleteArmed(false);
-    setLoadError("");
-
-    const results = await Promise.all(selectedInquiries.map(async (inquiry) => {
-      if (!inquiry.persisted) return { id: inquiry.id, ok: true };
-      try {
-        const response = await fetch(`/api/inquiries/${encodeURIComponent(inquiry.id)}`, {
-          method: "PATCH",
-          headers: { "content-type": "application/json", accept: "application/json" },
-          body: JSON.stringify({ status: nextStatus, replyStatus: getReplyStatusForStage(nextStatus) }),
-        });
-        return { id: inquiry.id, ok: response.ok };
-      } catch {
-        return { id: inquiry.id, ok: false };
-      }
-    }));
-
-    const successfulIds = new Set(results.filter((result) => result.ok).map((result) => result.id));
-    const failedIds = new Set(results.filter((result) => !result.ok).map((result) => result.id));
-    setInquiries((current) => current.map((inquiry) => successfulIds.has(inquiry.id) ? { ...inquiry, status: nextStatus, replyStatus: getReplyStatusForStage(nextStatus) } : inquiry));
-    setSelectedIds(failedIds);
-    if (failedIds.size > 0) setLoadError(`${failedIds.size} 筆狀態更新失敗，已保留選取以便重試。`);
-    setBatchBusy(false);
-  }
-
-  async function batchDelete() {
-    if (batchBusy || selectedItemCount === 0) return;
-    if (!batchDeleteArmed) {
-      setBatchDeleteArmed(true);
-      return;
-    }
-
-    setBatchBusy(true);
-    setLoadError("");
-    const inquiryResults = await Promise.all(selectedInquiries.map(async (inquiry) => {
-      if (!inquiry.persisted) return { id: inquiry.id, ok: true };
-      try {
-        const response = await fetch(`/api/inquiries/${encodeURIComponent(inquiry.id)}`, {
-          method: "DELETE",
-          headers: { accept: "application/json" },
-        });
-        return { id: inquiry.id, ok: response.ok };
-      } catch {
-        return { id: inquiry.id, ok: false };
-      }
-    }));
-
-    const successfulIds = new Set(inquiryResults.filter((result) => result.ok).map((result) => result.id));
-    const failedIds = new Set(inquiryResults.filter((result) => !result.ok).map((result) => result.id));
-    setInquiries((current) => current.filter((inquiry) => !successfulIds.has(inquiry.id)));
-    setSelectedIds(failedIds);
-    setDetailInquiryId((current) => current && successfulIds.has(current) ? null : current);
-    const failedCount = failedIds.size;
-    if (failedCount > 0) setLoadError(`${failedCount} 筆刪除失敗，已保留選取以便重試。`);
-    setBatchDeleteArmed(false);
-    setBatchBusy(false);
-  }
-
   return (
     <main className="inquiry-app">
       <AdminSidebar active="inquiries" displayName={displayName} needsReplyCount={needsReplyCount} inquiryCount={inquiries.length} monthlyPlanCount={monthlyPlanCount} />
@@ -636,7 +540,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
               <input ref={searchInputRef} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜尋姓名、品牌或需求…" />
               <kbd>⌘ K</kbd>
             </label>
-            <a className="primary-admin-button" href={publicPricingUrl} target="_blank" rel="noreferrer">開啟前台試算</a>
+            <button className="primary-admin-button" type="button" onClick={() => { setCreateCustomerError(""); setCreateCustomerOpen(true); }}>新增客戶</button>
           </div>
         </header>
 
@@ -662,30 +566,13 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
             </button>
           </div>
 
-          {selectedMetric && (
-            <section className="metric-customer-panel" id="metric-customer-list" aria-labelledby="metric-customer-title">
-              <header><div><h2 id="metric-customer-title">{metricLabels[selectedMetric]}</h2><span>{activeMetricItems.length} 筆</span></div><button type="button" onClick={() => setSelectedMetric(null)}>關閉</button></header>
-              {activeMetricItems.length > 0 ? (
-                <div className="metric-customer-list">
-                  {activeMetricItems.map((item) => (
-                    <button key={item.id} type="button" onClick={() => openMetricCustomer(item)} aria-label={`開啟 ${item.name} 的需求`}>
-                      <span className="client-avatar">{item.name.slice(0, 1)}</span>
-                      <span><strong>{item.name}</strong><small>{item.detail}</small></span>
-                      <span><small>{item.meta}</small><b className="metric-open-label">查看</b></span>
-                    </button>
-                  ))}
-                </div>
-              ) : <div className="metric-customer-empty">目前沒有項目</div>}
-            </section>
-          )}
         </section>
 
-        <section className="response-panel" id="customer-list">
+        <section className="response-panel" id="customer-list" aria-live="polite">
           <div className="panel-heading">
-            <div><h2>客戶與需求</h2><span>目前顯示 {filteredInquiries.length} 筆</span></div>
+            <div><h2>{selectedMetric ? metricLabels[selectedMetric] : "客戶與需求"}</h2><span>{visibleInquiries.length} 筆</span></div>
             <div className="panel-tools">
-              <button className="add-customer-button" type="button" onClick={() => { setCreateCustomerError(""); setCreateCustomerOpen(true); }}>新增客戶</button>
-              <div className="filter-control">
+              {selectedMetric ? <button className="metric-return-button" type="button" onClick={() => setSelectedMetric(null)}>返回全部需求</button> : <><div className="filter-control">
                 <button className={filterOpen || extraFilterCount > 0 ? "is-active" : ""} type="button" aria-expanded={filterOpen} aria-controls="inquiry-filter-menu" onClick={() => setFilterOpen((current) => !current)}>
                   篩選{extraFilterCount > 0 && <b>{extraFilterCount}</b>} <span>{filterOpen ? "⌃" : "⌄"}</span>
                 </button>
@@ -697,11 +584,11 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                   </div>
                 )}
               </div>
-              <button type="button" onClick={exportCsv}>下載資料</button>
+              <button type="button" onClick={exportCsv}>下載資料</button></>}
             </div>
           </div>
 
-          <div className="status-tabs" role="tablist" aria-label="依狀態篩選">
+          {!selectedMetric && <div className="status-tabs" role="tablist" aria-label="依狀態篩選">
             {filters.map((filter) => {
               const count = filter.key === "all"
                 ? inquiries.length
@@ -716,9 +603,9 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                 </button>
               );
             })}
-          </div>
+          </div>}
 
-          {hasActiveFilters && (
+          {!selectedMetric && hasActiveFilters && (
             <div className="active-filter-bar" aria-label="目前篩選條件">
               <span>目前顯示</span>
               {search.trim() && <button type="button" onClick={() => setSearch("")}>搜尋：{search.trim()} <i>×</i></button>}
@@ -727,56 +614,20 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
             </div>
           )}
 
-          {selectedItemCount > 0 && (
-            <div className="batch-action-bar" aria-label="批次管理">
-              <div className="batch-action-summary">
-                <strong>已選取 {selectedItemCount} 筆</strong>
-                <button type="button" onClick={() => { setSelectedIds(new Set()); setBatchDeleteArmed(false); }}>取消選取</button>
-              </div>
-              <div className="batch-action-controls">
-                <label>
-                  <span className="sr-only">批次修改狀態</span>
-                  <select value={batchStatus} disabled={batchBusy} onChange={(event) => setBatchStatus(event.target.value as InquiryStatus)}>
-                    {editableStatuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}
-                  </select>
-                </label>
-                <button type="button" disabled={batchBusy} onClick={() => batchUpdateStatus(batchStatus)}>更新狀態</button>
-                <button type="button" disabled={batchBusy} onClick={() => batchUpdateStatus("archived")}>封存</button>
-                <button className={`batch-delete${batchDeleteArmed ? " is-armed" : ""}`} type="button" disabled={batchBusy} onClick={batchDelete}>
-                  {batchDeleteArmed ? `確認刪除 ${selectedItemCount} 筆` : "刪除"}
+          <div className="single-request-list" id="metric-customer-list">
+            {visibleInquiries.map((inquiry) => (
+              <article className="single-request-row" key={inquiry.id}>
+                <button className="single-request-client" type="button" onClick={() => openInquiryDetail(inquiry)} aria-label={`查看 ${inquiry.client} 的需求`}>
+                  <span className="client-avatar">{inquiry.client.slice(0, 1)}</span>
+                  <span><strong>{inquiry.client}</strong><small>{inquiry.company}</small></span>
                 </button>
-              </div>
-            </div>
-          )}
-
-          <div className="response-table-wrap">
-            <table className="response-table">
-              <thead><tr><th><input className="selection-checkbox" type="checkbox" checked={allFilteredSelected} onChange={toggleAllFiltered} aria-label="選取目前顯示的全部項目" /></th><th>客戶</th><th>服務項目</th><th>下次追蹤</th><th>處理階段</th></tr></thead>
-              <tbody>
-                {filteredInquiries.map((inquiry) => (
-                  <tr key={inquiry.id} className={`is-clickable${selectedIds.has(inquiry.id) ? " is-selected" : ""}`} tabIndex={0} role="button" aria-label={`查看 ${inquiry.client} 的需求`} onClick={() => openInquiryDetail(inquiry)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") openInquiryDetail(inquiry); }}>
-                    <td><input className="selection-checkbox" type="checkbox" checked={selectedIds.has(inquiry.id)} onClick={(event) => event.stopPropagation()} onChange={() => toggleSelection(inquiry.id)} aria-label={`選取 ${inquiry.client} 的需求`} /></td>
-                    <td><div className="client-cell"><span className="client-avatar">{inquiry.client.slice(0, 1)}</span><span><strong>{inquiry.client}</strong><small>{inquiry.company}</small></span></div></td>
-                    <td><div className="service-tags">{inquiry.services.slice(0, 2).map((service) => <span key={service}>{service}</span>)}</div></td>
-                    <td><span className={`follow-up-cell${isInquiryOverdue(inquiry, dashboardNow) ? " is-overdue" : ""}`}><strong>{inquiry.nextFollowUpAt ? formatTaipeiDateTime(inquiry.nextFollowUpAt) : "尚未安排"}</strong></span></td>
-                    <td><StatusEditor inquiry={inquiry} updating={updatingStatuses.has(inquiry.id)} onChange={(status) => updateInquiryStatus(inquiry, status)} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="mobile-response-list">
-              {filteredInquiries.map((inquiry) => (
-                <article key={inquiry.id} className={`mobile-response-card${selectedIds.has(inquiry.id) ? " is-selected" : ""}`}>
-                  <div className="mobile-card-topline"><span className="mobile-card-select"><input className="selection-checkbox" type="checkbox" checked={selectedIds.has(inquiry.id)} onChange={() => toggleSelection(inquiry.id)} aria-label={`選取 ${inquiry.client} 的需求`} /><ReplyStatusBadge status={inquiry.replyStatus} /></span><small>{inquiry.relativeTime}</small></div>
-                  <button className="mobile-card-open" type="button" onClick={() => openInquiryDetail(inquiry)} aria-label={`查看 ${inquiry.client} 的需求`}>
-                    <span className="mobile-card-identity"><span className="client-avatar">{inquiry.client.slice(0, 1)}</span><span><strong>{inquiry.client}</strong><small>{inquiry.company}</small></span></span>
-                    <span className="mobile-card-services">{inquiry.services.slice(0, 3).map((service) => <i key={service}>{service}</i>)}</span>
-                    <span className="mobile-card-footer"><span><small>日期</small><strong>{inquiry.nextFollowUpAt ? formatTaipeiDateTime(inquiry.nextFollowUpAt) : "尚未安排"}</strong></span><span><small>狀態</small><strong>{statusLabels[inquiry.status]}</strong></span></span>
-                  </button>
-                </article>
-              ))}
-            </div>
-            {filteredInquiries.length === 0 && <div className="empty-responses"><span>⌕</span><strong>找不到符合的需求</strong><small>試著清除搜尋文字或切換篩選條件。</small></div>}
+                <span className="single-request-services"><small>服務項目</small><strong>{inquiry.services.slice(0, 2).join("、") || "需求待確認"}</strong>{inquiry.services.length > 2 && <em>另有 {inquiry.services.length - 2} 項</em>}</span>
+                <span className={`single-request-follow-up${isInquiryOverdue(inquiry, dashboardNow) ? " is-overdue" : ""}`}><small>下次追蹤</small><strong>{inquiry.nextFollowUpAt ? formatTaipeiDateTime(inquiry.nextFollowUpAt) : "尚未安排"}</strong></span>
+                <StatusEditor inquiry={inquiry} updating={updatingStatuses.has(inquiry.id)} onChange={(status) => updateInquiryStatus(inquiry, status)} />
+                <button className="single-request-edit" type="button" onClick={() => openInquiryDetail(inquiry)}>編輯</button>
+              </article>
+            ))}
+            {visibleInquiries.length === 0 && <div className="empty-responses"><span>⌕</span><strong>{selectedMetric ? "目前沒有符合的需求" : "找不到符合的需求"}</strong><small>{selectedMetric ? "可返回全部需求查看其他客戶。" : "試著清除搜尋文字或切換篩選條件。"}</small></div>}
           </div>
         </section>
       </section>
@@ -835,7 +686,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
           <button className="quick-detail-backdrop" type="button" onClick={() => setDetailInquiryId(null)} aria-label="關閉需求內容" />
           <aside className="quick-detail-panel" role="dialog" aria-modal="true" aria-labelledby="quick-detail-title">
             <header className="quick-detail-header">
-              <div><span>快速處理</span><strong>{detailInquiry.projectType}</strong></div>
+              <div><span>單次需求</span><strong>編輯需求</strong></div>
               <button type="button" onClick={() => setDetailInquiryId(null)} aria-label="關閉需求內容">×</button>
             </header>
             <div className="quick-detail-scroll">
@@ -843,10 +694,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                 <span className="detail-avatar">{detailInquiry.client.slice(0, 1)}</span>
                 <div><h2 id="quick-detail-title">{detailInquiry.client}</h2><p>{detailInquiry.company}</p></div>
                 <ReplyStatusBadge status={detailInquiry.replyStatus} />
-              </div>
-              <div className="quick-detail-status">
-                <span>案件進度</span>
-                <strong className={`quick-stage-label status-${detailInquiry.status}`}>{statusLabels[detailInquiry.status]}</strong>
               </div>
               <form key={`${detailInquiry.id}-${detailInquiry.status}-${detailInquiry.nextFollowUpAt}`} className="quick-workflow-form quick-workflow-simple" onSubmit={(event) => { void saveFollowUp(event, detailInquiry); }}>
                 <label className="workflow-stage-picker">
