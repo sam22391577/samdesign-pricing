@@ -31,10 +31,6 @@ function parseDueDates(value: string | null) {
   } catch { return {}; }
 }
 
-function countDueDates(value: string | null) {
-  return Object.values(parseDueDates(value)).filter(Boolean).length;
-}
-
 export async function GET(request: Request) {
   const denied = await requireMonthlyAdmin();
   if (denied) return denied;
@@ -89,17 +85,17 @@ export async function GET(request: Request) {
         WHERE p.start_month <= ? AND (p.end_month IS NULL OR p.end_month >= ?)`)
         .bind(yearStart, yearEnd, yearEnd, yearStart).all<YearlyPlanRow>(),
     ]);
+    const newPlanIds = new Set<string>();
     const activePlanIds = new Set<string>();
     const pausedPlanIds = new Set<string>();
     const endedPlanIds = new Set<string>();
     const unpaidPlanIds = new Set<string>();
-    let scheduledDueDates = 0;
     yearlyPlans.results.forEach((row) => {
+      if (row.status === "new") newPlanIds.add(row.planId);
       if (row.status === "active") activePlanIds.add(row.planId);
       if (row.status === "paused") pausedPlanIds.add(row.planId);
       if (row.status === "ended") endedPlanIds.add(row.planId);
       if (row.cycleMonth && row.paymentStatus !== "paid" && row.status !== "ended") unpaidPlanIds.add(row.planId);
-      scheduledDueDates += countDueDates(row.dueDatesJson);
     });
     return Response.json({
       month: requestedMonth,
@@ -108,10 +104,10 @@ export async function GET(request: Request) {
       clients: clients.results,
       yearlySummary: {
         year: selectedYear,
+        newCount: newPlanIds.size,
         activeCount: activePlanIds.size,
         pausedCount: pausedPlanIds.size,
         endedCount: endedPlanIds.size,
-        scheduledDueDates,
         unpaidCount: unpaidPlanIds.size,
       },
       yearlyRecords: yearlyPlans.results.map((row) => ({
@@ -156,11 +152,11 @@ export async function POST(request: Request) {
       database.prepare(`INSERT INTO monthly_plans
         (id, inquiry_id, client_name, company, contact, plan_name, monthly_fee, start_month, end_month,
          payment_day, quotas_json, status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)`)
         .bind(id, null, clientName, company, contact, planName, monthlyFee, startMonth, endMonth, paymentDay, JSON.stringify(quotas), now, now),
       database.prepare(`INSERT INTO monthly_cycles
         (id, plan_id, month, quotas_json, due_dates_json, usage_json, payment_status, status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, '{}', '{}', 'unpaid', 'active', ?, ?)`)
+        VALUES (?, ?, ?, ?, '{}', '{}', 'unpaid', 'new', ?, ?)`)
         .bind(`${id}:${startMonth}`, id, startMonth, JSON.stringify(quotas), now, now),
     ]);
     return Response.json({ plan: { id } }, { status: 201 });
