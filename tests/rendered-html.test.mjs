@@ -1850,9 +1850,10 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(dashboard, /new ResizeObserver\(revealSelectedMonth\)/);
   assert.match(dashboard, /const activeCenter = activeRect\.left - tabsRect\.left \+ tabs\.scrollLeft \+ activeRect\.width \/ 2/);
   assert.match(dashboard, /tabs\.scrollTo\(\{ left: Math\.max\(0, centeredLeft\), behavior: "auto" \}\)/);
-  assert.match(dashboard, /function scrollInquiryMonths\(event: WheelEvent<HTMLDivElement>\)/);
+  assert.match(dashboard, /const handleMonthWheel = \(event: globalThis\.WheelEvent\)/);
   assert.match(dashboard, /tabs\.scrollLeft \+= delta/);
-  assert.match(dashboard, /onWheel=\{scrollInquiryMonths\}/);
+  assert.match(dashboard, /tabs\.addEventListener\("wheel", handleMonthWheel, \{ passive: false \}\)/);
+  assert.match(dashboard, /tabs\.removeEventListener\("wheel", handleMonthWheel\)/);
   assert.match(css, /min-width: 80px; flex: 0 0 80px/);
   assert.match(css, /\.inquiry-month-tabs::-webkit-scrollbar/);
   assert.match(css, /\.quick-detail-panel \{[^}]*width: min\(560px/);
