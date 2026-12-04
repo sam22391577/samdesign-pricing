@@ -1754,6 +1754,16 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(dashboard, /monthSelected \? "查看本月案件" : "查看全年案件"/);
   assert.match(dashboard, /目前顯示全年統計/);
   assert.match(dashboard, /const visibleInquiries = selectedMetric \? activeMetricItems\.map\(\(item\) => item\.inquiry\) : filteredInquiries/);
+  assert.match(dashboard, /const yearlyMetricGroups =/);
+  assert.match(dashboard, /grouped\.set\(inquiryMonth/);
+  assert.match(dashboard, /right\.month\.localeCompare\(left\.month\)/);
+  assert.match(dashboard, /className="inquiry-year-groups"/);
+  assert.match(dashboard, /yearlyMetricGroups\.map/);
+  assert.match(dashboard, /className="inquiry-year-month-heading"/);
+  assert.match(dashboard, /\{Number\(group\.month\.slice\(5\)\)\} 月/);
+  assert.match(dashboard, /\{group\.inquiries\.length\} 筆/);
+  assert.match(dashboard, /group\.inquiries\.map\(renderInquiryRow\)/);
+  assert.match(dashboard, /!monthSelected && selectedMetric \? `\$\{visibleInquiries\.length\} 筆紀錄`/);
   assert.match(dashboard, /className="single-request-list"/);
   assert.match(dashboard, /className="single-request-row"/);
   assert.match(dashboard, /className="single-request-client"/);
@@ -2504,6 +2514,8 @@ test("single-service workspace stays focused while monthly plans remain a separa
   assert.match(css, /\.customer-nav-options/);
   assert.match(css, /\.metric-card\.is-progress/);
   assert.match(css, /\.single-request-list/);
+  assert.match(css, /\.inquiry-year-groups/);
+  assert.match(css, /\.inquiry-year-month-heading/);
   assert.match(dashboard, /<small>最近交期<\/small>/);
   assert.match(dashboard, /<small>收款狀態<\/small>/);
   assert.doesNotMatch(dashboard, /本月額度|每月費用|開始月份|結束月份|monthly-row-payment|paymentDay/);
