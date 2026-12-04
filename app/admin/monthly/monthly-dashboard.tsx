@@ -93,6 +93,9 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
   const [deleteArmed, setDeleteArmed] = useState(false);
   const [quotaDraft, setQuotaDraft] = useState<Numbers>({});
   const [quotaDirty, setQuotaDirty] = useState(false);
+  const [contactDraft, setContactDraft] = useState("");
+  const [contactEditing, setContactEditing] = useState(false);
+  const [copiedContactId, setCopiedContactId] = useState<string | null>(null);
   const [summaryFilter, setSummaryFilter] = useState<SummaryFilter | null>(null);
   const [yearlySummary, setYearlySummary] = useState<YearlySummary>({ year: currentMonth().slice(0, 4), newCount: 0, activeCount: 0, pausedCount: 0, endedCount: 0, unpaidCount: 0 });
   const [yearlyRecords, setYearlyRecords] = useState<YearlyRecord[]>([]);
@@ -133,6 +136,10 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     setQuotaDraft(selected ? { ...selected.quotas } : {});
     setQuotaDirty(false);
   }, [selected?.id, selected?.quotas]);
+  useEffect(() => {
+    setContactDraft(selected?.contact || "");
+    setContactEditing(false);
+  }, [selected?.id, selected?.contact]);
   const monthlySummary = {
     newCount: plans.filter((plan) => plan.status === "new").length,
     activeCount: plans.filter((plan) => plan.status === "active").length,
@@ -359,6 +366,27 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     });
   }
 
+  async function copyPlanContact(plan: Plan) {
+    if (!plan.contact) return;
+    try {
+      await navigator.clipboard.writeText(plan.contact);
+      setCopiedContactId(plan.id);
+      window.setTimeout(() => setCopiedContactId((current) => current === plan.id ? null : current), 1800);
+    } catch {
+      setMessage("無法自動複製，請手動選取聯絡方式。");
+    }
+  }
+
+  async function savePlanContact(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected) return;
+    const updated = await send(`/api/monthly-plans/${encodeURIComponent(selected.id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ contact: contactDraft.trim() }),
+    });
+    if (updated) setContactEditing(false);
+  }
+
   async function deletePlan() {
     if (!selected) return;
     if (!deleteArmed) {
@@ -498,7 +526,14 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
               </select>
             </label>
           </section>
-          <section className="drawer-section drawer-contact-summary"><div className="drawer-title"><div><span>客戶資料</span><h3>聯絡方式</h3></div></div><strong>{selected.contact || "尚未填寫"}</strong></section>
+          <section className="drawer-section drawer-contact-summary">
+            <div className="drawer-title"><div><span>客戶資料</span><h3>聯絡方式</h3></div><button className="drawer-contact-edit" type="button" disabled={busy} onClick={() => {
+              if (contactEditing) setContactDraft(selected.contact || "");
+              setContactEditing((current) => !current);
+            }}>{contactEditing ? "取消" : "編輯"}</button></div>
+            <button className={`drawer-contact-copy${copiedContactId === selected.id ? " is-copied" : ""}`} type="button" disabled={!selected.contact} onClick={() => copyPlanContact(selected)} title={selected.contact ? "點擊複製聯絡方式" : "尚未填寫聯絡方式"}><span>{selected.contact || "尚未填寫"}</span><small aria-live="polite">{copiedContactId === selected.id ? "已複製" : selected.contact ? "點擊複製" : "尚未填寫"}</small></button>
+            {contactEditing && <form className="drawer-contact-editor" onSubmit={savePlanContact}><label><span className="sr-only">編輯聯絡方式</span><input value={contactDraft} maxLength={180} onChange={(event) => setContactDraft(event.target.value)} placeholder="LINE、電話或 Email" aria-label="編輯聯絡方式" /></label><button type="submit" disabled={busy}>儲存</button></form>}
+          </section>
           <section className="drawer-section service-editor-section"><div className="drawer-title"><div><span>本月使用量與交期</span><h3>服務項目</h3></div>
             <label className="add-service-select"><span>新增服務</span><select value="" disabled={busy || services.every((service) => Object.prototype.hasOwnProperty.call(quotaDraft, service))} onChange={(event) => addQuotaService(event.target.value)} aria-label="新增服務項目"><option value="">＋ 新增服務</option>{services.filter((service) => !Object.prototype.hasOwnProperty.call(quotaDraft, service)).map((service) => <option key={service} value={service}>{service}</option>)}</select></label>
           </div>
