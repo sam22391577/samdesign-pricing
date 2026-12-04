@@ -455,7 +455,7 @@
 .quick-detail-header p { margin: 0; color: var(--admin-muted); font-size: .8125rem; }
 .quick-detail-header > button { display: grid; width: 34px; height: 34px; padding: 0; place-items: center; border: 1px solid var(--admin-line); border-radius: 9px; color: #766b62; background: var(--admin-paper-warm); font-size: 1.1rem; cursor: pointer; }
 .quick-detail-scroll { padding: 22px 24px 30px; overflow-y: auto; }
-.drawer-common-controls { display: grid; padding: 18px 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; border-bottom: 1px solid var(--admin-line); background: var(--admin-paper-warm); }
+.drawer-common-controls { display: grid; padding: 18px 24px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; border-bottom: 1px solid var(--admin-line); background: var(--admin-paper-warm); }
 .quick-detail-scroll > .drawer-common-controls { margin: -22px -24px 0; }
 .drawer-field { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
 .drawer-field > span { color: #697169; font-size: .8125rem; font-weight: 700; }
@@ -851,33 +851,6 @@
 .follow-up-empty > div { display: flex; flex-direction: column; gap: 4px; }
 .follow-up-empty strong { font-size: .9375rem; }
 .follow-up-empty small { font-size: .875rem; }
-
-.reply-status {
-  display: inline-flex;
-  width: fit-content;
-  min-height: 31px;
-  padding: 0 9px;
-  align-items: center;
-  gap: 6px;
-  border-radius: 8px;
-  font-size: .8125rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.reply-status i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.reply-needs_reply { color: #9c564c; background: #f9ebe8; }
-.reply-client_replied { color: #9b5f33; background: #fbecdc; }
-.reply-waiting_client { color: #6b633d; background: #f6f0df; }
-.reply-scheduled { color: #4f6872; background: #e7eff2; }
-.reply-paused { color: #737873; background: #edf0ed; }
-.reply-completed { color: #4f7359; background: #e8f1e9; }
 
 .follow-up-cell {
   max-width: 170px;
