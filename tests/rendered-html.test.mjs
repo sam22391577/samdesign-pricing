@@ -2338,8 +2338,15 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /updateUsage\(service, -1\)/);
   assert.match(dashboard, /updateUsage\(service, 1\)/);
   assert.match(dashboard, /舊月份不變/);
-  assert.match(dashboard, /aria-label=\{`\$\{service\}交期`\}/);
+  assert.match(dashboard, /type DeliveryStatus = "production" \| "waiting_reply" \| "delivered"/);
+  assert.match(dashboard, /production: "製作中", waiting_reply: "待回覆", delivered: "已交付"/);
+  assert.match(dashboard, /aria-label=\{`\$\{service\}交付日期`\}/);
+  assert.match(dashboard, /aria-label=\{`\$\{service\}交付狀態`\}/);
   assert.match(dashboard, /updateDueDate\(service, event\.target\.value\)/);
+  assert.match(dashboard, /updateDeliveryStatus\(service, event\.target\.value as DeliveryStatus\)/);
+  assert.match(dashboard, /deliveryStatuses\[service\] \|\| "production"/);
+  assert.match(dashboard, /deliveryStatuses\[service\] \|\| "production"\) === "production"/);
+  assert.match(dashboard, /serviceDeliveries: serviceDeliveryPayload/);
   assert.doesNotMatch(dashboard, /本月工作|task-form|task-list/);
   assert.match(dashboard, /type PaymentStatus = "unpaid" \| "deposit" \| "paid"/);
   assert.match(dashboard, /unpaid: "未付款", deposit: "已交訂金", paid: "已支付全額"/);
@@ -2409,6 +2416,7 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.doesNotMatch(css, /\.monthly-client-button|\.row-action/);
   assert.match(css, /\.service-quota-list article/);
   assert.match(css, /\.service-due-date input/);
+  assert.match(css, /\.service-delivery-status select/);
   assert.match(css, /\.plan-settings-heading/);
   assert.doesNotMatch(css, /\.plan-settings > summary|\.plan-settings\[open\]/);
   assert.match(css, /\.drawer-close-footer/);
@@ -2447,6 +2455,7 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(listApi, /p\.start_month AS startMonth/);
   assert.match(listApi, /p\.end_month AS endMonth/);
   assert.match(listApi, /c\.due_dates_json AS dueDatesJson/);
+  assert.match(listApi, /deliveryStatuses:/);
   assert.doesNotMatch(listApi, /row\.endMonth.*endedPlanIds/);
   assert.match(worker, /pathname\.startsWith\("\/api\/monthly-plans"\)/);
 });
@@ -2500,7 +2509,9 @@ test("monthly plan APIs validate private plan, cycle, and task updates", async (
   assert.match(cycleApi, /!existingCycle && \(month < plan\.startMonth/);
   assert.match(cycleApi, /usage_json = \?/);
   assert.match(cycleApi, /due_dates_json = \?/);
-  assert.match(utils, /function cleanDueDates/);
+  assert.match(cycleApi, /payload\.serviceDeliveries \?\? payload\.dueDates/);
+  assert.match(utils, /deliveryStatuses = new Set\(\["production", "waiting_reply", "delivered"\]\)/);
+  assert.match(utils, /function cleanServiceDeliveries/);
   assert.match(cycleApi, /INSERT OR IGNORE INTO monthly_cycles/);
   assert.match(utils, /paymentStatuses = new Set\(\["unpaid", "deposit", "paid"\]\)/);
   assert.match(utils, /planStatuses = new Set\(\["new", "active", "paused", "ended"\]\)/);
