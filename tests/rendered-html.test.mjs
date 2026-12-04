@@ -2037,16 +2037,23 @@ test("inquiry drawer presents compact answers without a separate full-content pa
   assert.match(css, /\.quick-detail-summary/);
 });
 
-test("inquiry contact details support one-click copy with visible feedback", async () => {
-  const [dashboard, css] = await Promise.all([
+test("inquiry contact details support copy and editing", async () => {
+  const [dashboard, css, api] = await Promise.all([
     readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/inquiries.css", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/inquiries/[id]/route.ts", import.meta.url), "utf8"),
   ]);
 
   assert.match(dashboard, /className=\{`quick-contact-copy/);
   assert.match(dashboard, /navigator\.clipboard\.writeText\(inquiry\.contact\)/);
   assert.match(dashboard, /已複製/);
+  assert.match(dashboard, /detailContactEditing/);
+  assert.match(dashboard, /className="quick-contact-editor"/);
+  assert.match(dashboard, /updateInquiryFields\(detailInquiry, \{ contact \}\)/);
   assert.match(css, /\.quick-contact-copy\.is-copied small/);
+  assert.match(css, /\.quick-contact-editor/);
+  assert.match(api, /payload\.contact !== undefined/);
+  assert.match(api, /updates\.push\("contact = \?"\)/);
 });
 
 test("live summary abbreviates services and keeps every item inside its panel", async () => {
@@ -2192,12 +2199,13 @@ test("calculator uses compact conversation history with switchable specification
 });
 
 test("monthly plan workspace keeps quota, delivery, and payment management simple", async () => {
-  const [page, dashboard, css, schema, listApi, worker, migration, quotaMigration, dueDateMigration, statusMigration] = await Promise.all([
+  const [page, dashboard, css, schema, listApi, planApi, worker, migration, quotaMigration, dueDateMigration, statusMigration] = await Promise.all([
     readFile(new URL("../app/admin/monthly/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/monthly/monthly-dashboard.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/monthly/monthly.css", import.meta.url), "utf8"),
     readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/api/monthly-plans/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/monthly-plans/[id]/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../worker/index.ts", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0003_bouncy_mockingbird.sql", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0004_fair_red_skull.sql", import.meta.url), "utf8"),
@@ -2299,6 +2307,12 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /<span>案件狀態<\/span>/);
   assert.match(dashboard, /selectedNextDelivery\?\.\[1\] \|\| "尚未安排"/);
   assert.match(dashboard, /className="drawer-section drawer-contact-summary"/);
+  assert.match(dashboard, /navigator\.clipboard\.writeText\(plan\.contact\)/);
+  assert.match(dashboard, /className=\{`drawer-contact-copy/);
+  assert.match(dashboard, /className="drawer-contact-editor"/);
+  assert.match(dashboard, /body: JSON\.stringify\(\{ contact: contactDraft\.trim\(\) \}\)/);
+  assert.match(planApi, /payload\.contact !== undefined/);
+  assert.match(planApi, /updates\.push\("contact = \?"\)/);
   assert.match(dashboard, /className="drawer-close-footer"/);
   assert.match(dashboard, /className="monthly-row"[\s\S]*?tabIndex=\{0\}[\s\S]*?aria-label=\{`開啟\$\{plan\.clientName\}月方案編輯`\}/);
   assert.match(dashboard, /closest\("select, label, input, button, a"\)/);
@@ -2356,6 +2370,8 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(css, /\.plan-settings-heading/);
   assert.doesNotMatch(css, /\.plan-settings > summary|\.plan-settings\[open\]/);
   assert.match(css, /\.drawer-close-footer/);
+  assert.match(css, /\.drawer-contact-copy\.is-copied small/);
+  assert.match(css, /\.drawer-contact-editor/);
   assert.match(schema, /monthlyPlans = sqliteTable\("monthly_plans"/);
   assert.match(schema, /monthlyCycles = sqliteTable\("monthly_cycles"/);
   assert.match(schema, /status: text\("status"\)/);
