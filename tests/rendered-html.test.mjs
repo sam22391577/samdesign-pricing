@@ -2457,6 +2457,11 @@ test("single-service workspace stays focused while monthly plans remain a separa
   assert.match(api, /monthlyPlans: monthlyPlans\.results/);
   assert.match(api, /monthlyTasks: monthlyTasks\.results/);
   assert.match(api, /LEFT JOIN monthly_cycles/);
+  assert.match(api, /WHERE COALESCE\(project_type, ''\) NOT IN \('月方案', 'monthly'\)/);
+  assert.match(dashboard, /function isSingleInquiry\(row: Pick<ApiInquiry, "projectType">\)/);
+  assert.match(dashboard, /\(payload\.inquiries \?\? \[\]\)\.filter\(isSingleInquiry\)\.map\(toInquiry\)/);
+  assert.match(sidebar, /function isSingleInquiry\(item: InquiryCountRow\)/);
+  assert.match(sidebar, /\(payload\.inquiries \?\? \[\]\)\.filter\(isSingleInquiry\)/);
   assert.match(dashboard, /<AdminSidebar active="inquiries"/);
   assert.match(sidebar, /const \[customerNavOpen, setCustomerNavOpen\] = useState\(false\)/);
   assert.match(sidebar, /sessionStorage\.getItem\("sam-admin-customer-nav"\)/);
