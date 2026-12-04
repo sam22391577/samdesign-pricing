@@ -117,6 +117,7 @@ export async function GET() {
       next_action AS nextAction,
       note
       FROM inquiries
+      WHERE COALESCE(project_type, '') NOT IN ('月方案', 'monthly')
       ORDER BY submitted_at DESC
       LIMIT 250`).all(),
       database.prepare(`SELECT
