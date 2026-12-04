@@ -1744,7 +1744,7 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(dashboard, /<h1>單次需求工作台<\/h1>/);
   assert.match(dashboard, /const \[selectedMonth, setSelectedMonth\] = useState\(currentMonth\)/);
   assert.match(dashboard, /const \[monthSelected, setMonthSelected\] = useState\(true\)/);
-  assert.match(dashboard, /className="inquiry-month-tabs" role="tablist"/);
+  assert.match(dashboard, /className="inquiry-month-tabs"[\s\S]*?role="tablist"/);
   assert.match(dashboard, /aria-selected=\{monthSelected && selectedMonth === value\}/);
   assert.match(dashboard, /onClick=\{\(\) => selectInquiryMonth\(value\)\}/);
   assert.match(dashboard, /if \(monthSelected && selectedMonth === value\)/);
@@ -1854,8 +1854,17 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(dashboard, /tabs\.scrollLeft \+= delta/);
   assert.match(dashboard, /tabs\.addEventListener\("wheel", handleMonthWheel, \{ passive: false \}\)/);
   assert.match(dashboard, /tabs\.removeEventListener\("wheel", handleMonthWheel\)/);
+  assert.match(dashboard, /const monthDragRef = useRef\(\{ active: false, pointerId: -1, startX: 0, scrollLeft: 0, moved: false \}\)/);
+  assert.match(dashboard, /onPointerDown=\{startMonthDrag\}/);
+  assert.match(dashboard, /onPointerMove=\{moveMonthDrag\}/);
+  assert.match(dashboard, /onPointerUp=\{endMonthDrag\}/);
+  assert.match(dashboard, /onPointerCancel=\{cancelMonthDrag\}/);
+  assert.match(dashboard, /tabs\.scrollLeft = drag\.scrollLeft - distance/);
+  assert.match(dashboard, /if \(!monthDragRef\.current\.moved\) return/);
   assert.match(css, /min-width: 80px; flex: 0 0 80px/);
   assert.match(css, /\.inquiry-month-tabs::-webkit-scrollbar/);
+  assert.match(css, /\.inquiry-month-tabs\.is-dragging/);
+  assert.match(css, /cursor: grabbing/);
   assert.match(css, /\.quick-detail-panel \{[^}]*width: min\(560px/);
   assert.match(css, /\.drawer-common-controls \{/);
   assert.match(css, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
