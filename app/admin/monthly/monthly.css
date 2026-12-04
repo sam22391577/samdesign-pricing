@@ -138,9 +138,21 @@
 .drawer-title { display: flex; margin-bottom: 14px; align-items: flex-end; justify-content: space-between; }
 .drawer-title h3 { margin: 4px 0 0; font-family: "Noto Serif TC", Georgia, serif; font-size: 1.05rem; }
 .drawer-title > small { color: #8a918a; font-size: .74rem; }
-.drawer-contact-summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.drawer-contact-summary .drawer-title { margin-bottom: 0; }
-.drawer-contact-summary > strong { min-width: 0; overflow: hidden; color: #5f554d; font-size: .875rem; text-overflow: ellipsis; white-space: nowrap; }
+.drawer-contact-summary .drawer-title { margin-bottom: 12px; }
+.drawer-contact-edit { min-height: 32px; padding: 0 10px; border: 1px solid var(--admin-line); border-radius: 7px; color: #6f5b49; background: #fff; font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+.drawer-contact-edit:disabled { opacity: .58; cursor: wait; }
+.drawer-contact-copy { display: flex; width: 100%; min-height: 44px; padding: 0 12px; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--admin-line); border-radius: 9px; color: #5f554d; background: var(--admin-paper-warm); text-align: left; cursor: pointer; }
+.drawer-contact-copy span { min-width: 0; overflow: hidden; font-size: .875rem; text-overflow: ellipsis; white-space: nowrap; }
+.drawer-contact-copy small { flex: 0 0 auto; color: #75675c; font-size: .75rem; font-weight: 700; }
+.drawer-contact-copy:hover span, .drawer-contact-copy:focus-visible span { color: #6f5b49; text-decoration: underline; text-underline-offset: 3px; }
+.drawer-contact-copy:focus-visible { outline: 2px solid #9aaa9d; outline-offset: 3px; }
+.drawer-contact-copy:disabled { opacity: .65; cursor: default; }
+.drawer-contact-copy.is-copied small { color: #4f7059; }
+.drawer-contact-editor { display: grid; margin-top: 9px; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.drawer-contact-editor input { width: 100%; height: 40px; padding: 0 11px; border: 1px solid var(--admin-line); border-radius: 8px; outline: 0; color: var(--admin-ink); background: #fff; font: inherit; font-size: .875rem; }
+.drawer-contact-editor input:focus { border-color: #948577; box-shadow: 0 0 0 3px rgba(111,91,73,.09); }
+.drawer-contact-editor > button { min-height: 40px; padding: 0 13px; border: 0; border-radius: 8px; color: #fff; background: var(--admin-sage-dark); font: inherit; font-size: .8125rem; font-weight: 700; cursor: pointer; }
+.drawer-contact-editor > button:disabled { opacity: .58; cursor: wait; }
 .usage-list { display: flex; flex-direction: column; }
 .usage-list > div { display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--admin-line); }
 .usage-list > div:first-child { border-top: 0; }
