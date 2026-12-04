@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-html-link-for-pages */
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type WheelEvent } from "react";
 import AdminSidebar from "../admin-sidebar";
 import { compactInquirySummary } from "./compact-summary";
 import { caseStageLabels, editableCaseStages, getReplyStatusForStage, normalizeCaseStage, type CaseStage } from "./workflow-options";
@@ -488,6 +488,15 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     setMonthSelected(true);
   }
 
+  function scrollInquiryMonths(event: WheelEvent<HTMLDivElement>) {
+    const tabs = event.currentTarget;
+    if (tabs.scrollWidth <= tabs.clientWidth) return;
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    if (!delta) return;
+    event.preventDefault();
+    tabs.scrollLeft += delta;
+  }
+
   function openInquiryDetail(inquiry: Inquiry) {
     setDetailInquiryId(inquiry.id);
   }
@@ -767,7 +776,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
             <strong>{selectedYear} 年</strong>
             <button type="button" onClick={() => { setSelectedMetric(null); setSelectedMonth(setMonthYear(selectedMonth, selectedYear + 1)); }}>下一年</button>
           </div>
-          <div ref={monthTabsRef} className="inquiry-month-tabs" role="tablist" aria-label={`${selectedYear} 年單次需求月份`}>
+          <div ref={monthTabsRef} className="inquiry-month-tabs" role="tablist" aria-label={`${selectedYear} 年單次需求月份`} onWheel={scrollInquiryMonths}>
             {monthTabs.map((value, index) => <button
               key={value}
               className={monthSelected && selectedMonth === value ? "is-active" : ""}
