@@ -179,7 +179,10 @@
 .inquiry-month-year-switcher button { min-height: 34px; padding: 0 9px; border: 1px solid var(--admin-line); border-radius: 8px; color: #6f6258; background: var(--admin-paper-warm); font-size: .875rem; font-weight: 650; cursor: pointer; }
 .inquiry-month-year-switcher button:hover { border-color: rgba(90,72,57,.3); background: #fff; }
 .inquiry-month-tabs { display: flex; min-width: 0; flex: 1; gap: 5px; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: 10px; scroll-snap-type: x proximity; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
-.inquiry-month-tabs button { position: relative; flex: 1 0 58px; min-height: 47px; padding: 0 8px 12px; border: 0; color: #777068; background: transparent; font-size: .875rem; font-weight: 700; white-space: nowrap; scroll-snap-align: center; cursor: pointer; }
+.inquiry-month-tabs::-webkit-scrollbar { height: 6px; }
+.inquiry-month-tabs::-webkit-scrollbar-track { border-radius: 999px; background: #eeeae4; }
+.inquiry-month-tabs::-webkit-scrollbar-thumb { border-radius: 999px; background: #a89d93; }
+.inquiry-month-tabs button { position: relative; min-width: 80px; flex: 0 0 80px; min-height: 47px; padding: 0 8px 12px; border: 0; color: #777068; background: transparent; font-size: .875rem; font-weight: 700; white-space: nowrap; scroll-snap-align: center; cursor: pointer; }
 .inquiry-month-tabs button::after { content: ""; position: absolute; right: 6px; bottom: 0; left: 6px; height: 3px; border-radius: 3px 3px 0 0; background: transparent; }
 .inquiry-month-tabs button:hover, .inquiry-month-tabs button.is-active { color: var(--admin-sage-dark); }
 .inquiry-month-tabs button.is-active::after { background: var(--admin-sage-dark); }
