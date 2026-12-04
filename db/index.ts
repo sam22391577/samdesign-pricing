@@ -30,6 +30,7 @@ export async function ensureInquirySchema() {
       contact TEXT NOT NULL DEFAULT '',
       project_type TEXT NOT NULL,
       services_json TEXT NOT NULL DEFAULT '[]',
+      service_deliveries_json TEXT NOT NULL DEFAULT '[]',
       estimate_low INTEGER NOT NULL DEFAULT 0,
       estimate_high INTEGER NOT NULL DEFAULT 0,
       budget INTEGER,
@@ -56,6 +57,7 @@ export async function ensureInquirySchema() {
     ["delivery_due_date", "ALTER TABLE inquiries ADD COLUMN delivery_due_date TEXT"],
     ["payment_status", "ALTER TABLE inquiries ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'unpaid'"],
     ["next_action", "ALTER TABLE inquiries ADD COLUMN next_action TEXT NOT NULL DEFAULT ''"],
+    ["service_deliveries_json", "ALTER TABLE inquiries ADD COLUMN service_deliveries_json TEXT NOT NULL DEFAULT '[]'"],
   ] as const;
 
   for (const [columnName, statement] of missingColumns) {
