@@ -34,8 +34,6 @@ type Inquiry = {
   replyStatus: ReplyStatus;
   assignee: string;
   lastContactAt: string;
-  nextFollowUpAt: string;
-  nextFollowUpTime: number | null;
   deliveryDueDate: string;
   paymentStatus: PaymentStatus;
   nextAction: string;
@@ -61,7 +59,6 @@ type ApiInquiry = {
   replyStatus: ReplyStatus;
   assignee: string;
   lastContactAt: string | null;
-  nextFollowUpAt: string | null;
   deliveryDueDate: string | null;
   paymentStatus: PaymentStatus | null;
   nextAction: string;
@@ -81,15 +78,6 @@ type MetricCustomerItem = {
 const sampleInquiries: Inquiry[] = [];
 
 const statusLabels = caseStageLabels;
-
-const replyStatusLabels: Record<ReplyStatus, string> = {
-  needs_reply: "待我回覆",
-  waiting_client: "等待客戶",
-  client_replied: "客戶已回覆",
-  scheduled: "已安排處理",
-  paused: "暫緩",
-  completed: "已完成",
-};
 
 const paymentStatusLabels: Record<PaymentStatus, string> = {
   unpaid: "未付款",
@@ -161,18 +149,6 @@ function setMonthYear(value: string, year: number) {
   return `${year}-${value.slice(5, 7)}`;
 }
 
-function toDateInputValue(value: string) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return taipeiDateKey(date.getTime());
-}
-
-function followUpDateToIso(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
-  return new Date(`${value}T09:00:00+08:00`).toISOString();
-}
-
 function toInquiry(row: ApiInquiry): Inquiry {
   const submittedDate = new Date(row.submittedAt);
   const dateTime = new Intl.DateTimeFormat("zh-TW", {
@@ -206,8 +182,6 @@ function toInquiry(row: ApiInquiry): Inquiry {
     replyStatus: row.replyStatus || "needs_reply",
     assignee: row.assignee,
     lastContactAt: row.lastContactAt || "",
-    nextFollowUpAt: row.nextFollowUpAt || "",
-    nextFollowUpTime: row.nextFollowUpAt ? new Date(row.nextFollowUpAt).getTime() : null,
     deliveryDueDate: row.deliveryDueDate || "",
     paymentStatus: row.paymentStatus || "unpaid",
     nextAction: row.nextAction || "",
@@ -215,14 +189,6 @@ function toInquiry(row: ApiInquiry): Inquiry {
     note: row.note,
     persisted: true,
   };
-}
-
-function ReplyStatusBadge({ status }: { status: ReplyStatus }) {
-  return <span className={`reply-status reply-${status}`}><i />{replyStatusLabels[status]}</span>;
-}
-
-function isInquiryOverdue(inquiry: Inquiry, now: number) {
-  return inquiry.nextFollowUpTime !== null && inquiry.nextFollowUpTime < now && inquiry.replyStatus !== "completed";
 }
 
 function StatusEditor({ inquiry, updating, onChange }: { inquiry: Inquiry; updating: boolean; onChange: (status: InquiryStatus) => void }) {
@@ -332,11 +298,8 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     const startOfToday = new Date(dashboardNow);
     startOfToday.setHours(0, 0, 0, 0);
     return periodInquiries.filter((inquiry) => {
-      const isOverdue = inquiry.nextFollowUpTime !== null
-        && inquiry.nextFollowUpTime < dashboardNow
-        && inquiry.replyStatus !== "completed";
       const matchesStatus = activeFilter === "all"
-        || (activeFilter === "todo" && (["needs_reply", "client_replied"].includes(inquiry.replyStatus) || isOverdue))
+        || (activeFilter === "todo" && ["needs_reply", "client_replied"].includes(inquiry.replyStatus))
         || (activeFilter === "active" && ["negotiating", "confirmed", "production", "delivery"].includes(inquiry.status))
         || (activeFilter === "done" && (inquiry.replyStatus === "completed" || ["completed", "lost", "archived"].includes(inquiry.status)));
       const matchesDate = dateFilter === "all"
@@ -349,13 +312,11 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       return matchesStatus && matchesDate && (!keyword || searchable.includes(keyword));
     }).sort((left, right) => {
       const urgency = (inquiry: Inquiry) => {
-        if (inquiry.nextFollowUpTime !== null && inquiry.nextFollowUpTime < dashboardNow && inquiry.replyStatus !== "completed") return 0;
-        if (inquiry.replyStatus === "client_replied") return 1;
-        if (inquiry.replyStatus === "needs_reply") return 2;
-        if (inquiry.nextFollowUpTime !== null) return 3;
-        return 4;
+        if (inquiry.replyStatus === "client_replied") return 0;
+        if (inquiry.replyStatus === "needs_reply") return 1;
+        return 2;
       };
-      return urgency(left) - urgency(right) || (left.nextFollowUpTime ?? Number.MAX_SAFE_INTEGER) - (right.nextFollowUpTime ?? Number.MAX_SAFE_INTEGER) || right.submittedTime - left.submittedTime;
+      return urgency(left) - urgency(right) || right.submittedTime - left.submittedTime;
     });
   }, [activeFilter, dashboardNow, dateFilter, periodInquiries, search]);
 
@@ -380,7 +341,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const singleActiveCount = activeInquiries.length;
   const completedInquiries = periodInquiries.filter((inquiry) => inquiry.replyStatus === "completed" || inquiry.status === "completed");
   const completedCount = periodInquiries.filter((inquiry) => inquiry.replyStatus === "completed" || ["completed", "lost", "archived"].includes(inquiry.status)).length;
-  const todoCount = periodInquiries.filter((inquiry) => ["needs_reply", "client_replied"].includes(inquiry.replyStatus) || isInquiryOverdue(inquiry, dashboardNow)).length;
+  const todoCount = periodInquiries.filter((inquiry) => ["needs_reply", "client_replied"].includes(inquiry.replyStatus)).length;
   const customerKeys = periodInquiries
     .map((inquiry) => inquiry.contact !== "未填寫" ? inquiry.contact : `${inquiry.client}|${inquiry.company}`)
     .map((value) => value.trim().toLocaleLowerCase("zh-Hant"));
@@ -554,8 +515,8 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   function exportCsv() {
     const rows = [
-      ["編號", "收到時間", "客戶", "品牌／公司", "聯絡方式", "合作方式", "服務項目", "網站初估", "預算", "回覆狀況", "處理階段", "最近交期", "收款狀態", "下次追蹤", "最後聯絡", "負責人"],
-      ...filteredInquiries.map((item) => [item.id, item.submittedAt, item.client, item.company, item.contact, item.projectType, item.services.join("、"), item.estimate, item.budget, replyStatusLabels[item.replyStatus], statusLabels[item.status], item.deliveryDueDate || "尚未安排", paymentStatusLabels[item.paymentStatus], formatTaipeiDateTime(item.nextFollowUpAt), formatTaipeiDateTime(item.lastContactAt), item.assignee]),
+      ["編號", "收到時間", "客戶", "品牌／公司", "聯絡方式", "合作方式", "服務項目", "網站初估", "預算", "處理階段", "最近交期", "收款狀態", "最後聯絡", "負責人"],
+      ...filteredInquiries.map((item) => [item.id, item.submittedAt, item.client, item.company, item.contact, item.projectType, item.services.join("、"), item.estimate, item.budget, statusLabels[item.status], item.deliveryDueDate || "尚未安排", paymentStatusLabels[item.paymentStatus], formatTaipeiDateTime(item.lastContactAt), item.assignee]),
     ];
     const csv = `\uFEFF${rows.map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(",")).join("\n")}`;
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -568,7 +529,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   async function updateInquiryFields(
     inquiry: Inquiry,
-    patch: Partial<Pick<Inquiry, "status" | "replyStatus" | "assignee" | "lastContactAt" | "nextFollowUpAt" | "deliveryDueDate" | "paymentStatus" | "nextAction" | "note" | "services" | "estimateLow" | "estimateHigh" | "budgetValue">>,
+    patch: Partial<Pick<Inquiry, "status" | "replyStatus" | "assignee" | "lastContactAt" | "deliveryDueDate" | "paymentStatus" | "nextAction" | "note" | "services" | "estimateLow" | "estimateHigh" | "budgetValue">>,
   ) {
     if (updatingStatuses.has(inquiry.id)) return;
     const previousInquiry = inquiry;
@@ -579,9 +540,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       ...patch,
       estimate: nextEstimateLow === 0 && nextEstimateHigh === 0 ? "尚未估價" : `${currency.format(nextEstimateLow)} – ${currency.format(nextEstimateHigh)}`,
       budget: nextBudgetValue === null ? "未設定" : currency.format(nextBudgetValue),
-      ...(patch.nextFollowUpAt !== undefined
-        ? { nextFollowUpTime: patch.nextFollowUpAt ? new Date(patch.nextFollowUpAt).getTime() : null }
-        : {}),
     };
     setLoadError("");
     setInquiries((current) => current.map((item) => item.id === inquiry.id ? { ...item, ...optimisticPatch } : item));
@@ -829,10 +787,9 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                 </label>
                 <label className="drawer-field"><span>最近交期</span><input type="date" value={detailInquiry.deliveryDueDate} disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => { void updateInquiryFields(detailInquiry, { deliveryDueDate: event.target.value }); }} /></label>
                 <label className={`drawer-field drawer-payment is-${detailInquiry.paymentStatus}`}><span>收款狀態</span><select value={detailInquiry.paymentStatus} disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => { void updateInquiryFields(detailInquiry, { paymentStatus: event.target.value as PaymentStatus }); }}>{(Object.keys(paymentStatusLabels) as PaymentStatus[]).map((status) => <option key={status} value={status}>{paymentStatusLabels[status]}</option>)}</select></label>
-                <label className="drawer-field"><span>追蹤日期</span><input type="date" value={toDateInputValue(detailInquiry.nextFollowUpAt)} disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => { void updateInquiryFields(detailInquiry, { nextFollowUpAt: event.target.value ? followUpDateToIso(event.target.value) : "" }); }} /></label>
               </section>
               <section className="quick-detail-section quick-contact-section">
-                <div className="quick-detail-section-heading"><div><span>客戶資料</span><h3>聯絡方式</h3></div><ReplyStatusBadge status={detailInquiry.replyStatus} /></div>
+                <div className="quick-detail-section-heading"><div><span>客戶資料</span><h3>聯絡方式</h3></div></div>
                 <button className={`quick-contact-copy${copiedContactId === detailInquiry.id ? " is-copied" : ""}`} type="button" onClick={() => copyContact(detailInquiry)} title="點擊複製聯絡方式"><span>{detailInquiry.contact}</span><small aria-live="polite">{copiedContactId === detailInquiry.id ? "已複製" : "點擊複製"}</small></button>
               </section>
               <section className="quick-detail-section quick-service-editor">
