@@ -11,6 +11,7 @@ export const inquiries = sqliteTable("inquiries", {
   contact: text("contact").notNull().default(""),
   projectType: text("project_type").notNull(),
   servicesJson: text("services_json").notNull().default("[]"),
+  serviceDeliveriesJson: text("service_deliveries_json").notNull().default("[]"),
   estimateLow: integer("estimate_low").notNull().default(0),
   estimateHigh: integer("estimate_high").notNull().default(0),
   budget: integer("budget"),
