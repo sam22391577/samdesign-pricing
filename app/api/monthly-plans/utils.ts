@@ -4,6 +4,12 @@ import { canManageInquiries, unauthorizedResponse } from "../inquiries/access";
 export const planStatuses = new Set(["new", "active", "paused", "ended"]);
 export const taskStatuses = new Set(["pending", "in_progress", "waiting_client", "completed"]);
 export const paymentStatuses = new Set(["unpaid", "deposit", "paid"]);
+export const deliveryStatuses = new Set(["production", "waiting_reply", "delivered"]);
+
+export type MonthlyServiceDelivery = {
+  dueDate: string;
+  status: "production" | "waiting_reply" | "delivered";
+};
 
 export async function requireMonthlyAdmin() {
   return (await canManageInquiries()) ? null : unauthorizedResponse();
@@ -38,12 +44,21 @@ export function cleanQuotas(value: unknown) {
   return Object.fromEntries(entries);
 }
 
-export function cleanDueDates(value: unknown) {
+export function cleanServiceDeliveries(value: unknown): Record<string, MonthlyServiceDelivery> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  const entries = Object.entries(value as Record<string, unknown>)
-    .slice(0, 30)
-    .map(([key, raw]) => [cleanText(key, 80), cleanText(raw, 10)] as const)
-    .filter(([key, date]) => key && (!date || validDate(date)));
+  const entries = Object.entries(value as Record<string, unknown>).slice(0, 30).flatMap(([key, raw]) => {
+    const service = cleanText(key, 80);
+    if (!service) return [];
+    if (typeof raw === "string") {
+      const dueDate = cleanText(raw, 10);
+      return !dueDate || validDate(dueDate) ? [[service, { dueDate, status: "production" as const }] as const] : [];
+    }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+    const item = raw as { dueDate?: unknown; status?: unknown };
+    const dueDate = cleanText(item.dueDate, 10);
+    const status = typeof item.status === "string" && deliveryStatuses.has(item.status) ? item.status as MonthlyServiceDelivery["status"] : "production";
+    return !dueDate || validDate(dueDate) ? [[service, { dueDate, status }] as const] : [];
+  });
   return Object.fromEntries(entries);
 }
 
