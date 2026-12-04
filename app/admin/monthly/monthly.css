@@ -42,8 +42,13 @@
 .monthly-panel-heading > button:hover { border-color: var(--admin-sage-dark); background: #fff; }
 .monthly-panel-heading > button:focus-visible { outline: 2px solid var(--admin-sage-dark); outline-offset: 2px; }
 .monthly-list { display: flex; flex-direction: column; }
+.yearly-detail-groups { display: flex; flex-direction: column; }
+.yearly-detail-month + .yearly-detail-month { border-top: 1px solid var(--admin-line); }
+.yearly-detail-month-heading { display: flex; min-height: 50px; padding: 0 20px; align-items: center; gap: 9px; background: var(--admin-paper-warm); }
+.yearly-detail-month-heading h3 { margin: 0; color: #4f5750; font-family: "Noto Serif TC", Georgia, serif; font-size: 1rem; font-weight: 650; }
+.yearly-detail-month-heading span { color: var(--admin-muted); font-size: .8rem; }
 .yearly-detail-list { display: flex; flex-direction: column; }
-.yearly-detail-row { display: grid; width: 100%; min-height: 104px; padding: 16px 20px; grid-template-columns: minmax(180px, 1.1fr) minmax(120px, .65fr) minmax(112px, .7fr) minmax(150px, .85fr) minmax(140px, .8fr); align-items: center; gap: 18px; border-bottom: 1px solid var(--admin-line); color: inherit; background: transparent; text-align: left; cursor: pointer; transition: background .15s ease; }
+.yearly-detail-row { display: grid; width: 100%; min-height: 104px; padding: 16px 20px; grid-template-columns: minmax(180px, 1.1fr) minmax(112px, .7fr) minmax(150px, .85fr) minmax(140px, .8fr); align-items: center; gap: 18px; border-bottom: 1px solid var(--admin-line); color: inherit; background: transparent; text-align: left; cursor: pointer; transition: background .15s ease; }
 .yearly-detail-row:last-child { border-bottom: 0; }
 .yearly-detail-row:hover { background: var(--admin-paper-warm); }
 .yearly-detail-row:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--admin-sage-dark); outline-offset: -3px; }
@@ -230,6 +235,7 @@
   .monthly-panel { border-radius: 13px; }
   .monthly-panel-heading { padding: 12px 15px; align-items: flex-start; gap: 10px; }
   .monthly-panel-heading > div { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .yearly-detail-month-heading { min-height: 46px; padding: 0 15px; }
   .yearly-detail-row { padding: 16px 15px; grid-template-columns: 1fr; gap: 12px; }
   .monthly-row { min-height: 126px; padding: 15px; grid-template-columns: minmax(130px, 1fr) auto auto; gap: 10px 9px; }
   .monthly-row > span { display: none !important; }
