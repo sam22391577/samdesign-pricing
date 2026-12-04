@@ -102,6 +102,7 @@ export async function GET() {
       contact,
       project_type AS projectType,
       services_json AS servicesJson,
+      service_deliveries_json AS serviceDeliveriesJson,
       estimate_low AS estimateLow,
       estimate_high AS estimateHigh,
       budget,
@@ -187,9 +188,9 @@ export async function POST(request: Request) {
     const database = getD1();
     const statements = [database.prepare(`INSERT INTO inquiries (
       id, submitted_at, updated_at, client_name, company, email, contact,
-      project_type, services_json, estimate_low, estimate_high, budget,
+      project_type, services_json, service_deliveries_json, estimate_low, estimate_high, budget,
       summary_json, answers_json, status, priority, assignee, next_follow_up_at, next_action, note
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'normal', 'Sam', ?, ?, '')`)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'normal', 'Sam', ?, ?, '')`)
       .bind(
         id,
         submittedAt,
@@ -200,6 +201,7 @@ export async function POST(request: Request) {
         contact,
         projectType,
         JSON.stringify(normalizedServices),
+        JSON.stringify(normalizedServices.map((service) => ({ service, dueDate: "", status: "production" }))),
         estimateLow,
         estimateHigh,
         budget,
@@ -260,6 +262,7 @@ export async function POST(request: Request) {
       contact,
       projectType,
       servicesJson: JSON.stringify(normalizedServices),
+      serviceDeliveriesJson: JSON.stringify(normalizedServices.map((service) => ({ service, dueDate: "", status: "production" }))),
       estimateLow,
       estimateHigh,
       budget,
