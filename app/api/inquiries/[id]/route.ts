@@ -19,6 +19,7 @@ const allowedStatuses = new Set([
 const allowedReplyStatuses = new Set(["needs_reply", "waiting_client", "client_replied", "scheduled", "paused", "completed"]);
 const allowedPriorities = new Set(["high", "normal", "low"]);
 const allowedPaymentStatuses = new Set(["unpaid", "deposit", "paid"]);
+const allowedServiceDeliveryStatuses = new Set(["production", "waiting_reply", "delivered"]);
 
 const inquirySelectSql = `SELECT
   id,
@@ -30,6 +31,7 @@ const inquirySelectSql = `SELECT
   contact,
   project_type AS projectType,
   services_json AS servicesJson,
+  service_deliveries_json AS serviceDeliveriesJson,
   estimate_low AS estimateLow,
   estimate_high AS estimateHigh,
   budget,
@@ -82,6 +84,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       estimateHigh?: number;
       budget?: number | null;
       servicesJson?: string;
+      serviceDeliveriesJson?: string;
       contact?: string;
     };
     const updates: string[] = [];
@@ -171,6 +174,36 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (services.length === 0) return Response.json({ error: "請至少選擇一個服務項目。" }, { status: 400 });
       updates.push("services_json = ?");
       values.push(JSON.stringify(services));
+    }
+    if (payload.serviceDeliveriesJson !== undefined) {
+      let parsedDeliveries: unknown;
+      try {
+        parsedDeliveries = JSON.parse(payload.serviceDeliveriesJson);
+      } catch {
+        return Response.json({ error: "服務交付資料格式不正確。" }, { status: 400 });
+      }
+      if (!Array.isArray(parsedDeliveries)) return Response.json({ error: "服務交付資料格式不正確。" }, { status: 400 });
+      const serviceNames = new Set<string>();
+      const deliveries: Array<{ service: string; dueDate: string; status: string }> = [];
+      for (const item of parsedDeliveries.slice(0, 30)) {
+        if (!item || typeof item !== "object" || Array.isArray(item)) return Response.json({ error: "服務交付資料格式不正確。" }, { status: 400 });
+        const candidate = item as { service?: unknown; dueDate?: unknown; status?: unknown };
+        const service = typeof candidate.service === "string" ? candidate.service.trim().slice(0, 80) : "";
+        const dueDate = typeof candidate.dueDate === "string" ? candidate.dueDate.trim() : "";
+        const status = typeof candidate.status === "string" ? candidate.status : "";
+        if (!service || serviceNames.has(service)) return Response.json({ error: "服務項目不可空白或重複。" }, { status: 400 });
+        if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) return Response.json({ error: "交付日期格式不正確。" }, { status: 400 });
+        if (!allowedServiceDeliveryStatuses.has(status)) return Response.json({ error: "交付狀態不正確。" }, { status: 400 });
+        serviceNames.add(service);
+        deliveries.push({ service, dueDate, status });
+      }
+      if (deliveries.length === 0) return Response.json({ error: "請至少保留一個服務項目。" }, { status: 400 });
+      const nextDeliveryDate = deliveries
+        .filter((item) => item.status === "production" && item.dueDate)
+        .map((item) => item.dueDate)
+        .sort((left, right) => left.localeCompare(right))[0] ?? null;
+      updates.push("service_deliveries_json = ?", "delivery_due_date = ?");
+      values.push(JSON.stringify(deliveries), nextDeliveryDate);
     }
     if (payload.contact !== undefined) {
       const contact = payload.contact.trim().slice(0, 180);
