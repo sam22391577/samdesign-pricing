@@ -2300,7 +2300,11 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /selectedNextDelivery\?\.\[1\] \|\| "尚未安排"/);
   assert.match(dashboard, /className="drawer-section drawer-contact-summary"/);
   assert.match(dashboard, /className="drawer-close-footer"/);
-  assert.match(dashboard, /<article className="monthly-row" key=\{plan\.id\}>/);
+  assert.match(dashboard, /className="monthly-row"[\s\S]*?tabIndex=\{0\}[\s\S]*?aria-label=\{`開啟\$\{plan\.clientName\}月方案編輯`\}/);
+  assert.match(dashboard, /closest\("select, label, input, button, a"\)/);
+  assert.match(dashboard, /event\.target !== event\.currentTarget/);
+  assert.match(dashboard, /setSelectedId\(plan\.id\)/);
+  assert.match(dashboard, /<div className="monthly-client"><i>/);
   assert.match(dashboard, /className=\{`monthly-row-payment is-\$\{plan\.paymentStatus\}`\}/);
   assert.match(dashboard, /onChange=\{\(event\) => updatePayment\(plan, event\.target\.value as PaymentStatus\)\}/);
   assert.match(dashboard, /className=\{`plan-status-select \$\{plan\.status\}`\}/);
@@ -2308,7 +2312,7 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /body: JSON\.stringify\(\{ month, status \}\)/);
   assert.match(dashboard, /\/cycle`, \{\s*method: "PATCH"/);
   assert.match(dashboard, /new: "新需求", active: "進行中", paused: "暫緩", ended: "已完成"/);
-  assert.match(dashboard, /aria-label=\{`查看\$\{plan\.clientName\}月方案`\}/);
+  assert.doesNotMatch(dashboard, /className="row-action"|>查看<\/button>/);
   assert.match(dashboard, /className="service-quota-list"/);
   assert.match(dashboard, /addQuotaService\(event\.target\.value\)/);
   assert.match(dashboard, /removeQuotaService\(service\)/);
@@ -2345,7 +2349,8 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(css, /\.plan-status-select\.active/);
   assert.match(css, /\.plan-status-select\.paused/);
   assert.match(css, /\.plan-status-select\.ended/);
-  assert.match(css, /\.monthly-client-button/);
+  assert.match(css, /\.monthly-row:focus-visible/);
+  assert.doesNotMatch(css, /\.monthly-client-button|\.row-action/);
   assert.match(css, /\.service-quota-list article/);
   assert.match(css, /\.service-due-date input/);
   assert.match(css, /\.plan-settings-heading/);
