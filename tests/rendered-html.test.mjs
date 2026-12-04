@@ -1861,7 +1861,7 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(dashboard, /onPointerCancel=\{cancelMonthDrag\}/);
   assert.match(dashboard, /tabs\.scrollLeft = drag\.scrollLeft - distance/);
   assert.match(dashboard, /if \(!monthDragRef\.current\.moved\) return/);
-  assert.match(css, /min-width: 80px; flex: 0 0 80px/);
+  assert.match(css, /min-width: 58px; flex: 1 0 58px/);
   assert.match(css, /\.inquiry-month-tabs::-webkit-scrollbar/);
   assert.match(css, /\.inquiry-month-tabs\.is-dragging/);
   assert.match(css, /cursor: grabbing/);
