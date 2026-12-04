@@ -8,9 +8,14 @@ type SidebarCounts = {
   monthlyPlans: number;
 };
 
-type InquiryCountRow = { replyStatus?: string };
+type InquiryCountRow = { replyStatus?: string; projectType?: string };
 
 const publicPricingUrl = "https://sam22391577.github.io/samdesign-pricing/calculator/";
+
+function isSingleInquiry(item: InquiryCountRow) {
+  const projectType = item.projectType?.trim().toLowerCase();
+  return projectType !== "月方案" && projectType !== "monthly";
+}
 
 export default function AdminSidebar({
   active,
@@ -51,7 +56,7 @@ export default function AdminSidebar({
       .then((response) => response.ok ? response.json() : Promise.reject(new Error("count load failed")))
       .then((payload: { inquiries?: InquiryCountRow[]; monthlyPlans?: unknown[] }) => {
         if (cancelled) return;
-        const inquiries = payload.inquiries ?? [];
+        const inquiries = (payload.inquiries ?? []).filter(isSingleInquiry);
         setCounts({
           needsReply: inquiries.filter((item) => ["needs_reply", "client_replied"].includes(item.replyStatus ?? "")).length,
           inquiries: inquiries.length,
