@@ -1,11 +1,11 @@
-import { cleanDueDates, cleanQuotas, cleanText, d1, jsonError, paymentStatuses, planStatuses, requireMonthlyAdmin, validMonth } from "../../utils";
+import { cleanQuotas, cleanServiceDeliveries, cleanText, d1, jsonError, paymentStatuses, planStatuses, requireMonthlyAdmin, validMonth } from "../../utils";
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const denied = await requireMonthlyAdmin();
   if (denied) return denied;
   try {
     const { id } = await context.params;
-    const payload = await request.json() as { month?: string; usage?: unknown; dueDates?: unknown; paymentStatus?: string; status?: string };
+    const payload = await request.json() as { month?: string; usage?: unknown; dueDates?: unknown; serviceDeliveries?: unknown; paymentStatus?: string; status?: string };
     const month = cleanText(payload.month, 7);
     if (!validMonth(month)) return Response.json({ error: "月份格式不正確。" }, { status: 400 });
     const database = d1();
@@ -24,7 +24,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const updates: string[] = [];
     const values: unknown[] = [];
     if (payload.usage !== undefined) { updates.push("usage_json = ?"); values.push(JSON.stringify(cleanQuotas(payload.usage))); }
-    if (payload.dueDates !== undefined) { updates.push("due_dates_json = ?"); values.push(JSON.stringify(cleanDueDates(payload.dueDates))); }
+    const serviceDeliveries = payload.serviceDeliveries ?? payload.dueDates;
+    if (serviceDeliveries !== undefined) { updates.push("due_dates_json = ?"); values.push(JSON.stringify(cleanServiceDeliveries(serviceDeliveries))); }
     if (payload.paymentStatus !== undefined) {
       if (!paymentStatuses.has(payload.paymentStatus)) return Response.json({ error: "收款狀態不正確。" }, { status: 400 });
       updates.push("payment_status = ?", "paid_at = ?");
