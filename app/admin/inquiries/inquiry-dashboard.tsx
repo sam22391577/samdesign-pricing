@@ -544,8 +544,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     setDetailServicesDirty(false);
   }
 
-  async function saveDetailFinance(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function saveDetailAndClose() {
     if (!detailInquiry) return;
     const estimateLow = detailEstimateLow ? Number(detailEstimateLow) : 0;
     const estimateHigh = detailEstimateHigh ? Number(detailEstimateHigh) : 0;
@@ -558,12 +557,17 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       setLoadError("網站初估最高金額不可低於最低金額。");
       return;
     }
-    await updateInquiryFields(detailInquiry, { estimateLow, estimateHigh, budgetValue });
-  }
-
-  async function saveDetailNote() {
-    if (!detailInquiry) return;
-    await updateInquiryFields(detailInquiry, { note: detailNoteDraft });
+    const note = detailNoteDraft.trim();
+    const hasChanges = estimateLow !== detailInquiry.estimateLow
+      || estimateHigh !== detailInquiry.estimateHigh
+      || budgetValue !== detailInquiry.budgetValue
+      || note !== detailInquiry.note;
+    if (!hasChanges) {
+      setDetailInquiryId(null);
+      return;
+    }
+    const updated = await updateInquiryFields(detailInquiry, { estimateLow, estimateHigh, budgetValue, note });
+    if (updated) setDetailInquiryId(null);
   }
 
   async function saveDetailContact(event: FormEvent<HTMLFormElement>) {
@@ -852,17 +856,15 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                 <ul className="quick-detail-summary">{detailInquiry.summary.slice(0, 3).map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul>
               </section>
               <section className="quick-detail-section">
-                <div className="quick-detail-section-heading"><div><span>單次案件</span><h3>金額與備註</h3></div></div>
-                <form className="quick-finance-form" onSubmit={(event) => { void saveDetailFinance(event); }}>
+                <div className="quick-detail-section-heading"><div><span>按完成儲存</span><h3>金額與備註</h3></div></div>
+                <div className="quick-finance-form">
                   <div className="quick-money-grid"><label><span>初估最低</span><input type="number" min="0" step="100" value={detailEstimateLow} onChange={(event) => setDetailEstimateLow(event.target.value)} /></label><label><span>初估最高</span><input type="number" min="0" step="100" value={detailEstimateHigh} onChange={(event) => setDetailEstimateHigh(event.target.value)} /></label><label><span>客戶預算</span><input type="number" min="0" step="100" value={detailBudget} onChange={(event) => setDetailBudget(event.target.value)} /></label></div>
-                  <button className="quick-section-save" type="submit" disabled={updatingStatuses.has(detailInquiry.id)}>儲存金額</button>
-                </form>
+                </div>
                 <label className="quick-note-field"><span>內部備註</span><textarea rows={4} value={detailNoteDraft} onChange={(event) => setDetailNoteDraft(event.target.value)} placeholder="記錄客戶回覆或待確認事項" /></label>
-                <button className="quick-section-save" type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => { void saveDetailNote(); }}>儲存備註</button>
               </section>
             </div>
             <footer className="quick-detail-footer">
-              <button className="quick-detail-primary" type="button" onClick={() => setDetailInquiryId(null)}>完成</button>
+              <button className="quick-detail-primary" type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => { void saveDetailAndClose(); }}>{updatingStatuses.has(detailInquiry.id) ? "儲存中…" : "完成"}</button>
             </footer>
           </aside>
         </div>
