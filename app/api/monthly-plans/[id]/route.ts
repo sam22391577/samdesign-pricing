@@ -9,6 +9,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const updates: string[] = [];
     const values: unknown[] = [];
     let quotaUpdate: { json: string; effectiveMonth: string } | null = null;
+    if (payload.contact !== undefined) {
+      updates.push("contact = ?"); values.push(cleanText(payload.contact, 180));
+    }
     if (payload.planName !== undefined) {
       const value = cleanText(payload.planName, 100);
       if (!value) return Response.json({ error: "方案名稱不可空白。" }, { status: 400 });
