@@ -340,7 +340,10 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       frame = window.requestAnimationFrame(() => {
         const activeMonth = tabs.querySelector<HTMLElement>('[aria-selected="true"]');
         if (!activeMonth) return;
-        const centeredLeft = activeMonth.offsetLeft - (tabs.clientWidth - activeMonth.offsetWidth) / 2;
+        const tabsRect = tabs.getBoundingClientRect();
+        const activeRect = activeMonth.getBoundingClientRect();
+        const activeCenter = activeRect.left - tabsRect.left + tabs.scrollLeft + activeRect.width / 2;
+        const centeredLeft = activeCenter - tabs.clientWidth / 2;
         tabs.scrollTo({ left: Math.max(0, centeredLeft), behavior: "auto" });
       });
     };
