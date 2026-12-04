@@ -1928,10 +1928,13 @@ test("single inquiry drawer shows editable service items in the requirement summ
   assert.match(dashboard, /availableInquiryServices/);
   assert.match(dashboard, /addDetailService\(event\.target\.value\)/);
   assert.match(dashboard, /removeDetailService\(item\.service\)/);
-  assert.match(dashboard, /serviceDeliveries: detailServicesDraft/);
+  assert.match(dashboard, /autoSaveDetailServices\(nextItems\)/);
+  assert.match(dashboard, /serviceDeliveries: nextItems/);
   assert.match(dashboard, /aria-label=\{`\$\{item\.service\} 交付日期`\}/);
   assert.match(dashboard, /aria-label=\{`\$\{item\.service\} 交付狀態`\}/);
-  assert.match(dashboard, /儲存服務項目/);
+  assert.match(dashboard, /變更會自動儲存/);
+  assert.match(dashboard, /正在自動儲存…/);
+  assert.doesNotMatch(dashboard, /儲存服務項目|detailServicesDirty|saveDetailServices/);
   for (const service of ["網站橫幅／活動主視覺", "IG／FB 社群圖文", "影片封面／YouTube 縮圖", "商品主圖套版", "活動／促銷海報", "傳單／宣傳單", "菜單設計", "名片／會員卡", "Resize", "修圖／去背", "簡報／版型模板", "需求待確認"]) {
     assert.match(serviceOptions, new RegExp(service.replace(/[／]/g, "／")));
   }
@@ -1942,7 +1945,7 @@ test("single inquiry drawer shows editable service items in the requirement summ
   assert.match(detailApi, /請至少選擇一個服務項目/);
   assert.match(css, /\.quick-service-list/);
   assert.match(css, /\.quick-service-controls/);
-  assert.match(css, /\.quick-section-save/);
+  assert.doesNotMatch(css, /\.quick-section-save/);
 });
 
 test("inquiry backend stores reply tracking and follow-up schedule fields", async () => {
