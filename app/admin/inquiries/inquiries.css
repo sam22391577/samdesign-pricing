@@ -186,6 +186,10 @@
 .inquiry-month-tabs button::after { content: ""; position: absolute; right: 6px; bottom: 0; left: 6px; height: 3px; border-radius: 3px 3px 0 0; background: transparent; }
 .inquiry-month-tabs button:hover, .inquiry-month-tabs button.is-active { color: var(--admin-sage-dark); }
 .inquiry-month-tabs button.is-active::after { background: var(--admin-sage-dark); }
+@media (hover: hover) and (pointer: fine) {
+  .inquiry-month-tabs, .inquiry-month-tabs button { cursor: grab; }
+  .inquiry-month-tabs.is-dragging, .inquiry-month-tabs.is-dragging button { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+}
 
 .metric-grid { display: grid; margin: 0 0 22px; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: 13px; }
 .metric-card { position: relative; display: grid; width: 100%; min-height: 130px; padding: 19px; grid-template-columns: 38px minmax(0, 1fr); align-items: start; gap: 14px; overflow: hidden; border: 1px solid var(--admin-line); border-radius: 15px; color: var(--admin-ink); background: var(--admin-paper); box-shadow: 0 9px 26px rgba(65,50,37,.035); font-family: inherit; text-align: left; }
