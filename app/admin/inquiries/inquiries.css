@@ -259,6 +259,11 @@
 .active-filter-bar .clear-filter-button:hover { color: #3f5646; }
 
 .single-request-list { display: flex; flex-direction: column; }
+.inquiry-year-groups { display: flex; flex-direction: column; }
+.inquiry-year-month + .inquiry-year-month { border-top: 1px solid var(--admin-line); }
+.inquiry-year-month-heading { display: flex; min-height: 48px; padding: 10px 20px; align-items: center; justify-content: space-between; gap: 12px; background: var(--admin-paper-warm); }
+.inquiry-year-month-heading h3 { margin: 0; color: var(--admin-ink); font-family: "Noto Serif TC", Georgia, serif; font-size: .95rem; }
+.inquiry-year-month-heading span { color: var(--admin-muted); font-size: .8125rem; font-weight: 700; }
 .single-request-row { display: grid; min-height: 92px; padding: 16px 20px; grid-template-columns: minmax(170px, 1.05fr) minmax(180px, 1.1fr) minmax(145px, .78fr) minmax(140px, .72fr) auto auto; align-items: center; gap: 14px; border-bottom: 1px solid var(--admin-line); cursor: pointer; transition: background .15s ease; }
 .single-request-row:last-child { border-bottom: 0; }
 .single-request-row:hover { background: var(--admin-paper-warm); }
@@ -1397,6 +1402,7 @@
   .metric-card > div > strong { margin-top: 7px; font-size: 1.65rem; }
   .metric-card > div > small { align-items: flex-start; flex-direction: column; }
   .single-request-row { padding: 16px; grid-template-columns: 1fr auto; gap: 13px; }
+  .inquiry-year-month-heading { padding-right: 16px; padding-left: 16px; }
   .single-request-client, .single-request-services, .single-request-delivery, .single-request-payment { grid-column: 1 / -1; }
   .single-request-row .status-editor { grid-column: 1; }
   .single-request-edit { grid-column: 2; justify-self: end; }
