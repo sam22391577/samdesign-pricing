@@ -182,7 +182,7 @@
 .inquiry-month-tabs::-webkit-scrollbar { height: 6px; }
 .inquiry-month-tabs::-webkit-scrollbar-track { border-radius: 999px; background: #eeeae4; }
 .inquiry-month-tabs::-webkit-scrollbar-thumb { border-radius: 999px; background: #a89d93; }
-.inquiry-month-tabs button { position: relative; min-width: 80px; flex: 0 0 80px; min-height: 47px; padding: 0 8px 12px; border: 0; color: #777068; background: transparent; font-size: .875rem; font-weight: 700; white-space: nowrap; scroll-snap-align: center; cursor: pointer; }
+.inquiry-month-tabs button { position: relative; min-width: 58px; flex: 1 0 58px; min-height: 47px; padding: 0 8px 12px; border: 0; color: #777068; background: transparent; font-size: .875rem; font-weight: 700; white-space: nowrap; scroll-snap-align: center; cursor: pointer; }
 .inquiry-month-tabs button::after { content: ""; position: absolute; right: 6px; bottom: 0; left: 6px; height: 3px; border-radius: 3px 3px 0 0; background: transparent; }
 .inquiry-month-tabs button:hover, .inquiry-month-tabs button.is-active { color: var(--admin-sage-dark); }
 .inquiry-month-tabs button.is-active::after { background: var(--admin-sage-dark); }
