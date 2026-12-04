@@ -85,17 +85,14 @@ export async function GET(request: Request) {
         WHERE p.start_month <= ? AND (p.end_month IS NULL OR p.end_month >= ?)`)
         .bind(yearStart, yearEnd, yearEnd, yearStart).all<YearlyPlanRow>(),
     ]);
-    const newPlanIds = new Set<string>();
-    const activePlanIds = new Set<string>();
-    const pausedPlanIds = new Set<string>();
-    const endedPlanIds = new Set<string>();
-    const unpaidPlanIds = new Set<string>();
+    const yearlyCounts = { newCount: 0, activeCount: 0, pausedCount: 0, endedCount: 0, unpaidCount: 0 };
     yearlyPlans.results.forEach((row) => {
-      if (row.status === "new") newPlanIds.add(row.planId);
-      if (row.status === "active") activePlanIds.add(row.planId);
-      if (row.status === "paused") pausedPlanIds.add(row.planId);
-      if (row.status === "ended") endedPlanIds.add(row.planId);
-      if (row.cycleMonth && row.paymentStatus !== "paid" && row.status !== "ended") unpaidPlanIds.add(row.planId);
+      if (!row.cycleMonth) return;
+      if (row.status === "new") yearlyCounts.newCount += 1;
+      if (row.status === "active") yearlyCounts.activeCount += 1;
+      if (row.status === "paused") yearlyCounts.pausedCount += 1;
+      if (row.status === "ended") yearlyCounts.endedCount += 1;
+      if (row.paymentStatus !== "paid" && row.status !== "ended") yearlyCounts.unpaidCount += 1;
     });
     return Response.json({
       month: requestedMonth,
@@ -104,11 +101,7 @@ export async function GET(request: Request) {
       clients: clients.results,
       yearlySummary: {
         year: selectedYear,
-        newCount: newPlanIds.size,
-        activeCount: activePlanIds.size,
-        pausedCount: pausedPlanIds.size,
-        endedCount: endedPlanIds.size,
-        unpaidCount: unpaidPlanIds.size,
+        ...yearlyCounts,
       },
       yearlyRecords: yearlyPlans.results.map((row) => ({
         planId: row.planId,
