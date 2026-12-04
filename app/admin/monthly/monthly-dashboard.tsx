@@ -27,6 +27,11 @@ const money = new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD
 const planLabels: Record<PlanStatus, string> = { new: "新需求", active: "進行中", paused: "暫緩", ended: "已完成" };
 const paymentLabels: Record<PaymentStatus, string> = { unpaid: "未付款", deposit: "已交訂金", paid: "已支付全額" };
 const summaryFilterLabels: Record<SummaryFilter, string> = { new: "新需求", active: "合作中", paused: "暫緩", ended: "已結束", unpaid: "待收款" };
+const monthlyPlanRules = [
+  { name: "小資方案", description: "日常更新・3～5 組設計" },
+  { name: "輕量方案", description: "穩定經營・6～7 組設計" },
+  { name: "標準方案", description: "長期配合・8～10 組設計" },
+] as const;
 
 function currentMonth() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit" }).format(new Date());
@@ -468,7 +473,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
             <label><span>客戶名稱</span><input name="clientName" required maxLength={80} placeholder="例如：王小姐" /></label>
             <label><span>品牌／公司（選填）</span><input name="company" maxLength={120} placeholder="可留空" /></label>
             <label className="wide"><span>聯絡方式（選填）</span><input name="contact" maxLength={180} placeholder="LINE、電話或 Email" /></label>
-            <label><span>方案名稱</span><input name="planName" required placeholder="例如：社群內容月方案" /></label>
+            <label><span>方案名稱</span><select name="planName" required defaultValue=""><option value="" disabled>選擇既有方案</option>{monthlyPlanRules.map((rule) => <option key={rule.name} value={rule.name}>{rule.name}｜{rule.description}</option>)}</select></label>
             <label><span>每月費用</span><input name="monthlyFee" required type="number" min="0" step="100" placeholder="30000" /></label>
             <PlanPeriodDateFields startMonth={createStartMonth} />
             <label><span>每月收款日</span><input name="paymentDay" required type="number" min="1" max="28" defaultValue="5" /></label>
@@ -512,17 +517,17 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
             }) : <p className="drawer-empty">尚未加入服務項目。</p>}</div>
             {quotaDirty && <div className="service-save-bar"><span>將從 {monthLabel(month)}起套用，舊月份不變。</span><button type="button" disabled={busy} onClick={saveQuotas}>{busy ? "儲存中…" : "儲存服務項目"}</button></div>}
           </section>
-          <details className="plan-settings">
-            <summary><span><strong>方案設定</strong><small>月費、收款日與合作期間</small></span><b><span className="settings-open-label">展開</span><span className="settings-close-label">收合</span></b></summary>
+          <section className="plan-settings" aria-labelledby="plan-settings-title">
+            <div className="plan-settings-heading"><span><strong id="plan-settings-title">方案設定</strong><small>月費、收款日與合作期間</small></span></div>
             <form className="plan-editor" key={`${selected.id}:${selected.startMonth}:${selected.endMonth || ""}`} onSubmit={updatePlan}>
-              <label><span>方案名稱</span><input name="planName" defaultValue={selected.planName} required /></label>
+              <label><span>方案名稱</span><select name="planName" defaultValue={monthlyPlanRules.some((rule) => rule.name === selected.planName) ? selected.planName : ""} required><option value="" disabled>{monthlyPlanRules.some((rule) => rule.name === selected.planName) ? "選擇既有方案" : `請重新選擇（目前：${selected.planName}）`}</option>{monthlyPlanRules.map((rule) => <option key={rule.name} value={rule.name}>{rule.name}｜{rule.description}</option>)}</select></label>
               <div><label><span>月費</span><input name="monthlyFee" type="number" min="0" step="100" defaultValue={selected.monthlyFee} /></label><label><span>收款日</span><input name="paymentDay" type="number" min="1" max="28" defaultValue={selected.paymentDay} /></label></div>
               <PlanPeriodDateFields startMonth={selected.startMonth} endMonth={selected.endMonth} />
               <p className="plan-period-note">合作狀態依月份自動顯示；合作期間內回看皆會顯示「合作中」。</p>
               <button type="submit" disabled={busy}>儲存方案設定</button>
             </form>
             <section className="delete-plan-section"><div><strong>刪除月方案</strong><small>方案與每月紀錄會一併刪除。</small></div><button className={deleteArmed ? "is-armed" : ""} type="button" disabled={busy} onClick={deletePlan}>{deleteArmed ? "再次確認刪除" : "刪除月方案"}</button></section>
-          </details>
+          </section>
           <footer className="drawer-close-footer"><button type="button" onClick={() => setSelectedId(null)}>完成</button></footer>
         </aside>
       </div>}
