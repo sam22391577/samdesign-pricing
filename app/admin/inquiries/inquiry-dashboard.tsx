@@ -116,6 +116,11 @@ const availableInquiryServices = manualServiceGroups.flatMap((group) => [...grou
 
 const currency = new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", maximumFractionDigits: 0 });
 
+function isSingleInquiry(row: Pick<ApiInquiry, "projectType">) {
+  const projectType = row.projectType.trim().toLowerCase();
+  return projectType !== "月方案" && projectType !== "monthly";
+}
+
 function safeStringArray(value: string) {
   try {
     const parsed = JSON.parse(value);
@@ -278,7 +283,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       })
       .then((payload) => {
         if (cancelled) return;
-        const persistedInquiries = (payload.inquiries ?? []).map(toInquiry);
+        const persistedInquiries = (payload.inquiries ?? []).filter(isSingleInquiry).map(toInquiry);
         if (persistedInquiries.length > 0 || !previewMode) {
           setInquiries(persistedInquiries);
         }
