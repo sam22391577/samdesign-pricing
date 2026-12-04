@@ -82,6 +82,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       estimateHigh?: number;
       budget?: number | null;
       servicesJson?: string;
+      contact?: string;
     };
     const updates: string[] = [];
     const values: unknown[] = [];
@@ -170,6 +171,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (services.length === 0) return Response.json({ error: "請至少選擇一個服務項目。" }, { status: 400 });
       updates.push("services_json = ?");
       values.push(JSON.stringify(services));
+    }
+    if (payload.contact !== undefined) {
+      const contact = payload.contact.trim().slice(0, 180);
+      if (!contact) return Response.json({ error: "聯絡方式不可空白。" }, { status: 400 });
+      updates.push("contact = ?");
+      values.push(contact);
     }
     if (updates.length === 0) return Response.json({ error: "沒有可更新的欄位。" }, { status: 400 });
 
