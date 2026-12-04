@@ -1797,7 +1797,11 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(dashboard, /aria-label=\{`開啟 \$\{inquiry\.client\} 的單次需求編輯`\}/);
   assert.match(dashboard, /closest\("button, select, input, a"\)/);
   assert.doesNotMatch(dashboard, /查看完整內容|href=\{`\/admin\/inquiries\/\$\{/);
-  assert.match(dashboard, /className="quick-detail-primary"[\s\S]*?>完成<\/button>/);
+  assert.match(dashboard, /function saveDetailAndClose\(\)/);
+  assert.match(dashboard, /const hasChanges = estimateLow !== detailInquiry\.estimateLow/);
+  assert.match(dashboard, /updateInquiryFields\(detailInquiry, \{ estimateLow, estimateHigh, budgetValue, note \}\)/);
+  assert.match(dashboard, /className="quick-detail-primary"[\s\S]*?saveDetailAndClose\(\)/);
+  assert.match(dashboard, /按完成儲存/);
   assert.match(dashboard, />下載資料<\/button>/);
   assert.match(dashboard, /<span>服務項目<\/span>/);
   assert.match(dashboard, /<small>最近交期<\/small>/);
@@ -1812,8 +1816,7 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(dashboard, /detailEstimateLow/);
   assert.match(dashboard, /detailEstimateHigh/);
   assert.match(dashboard, /detailBudget/);
-  assert.match(dashboard, />儲存金額<\/button>/);
-  assert.match(dashboard, />儲存備註<\/button>/);
+  assert.doesNotMatch(dashboard, />儲存金額<\/button>|>儲存備註<\/button>|saveDetailFinance|saveDetailNote/);
   for (const label of ["新需求", "報價洽談", "合作確認", "製作中", "交付中", "已完成", "確認客戶需求", "製作正式報價", "等待訂金", "等待客戶提供素材", "寄送初稿", "寄送修改稿", "等待尾款", "交付成品", "完成並結案", "暫緩追蹤", "未合作", "封存案件"]) {
     assert.match(workflow, new RegExp(label));
   }
