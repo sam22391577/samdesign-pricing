@@ -1394,6 +1394,8 @@
   .inquiry-main { padding: 22px 18px 36px; }
   .inquiry-month-tabs-panel { align-items: stretch; flex-direction: column; gap: 0; }
   .inquiry-month-year-switcher { justify-content: space-between; }
+  .inquiry-month-tabs { display: grid; width: 100%; max-width: 100%; padding-bottom: 10px; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; }
+  .inquiry-month-tabs button { min-width: 0; padding-right: 4px; padding-left: 4px; }
   .metric-grid { grid-template-columns: repeat(2, 1fr); }
   .admin-header { align-items: center; }
   .admin-search { width: 230px; }
@@ -1415,7 +1417,8 @@
   .admin-search { width: 100%; }
   .primary-admin-button { white-space: nowrap; }
   .inquiry-month-tabs-panel { margin-top: 20px; padding-right: 10px; padding-left: 10px; }
-  .inquiry-month-tabs button { flex-basis: 54px; }
+  .inquiry-month-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .inquiry-month-tabs button { width: 100%; min-width: 0; }
   .metric-grid { grid-template-columns: 1fr 1fr; }
   .metric-card { min-height: 134px; padding: 15px; grid-template-columns: 30px minmax(0, 1fr); gap: 9px; }
   .metric-icon { width: 30px; height: 30px; border-radius: 9px; font-size: .7rem; }
