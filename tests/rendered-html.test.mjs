@@ -1844,6 +1844,8 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(css, /\.metric-card\.is-clickable/);
   assert.match(css, /\.inquiry-month-tabs-panel/);
   assert.match(css, /\.inquiry-month-tabs button\.is-active::after/);
+  assert.match(css, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
+  assert.match(css, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.quick-detail-panel \{[^}]*width: min\(560px/);
   assert.match(css, /\.drawer-common-controls \{/);
   assert.match(css, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
