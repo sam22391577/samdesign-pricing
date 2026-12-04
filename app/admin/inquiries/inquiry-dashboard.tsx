@@ -73,6 +73,11 @@ type MetricCustomerItem = {
   inquiry: Inquiry;
 };
 
+type InquiryMonthGroup = {
+  month: string;
+  inquiries: Inquiry[];
+};
+
 // Preview mode intentionally starts empty. Inquiry examples previously used realistic
 // contact details, which should not be published in a public source repository.
 const sampleInquiries: Inquiry[] = [];
@@ -361,6 +366,18 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const metricLabels: Record<MetricView, string> = { new: "新需求", active: "進行中", done: "已完成" };
   const activeMetricItems = selectedMetric ? metricItems[selectedMetric] : [];
   const visibleInquiries = selectedMetric ? activeMetricItems.map((item) => item.inquiry) : filteredInquiries;
+  const yearlyMetricGroups = (() => {
+    if (monthSelected || !selectedMetric) return [] as InquiryMonthGroup[];
+    const grouped = new Map<string, Inquiry[]>();
+    activeMetricItems.forEach(({ inquiry }) => {
+      const inquiryMonth = taipeiDateKey(inquiry.submittedTime).slice(0, 7);
+      grouped.set(inquiryMonth, [...(grouped.get(inquiryMonth) || []), inquiry]);
+    });
+    return Array.from(grouped, ([month, groupedInquiries]) => ({
+      month,
+      inquiries: groupedInquiries.sort((left, right) => right.submittedTime - left.submittedTime),
+    })).sort((left, right) => right.month.localeCompare(left.month));
+  })();
   const todayParts = new Intl.DateTimeFormat("zh-TW", {
     timeZone: "Asia/Taipei",
     year: "numeric",
@@ -395,6 +412,38 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   function openInquiryDetail(inquiry: Inquiry) {
     setDetailInquiryId(inquiry.id);
+  }
+
+  function renderInquiryRow(inquiry: Inquiry) {
+    return (
+      <article
+        className="single-request-row"
+        key={inquiry.id}
+        tabIndex={0}
+        aria-label={`開啟 ${inquiry.client} 的單次需求編輯`}
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest("button, select, input, a")) return;
+          openInquiryDetail(inquiry);
+        }}
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+          event.preventDefault();
+          openInquiryDetail(inquiry);
+        }}
+      >
+        <button className="single-request-client" type="button" onClick={() => openInquiryDetail(inquiry)} aria-label={`查看 ${inquiry.client} 的需求`}>
+          <span className="client-avatar">{inquiry.client.slice(0, 1)}</span>
+          <span><strong>{inquiry.client}</strong><small>{inquiry.company}</small></span>
+        </button>
+        <span className="single-request-services"><small>服務項目</small><strong>{inquiry.services.slice(0, 2).join("、") || "需求待確認"}</strong>{inquiry.services.length > 2 && <em>另有 {inquiry.services.length - 2} 項</em>}</span>
+        <label className="single-request-delivery"><small>最近交期</small><input type="date" value={inquiry.deliveryDueDate} disabled={updatingStatuses.has(inquiry.id)} onChange={(event) => { void updateInquiryFields(inquiry, { deliveryDueDate: event.target.value }); }} aria-label={`${inquiry.client} 最近交期`} /></label>
+        <label className={`single-request-payment is-${inquiry.paymentStatus}`}><small>收款狀態</small><select value={inquiry.paymentStatus} disabled={updatingStatuses.has(inquiry.id)} onChange={(event) => { void updateInquiryFields(inquiry, { paymentStatus: event.target.value as PaymentStatus }); }} aria-label={`${inquiry.client} 收款狀態`}>
+          {(Object.keys(paymentStatusLabels) as PaymentStatus[]).map((status) => <option key={status} value={status}>{paymentStatusLabels[status]}</option>)}
+        </select></label>
+        <StatusEditor inquiry={inquiry} updating={updatingStatuses.has(inquiry.id)} onChange={(status) => updateInquiryStatus(inquiry, status)} />
+        <button className="single-request-edit" type="button" onClick={() => openInquiryDetail(inquiry)}>編輯</button>
+      </article>
+    );
   }
 
   async function copyContact(inquiry: Inquiry) {
@@ -641,7 +690,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
         <section className="response-panel" id="customer-list" aria-live="polite">
           <div className="panel-heading">
-            <div><h2>{selectedMetric ? `${monthSelected ? `${Number(selectedMonth.slice(5))} 月` : "全年"}${metricLabels[selectedMetric]}` : monthSelected ? `${Number(selectedMonth.slice(5))} 月客戶與需求` : "全年統計"}</h2><span>{!monthSelected && !selectedMetric ? "點選狀態查看案件" : `${visibleInquiries.length} 筆`}</span></div>
+            <div><h2>{selectedMetric ? `${monthSelected ? `${Number(selectedMonth.slice(5))} 月` : "全年"}${metricLabels[selectedMetric]}明細` : monthSelected ? `${Number(selectedMonth.slice(5))} 月客戶與需求` : "全年統計"}</h2><span>{!monthSelected && !selectedMetric ? "點選狀態查看案件" : !monthSelected && selectedMetric ? `${visibleInquiries.length} 筆紀錄` : `${visibleInquiries.length} 筆`}</span></div>
             <div className="panel-tools">
               {selectedMetric ? <button className="metric-return-button" type="button" onClick={() => setSelectedMetric(null)}>{monthSelected ? "返回月份清單" : "返回全年統計"}</button> : monthSelected ? <><div className="filter-control">
                 <button className={filterOpen || extraFilterCount > 0 ? "is-active" : ""} type="button" aria-expanded={filterOpen} aria-controls="inquiry-filter-menu" onClick={() => setFilterOpen((current) => !current)}>
@@ -686,35 +735,14 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
           )}
 
           <div className="single-request-list" id="metric-customer-list">
-            {(!monthSelected && !selectedMetric) ? <div className="empty-responses inquiry-year-overview"><span>◎</span><strong>目前顯示全年統計</strong><small>點選上方狀態查看全年案件，或選擇月份查看當月需求。</small></div> : visibleInquiries.map((inquiry) => (
-              <article
-                className="single-request-row"
-                key={inquiry.id}
-                tabIndex={0}
-                aria-label={`開啟 ${inquiry.client} 的單次需求編輯`}
-                onClick={(event) => {
-                  if ((event.target as HTMLElement).closest("button, select, input, a")) return;
-                  openInquiryDetail(inquiry);
-                }}
-                onKeyDown={(event) => {
-                  if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
-                  event.preventDefault();
-                  openInquiryDetail(inquiry);
-                }}
-              >
-                <button className="single-request-client" type="button" onClick={() => openInquiryDetail(inquiry)} aria-label={`查看 ${inquiry.client} 的需求`}>
-                  <span className="client-avatar">{inquiry.client.slice(0, 1)}</span>
-                  <span><strong>{inquiry.client}</strong><small>{inquiry.company}</small></span>
-                </button>
-                <span className="single-request-services"><small>服務項目</small><strong>{inquiry.services.slice(0, 2).join("、") || "需求待確認"}</strong>{inquiry.services.length > 2 && <em>另有 {inquiry.services.length - 2} 項</em>}</span>
-                <label className="single-request-delivery"><small>最近交期</small><input type="date" value={inquiry.deliveryDueDate} disabled={updatingStatuses.has(inquiry.id)} onChange={(event) => { void updateInquiryFields(inquiry, { deliveryDueDate: event.target.value }); }} aria-label={`${inquiry.client} 最近交期`} /></label>
-                <label className={`single-request-payment is-${inquiry.paymentStatus}`}><small>收款狀態</small><select value={inquiry.paymentStatus} disabled={updatingStatuses.has(inquiry.id)} onChange={(event) => { void updateInquiryFields(inquiry, { paymentStatus: event.target.value as PaymentStatus }); }} aria-label={`${inquiry.client} 收款狀態`}>
-                  {(Object.keys(paymentStatusLabels) as PaymentStatus[]).map((status) => <option key={status} value={status}>{paymentStatusLabels[status]}</option>)}
-                </select></label>
-                <StatusEditor inquiry={inquiry} updating={updatingStatuses.has(inquiry.id)} onChange={(status) => updateInquiryStatus(inquiry, status)} />
-                <button className="single-request-edit" type="button" onClick={() => openInquiryDetail(inquiry)}>編輯</button>
-              </article>
-            ))}
+            {(!monthSelected && !selectedMetric) ? <div className="empty-responses inquiry-year-overview"><span>◎</span><strong>目前顯示全年統計</strong><small>點選上方狀態查看全年案件，或選擇月份查看當月需求。</small></div> : (!monthSelected && selectedMetric) ? (
+              <div className="inquiry-year-groups">
+                {yearlyMetricGroups.map((group) => <section className="inquiry-year-month" key={group.month}>
+                  <header className="inquiry-year-month-heading"><h3>{Number(group.month.slice(5))} 月</h3><span>{group.inquiries.length} 筆</span></header>
+                  <div className="inquiry-year-month-list">{group.inquiries.map(renderInquiryRow)}</div>
+                </section>)}
+              </div>
+            ) : visibleInquiries.map(renderInquiryRow)}
             {(monthSelected || selectedMetric) && visibleInquiries.length === 0 && <div className="empty-responses"><span>⌕</span><strong>{selectedMetric ? "目前沒有符合的單次需求" : "找不到符合的單次需求"}</strong><small>{selectedMetric ? "可返回目前期間查看其他案件。" : "試著清除搜尋文字或切換篩選條件。"}</small></div>}
           </div>
         </section>
