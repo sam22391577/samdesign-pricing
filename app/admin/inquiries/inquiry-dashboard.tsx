@@ -271,6 +271,7 @@ function StatusEditor({ inquiry, updating, onChange }: { inquiry: Inquiry; updat
 
 export default function InquiryDashboard({ displayName, previewMode }: { displayName: string; previewMode: boolean }) {
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const monthTabsRef = useRef<HTMLDivElement>(null);
   const [inquiries, setInquiries] = useState<Inquiry[]>(() => previewMode ? sampleInquiries : []);
   const [monthlyPlanCount, setMonthlyPlanCount] = useState(0);
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
@@ -329,6 +330,28 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     window.addEventListener("keydown", focusSearch);
     return () => window.removeEventListener("keydown", focusSearch);
   }, []);
+
+  useEffect(() => {
+    const tabs = monthTabsRef.current;
+    if (!tabs || !monthSelected) return;
+    let frame = 0;
+    const revealSelectedMonth = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const activeMonth = tabs.querySelector<HTMLElement>('[aria-selected="true"]');
+        if (!activeMonth) return;
+        const centeredLeft = activeMonth.offsetLeft - (tabs.clientWidth - activeMonth.offsetWidth) / 2;
+        tabs.scrollTo({ left: Math.max(0, centeredLeft), behavior: "auto" });
+      });
+    };
+    revealSelectedMonth();
+    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(revealSelectedMonth);
+    resizeObserver?.observe(tabs);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      resizeObserver?.disconnect();
+    };
+  }, [monthSelected, selectedMonth]);
 
   useEffect(() => {
     function closeQuickDetail(event: KeyboardEvent) {
@@ -744,7 +767,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
             <strong>{selectedYear} 年</strong>
             <button type="button" onClick={() => { setSelectedMetric(null); setSelectedMonth(setMonthYear(selectedMonth, selectedYear + 1)); }}>下一年</button>
           </div>
-          <div className="inquiry-month-tabs" role="tablist" aria-label={`${selectedYear} 年單次需求月份`}>
+          <div ref={monthTabsRef} className="inquiry-month-tabs" role="tablist" aria-label={`${selectedYear} 年單次需求月份`}>
             {monthTabs.map((value, index) => <button
               key={value}
               className={monthSelected && selectedMonth === value ? "is-active" : ""}
