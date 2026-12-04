@@ -1779,7 +1779,7 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(dashboard, /updateInquiryStatus\(detailInquiry, event\.target\.value as InquiryStatus\)/);
   assert.doesNotMatch(dashboard, /變更安排|quickWorkflowOpen|套用安排|name="nextAction"|>其他處理</);
   assert.doesNotMatch(dashboard, /followUpPresets\.map|追蹤時間設為3 天後|追蹤時間設為5 天後/);
-  assert.match(dashboard, /<span>追蹤日期<\/span>/);
+  assert.doesNotMatch(dashboard, /<span>追蹤日期<\/span>|已安排處理|ReplyStatusBadge/);
   assert.doesNotMatch(dashboard, /relatedInquiries|這位客戶另有/);
   assert.doesNotMatch(dashboard, /這位客戶的歷史需求|寄送 Email|<h3>聯絡與負責<\/h3>/);
   assert.match(dashboard, /detailInquiry\.summary\.slice\(0, 3\)/);
@@ -1832,8 +1832,8 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(css, /\.inquiry-month-tabs-panel/);
   assert.match(css, /\.inquiry-month-tabs button\.is-active::after/);
   assert.match(css, /\.quick-detail-panel \{[^}]*width: min\(560px/);
-  assert.match(css, /\.reply-needs_reply \{/);
   assert.match(css, /\.drawer-common-controls \{/);
+  assert.match(css, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.drawer-field > input, \.drawer-field > select/);
   assert.doesNotMatch(dashboard, /priorityFilter|priority-dot|優先順序/);
 });
@@ -1863,16 +1863,13 @@ test("single requests persist their own delivery date and payment status", async
   assert.doesNotMatch(dashboard, /monthlyCycles|monthly_plans|monthly_cycles|paymentDay|本月額度|每月費用|開始月份|結束月份/);
 });
 
-test("admin follow-up scheduling uses calendar dates", async () => {
+test("single request workflow no longer uses follow-up dates", async () => {
   const dashboard = await readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8");
 
-  assert.match(dashboard, /function followUpDateToIso\(value: string\)/);
-  assert.match(dashboard, /T09:00:00\+08:00/);
-  assert.match(dashboard, /追蹤日期/);
-  assert.match(dashboard, /type="date"/);
-  assert.doesNotMatch(dashboard, /type="datetime-local"|toDateTimeLocalValue/);
-  assert.match(dashboard, /nextFollowUpAt: event\.target\.value \? followUpDateToIso\(event\.target\.value\) : ""/);
-  assert.doesNotMatch(dashboard, /quickDateOpen|調整日期|followUpPreset/);
+  assert.doesNotMatch(dashboard, /追蹤日期|followUpDateToIso|toDateInputValue|nextFollowUpTime|isInquiryOverdue|已安排處理|ReplyStatusBadge/);
+  assert.doesNotMatch(dashboard, /"下次追蹤"/);
+  assert.match(dashboard, /activeFilter === "todo" && \["needs_reply", "client_replied"\]\.includes\(inquiry\.replyStatus\)/);
+  assert.match(dashboard, /return urgency\(left\) - urgency\(right\) \|\| right\.submittedTime - left\.submittedTime/);
 });
 
 test("single inquiry drawer shows editable service items in the requirement summary", async () => {
@@ -1988,7 +1985,7 @@ test("new inquiries start without an automatic follow-up date", async () => {
   for (const source of [listApi, dashboard, workflow]) {
     assert.doesNotMatch(source, /defaultFollowUpAt|defaultNextFollowUpAt|getSuggestedFollowUpAt|followUpDays|followUpPresets|[0-9]+ 天後/);
   }
-  assert.match(dashboard, /nextFollowUpAt: event\.target\.value \? followUpDateToIso\(event\.target\.value\) : ""/);
+  assert.doesNotMatch(dashboard, /nextFollowUpAt|followUpDateToIso|追蹤日期/);
   assert.match(dashboard, /尚未安排/);
 });
 
@@ -2298,7 +2295,14 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /removeQuotaService\(service\)/);
   assert.match(dashboard, /body: JSON\.stringify\(\{ quotas: quotaDraft, effectiveMonth: month \}\)/);
   assert.match(dashboard, /selected\.dueDates\[service\]/);
-  assert.match(dashboard, /<details className="plan-settings">/);
+  assert.doesNotMatch(dashboard, /<details className="plan-settings">|settings-open-label|settings-close-label/);
+  assert.match(dashboard, /<section className="plan-settings" aria-labelledby="plan-settings-title">/);
+  assert.match(dashboard, /const monthlyPlanRules = \[/);
+  assert.match(dashboard, /小資方案[\s\S]*?3～5 組設計/);
+  assert.match(dashboard, /輕量方案[\s\S]*?6～7 組設計/);
+  assert.match(dashboard, /標準方案[\s\S]*?8～10 組設計/);
+  assert.match(dashboard, /<select name="planName" required defaultValue="">/);
+  assert.match(dashboard, /<select name="planName" defaultValue=\{monthlyPlanRules\.some/);
   assert.match(dashboard, /新增月方案/);
   assert.match(dashboard, /<AdminSidebar active="monthly"/);
   assert.match(dashboard, /new URLSearchParams\(window\.location\.search\)\.get\("plan"\)/);
@@ -2325,7 +2329,8 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(css, /\.monthly-client-button/);
   assert.match(css, /\.service-quota-list article/);
   assert.match(css, /\.service-due-date input/);
-  assert.match(css, /\.plan-settings > summary/);
+  assert.match(css, /\.plan-settings-heading/);
+  assert.doesNotMatch(css, /\.plan-settings > summary|\.plan-settings\[open\]/);
   assert.match(css, /\.drawer-close-footer/);
   assert.match(schema, /monthlyPlans = sqliteTable\("monthly_plans"/);
   assert.match(schema, /monthlyCycles = sqliteTable\("monthly_cycles"/);
