@@ -1848,6 +1848,7 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(css, /-webkit-overflow-scrolling: touch/);
   assert.match(dashboard, /const monthTabsRef = useRef<HTMLDivElement>\(null\)/);
   assert.match(dashboard, /new ResizeObserver\(revealSelectedMonth\)/);
+  assert.match(dashboard, /const activeCenter = activeRect\.left - tabsRect\.left \+ tabs\.scrollLeft \+ activeRect\.width \/ 2/);
   assert.match(dashboard, /tabs\.scrollTo\(\{ left: Math\.max\(0, centeredLeft\), behavior: "auto" \}\)/);
   assert.match(dashboard, /function scrollInquiryMonths\(event: WheelEvent<HTMLDivElement>\)/);
   assert.match(dashboard, /tabs\.scrollLeft \+= delta/);
