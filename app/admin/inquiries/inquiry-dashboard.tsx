@@ -290,7 +290,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const [updatingStatuses, setUpdatingStatuses] = useState<Set<string>>(() => new Set());
   const [detailInquiryId, setDetailInquiryId] = useState<string | null>(null);
   const [detailServicesDraft, setDetailServicesDraft] = useState<ServiceDelivery[]>([]);
-  const [detailServicesDirty, setDetailServicesDirty] = useState(false);
   const [detailEstimateLow, setDetailEstimateLow] = useState("");
   const [detailEstimateHigh, setDetailEstimateHigh] = useState("");
   const [detailBudget, setDetailBudget] = useState("");
@@ -420,7 +419,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     const inquiry = inquiries.find((item) => item.id === detailInquiryId);
     if (!inquiry) return;
     setDetailServicesDraft(inquiry.serviceDeliveries.map((item) => ({ ...item })));
-    setDetailServicesDirty(false);
     setDetailEstimateLow(inquiry.estimateLow ? String(inquiry.estimateLow) : "");
     setDetailEstimateHigh(inquiry.estimateHigh ? String(inquiry.estimateHigh) : "");
     setDetailBudget(inquiry.budgetValue === null ? "" : String(inquiry.budgetValue));
@@ -655,11 +653,12 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   function addDetailService(service: string) {
     if (!service || detailServicesDraft.some((item) => item.service === service)) return;
-    setDetailServicesDraft((current) => [
-      ...current.filter((item) => item.service !== "需求待確認"),
+    const nextItems = [
+      ...detailServicesDraft.filter((item) => item.service !== "需求待確認"),
       { service, dueDate: "", status: "production" },
-    ]);
-    setDetailServicesDirty(true);
+    ];
+    setDetailServicesDraft(nextItems);
+    void autoSaveDetailServices(nextItems);
   }
 
   function removeDetailService(service: string) {
@@ -667,22 +666,24 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       setLoadError("請至少保留一個服務項目。");
       return;
     }
-    setDetailServicesDraft((current) => current.filter((item) => item.service !== service));
-    setDetailServicesDirty(true);
+    const nextItems = detailServicesDraft.filter((item) => item.service !== service);
+    setDetailServicesDraft(nextItems);
+    void autoSaveDetailServices(nextItems);
   }
 
   function updateDetailService(service: string, patch: Partial<Pick<ServiceDelivery, "dueDate" | "status">>) {
-    setDetailServicesDraft((current) => current.map((item) => item.service === service ? { ...item, ...patch } : item));
-    setDetailServicesDirty(true);
+    const nextItems = detailServicesDraft.map((item) => item.service === service ? { ...item, ...patch } : item);
+    setDetailServicesDraft(nextItems);
+    void autoSaveDetailServices(nextItems);
   }
 
-  async function saveDetailServices() {
-    if (!detailInquiry || detailServicesDraft.length === 0) return;
+  async function autoSaveDetailServices(nextItems: ServiceDelivery[]) {
+    if (!detailInquiry || nextItems.length === 0) return;
     const updated = await updateInquiryFields(detailInquiry, {
-      services: detailServicesDraft.map((item) => item.service),
-      serviceDeliveries: detailServicesDraft,
+      services: nextItems.map((item) => item.service),
+      serviceDeliveries: nextItems,
     });
-    if (updated) setDetailServicesDirty(false);
+    if (!updated) setDetailServicesDraft(detailInquiry.serviceDeliveries.map((item) => ({ ...item })));
   }
 
   async function saveDetailAndClose() {
@@ -1005,7 +1006,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                 {detailContactEditing && <form className="quick-contact-editor" onSubmit={saveDetailContact}><label><span className="sr-only">編輯聯絡方式</span><input value={detailContactDraft} required maxLength={180} onChange={(event) => setDetailContactDraft(event.target.value)} placeholder="LINE、電話或 Email" aria-label="編輯聯絡方式" /></label><button type="submit" disabled={updatingStatuses.has(detailInquiry.id)}>儲存</button></form>}
               </section>
               <section className="quick-detail-section quick-service-editor">
-                <div className="quick-detail-section-heading"><div><span>設定交付日期與狀態</span><h3>服務項目</h3></div><label className="quick-add-service"><span className="sr-only">新增服務項目</span><select value="" disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => addDetailService(event.target.value)}><option value="">＋ 新增服務</option>{[...availableInquiryServices, "需求待確認"].filter((service) => !detailServicesDraft.some((item) => item.service === service)).map((service) => <option key={service} value={service}>{service}</option>)}</select></label></div>
+                <div className="quick-detail-section-heading"><div><span>{updatingStatuses.has(detailInquiry.id) ? "正在自動儲存…" : "變更會自動儲存"}</span><h3>服務項目</h3></div><label className="quick-add-service"><span className="sr-only">新增服務項目</span><select value="" disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => addDetailService(event.target.value)}><option value="">＋ 新增服務</option>{[...availableInquiryServices, "需求待確認"].filter((service) => !detailServicesDraft.some((item) => item.service === service)).map((service) => <option key={service} value={service}>{service}</option>)}</select></label></div>
                 <div className="quick-service-list">{detailServicesDraft.map((item) => <article className={`quick-service-item is-${item.status}`} key={item.service}>
                   <div className="quick-service-item-heading"><strong>{item.service}</strong><button type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => removeDetailService(item.service)} aria-label={`移除 ${item.service}`}>×</button></div>
                   <div className="quick-service-controls">
@@ -1013,7 +1014,6 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                     <label><span>交付狀態</span><select value={item.status} disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => updateDetailService(item.service, { status: event.target.value as ServiceDeliveryStatus })} aria-label={`${item.service} 交付狀態`}>{(Object.keys(serviceDeliveryStatusLabels) as ServiceDeliveryStatus[]).map((status) => <option key={status} value={status}>{serviceDeliveryStatusLabels[status]}</option>)}</select></label>
                   </div>
                 </article>)}</div>
-                {detailServicesDirty && <button className="quick-section-save" type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => { void saveDetailServices(); }}>儲存服務項目</button>}
               </section>
               <section className="quick-detail-section">
                 <div className="quick-detail-section-heading"><div><span>客戶填寫內容</span><h3>需求摘要</h3></div></div>
