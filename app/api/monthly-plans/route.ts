@@ -1,4 +1,4 @@
-import { cleanQuotas, cleanText, currentTaipeiMonth, d1, jsonError, requireMonthlyAdmin, validMonth } from "./utils";
+import { cleanQuotas, cleanServiceDeliveries, cleanText, currentTaipeiMonth, d1, jsonError, requireMonthlyAdmin, validMonth } from "./utils";
 
 type NewPlanPayload = {
   clientName?: string;
@@ -24,11 +24,14 @@ type YearlyPlanRow = {
   dueDatesJson: string | null;
 };
 
-function parseDueDates(value: string | null) {
+function parseServiceDeliveries(value: string | null) {
   try {
-    const dates = JSON.parse(value || "{}");
-    return dates && typeof dates === "object" && !Array.isArray(dates) ? dates as Record<string, string> : {};
-  } catch { return {}; }
+    const deliveries = cleanServiceDeliveries(JSON.parse(value || "{}"));
+    return {
+      dueDates: Object.fromEntries(Object.entries(deliveries).filter(([, item]) => item.dueDate).map(([service, item]) => [service, item.dueDate])),
+      deliveryStatuses: Object.fromEntries(Object.entries(deliveries).map(([service, item]) => [service, item.status])),
+    };
+  } catch { return { dueDates: {}, deliveryStatuses: {} }; }
 }
 
 export async function GET(request: Request) {
@@ -112,7 +115,7 @@ export async function GET(request: Request) {
         month: row.cycleMonth,
         status: row.status,
         paymentStatus: row.paymentStatus,
-        dueDates: parseDueDates(row.dueDatesJson),
+        ...parseServiceDeliveries(row.dueDatesJson),
       })),
     });
   } catch (error) {
