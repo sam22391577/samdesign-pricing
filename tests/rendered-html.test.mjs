@@ -1837,7 +1837,7 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(workflow, /replyStatus: "waiting_client"/);
   assert.match(css, /\.single-request-row \{[^}]*grid-template-columns:/);
   assert.match(css, /\.single-request-row:focus-visible/);
-  assert.match(css, /\.single-request-delivery input/);
+  assert.match(css, /\.single-request-delivery strong/);
   assert.match(css, /\.single-request-payment\.is-unpaid select/);
   assert.match(css, /\.single-request-edit \{/);
   assert.match(css, /\.quick-detail-summary li \{[^}]*font-size: \.875rem/);
@@ -1851,28 +1851,38 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.doesNotMatch(dashboard, /priorityFilter|priority-dot|優先順序/);
 });
 
-test("single requests persist their own delivery date and payment status", async () => {
-  const [dashboard, listApi, itemApi, schema, database] = await Promise.all([
+test("single requests derive the next delivery from production service items", async () => {
+  const [dashboard, listApi, itemApi, schema, database, migration] = await Promise.all([
     readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/api/inquiries/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/api/inquiries/[id]/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
     readFile(new URL("../db/index.ts", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0008_single_service_deliveries.sql", import.meta.url), "utf8"),
   ]);
 
   assert.match(dashboard, /type PaymentStatus = "unpaid" \| "deposit" \| "paid"/);
+  assert.match(dashboard, /type ServiceDeliveryStatus = "production" \| "waiting_reply" \| "delivered"/);
   assert.match(dashboard, /unpaid: "未付款",[\s\S]*?deposit: "已交訂金",[\s\S]*?paid: "已支付全額"/);
-  assert.match(dashboard, /updateInquiryFields\(inquiry, \{ deliveryDueDate: event\.target\.value \}\)/);
+  assert.match(dashboard, /production: "製作中",[\s\S]*?waiting_reply: "待回覆",[\s\S]*?delivered: "已交付"/);
+  assert.match(dashboard, /item\.status === "production" &&/);
+  assert.doesNotMatch(dashboard, /updateInquiryFields\(inquiry, \{ deliveryDueDate: event\.target\.value \}\)/);
   assert.match(dashboard, /updateInquiryFields\(inquiry, \{ paymentStatus: event\.target\.value as PaymentStatus \}\)/);
   assert.match(listApi, /delivery_due_date AS deliveryDueDate/);
+  assert.match(listApi, /service_deliveries_json AS serviceDeliveriesJson/);
   assert.match(listApi, /payment_status AS paymentStatus/);
   assert.match(itemApi, /const allowedPaymentStatuses = new Set\(\["unpaid", "deposit", "paid"\]\)/);
-  assert.match(itemApi, /updates\.push\("delivery_due_date = \?"\)/);
+  assert.match(itemApi, /const allowedServiceDeliveryStatuses = new Set\(\["production", "waiting_reply", "delivered"\]\)/);
+  assert.match(itemApi, /item\.status === "production" && item\.dueDate/);
+  assert.match(itemApi, /updates\.push\("service_deliveries_json = \?", "delivery_due_date = \?"\)/);
   assert.match(itemApi, /updates\.push\("payment_status = \?"\)/);
   assert.match(schema, /deliveryDueDate: text\("delivery_due_date"\)/);
+  assert.match(schema, /serviceDeliveriesJson: text\("service_deliveries_json"\)/);
   assert.match(schema, /paymentStatus: text\("payment_status"\)\.notNull\(\)\.default\("unpaid"\)/);
   assert.match(database, /ALTER TABLE inquiries ADD COLUMN delivery_due_date TEXT/);
+  assert.match(database, /ALTER TABLE inquiries ADD COLUMN service_deliveries_json TEXT NOT NULL DEFAULT '\[\]'/);
   assert.match(database, /ALTER TABLE inquiries ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'unpaid'/);
+  assert.match(migration, /ADD `service_deliveries_json` text DEFAULT '\[\]' NOT NULL/);
   assert.doesNotMatch(dashboard, /monthlyCycles|monthly_plans|monthly_cycles|paymentDay|本月額度|每月費用|開始月份|結束月份/);
 });
 
@@ -1896,16 +1906,21 @@ test("single inquiry drawer shows editable service items in the requirement summ
   assert.match(dashboard, /<h3>服務項目<\/h3>/);
   assert.match(dashboard, /availableInquiryServices/);
   assert.match(dashboard, /addDetailService\(event\.target\.value\)/);
-  assert.match(dashboard, /removeDetailService\(service\)/);
-  assert.match(dashboard, /updateInquiryFields\(detailInquiry, \{ services: detailServicesDraft \}\)/);
+  assert.match(dashboard, /removeDetailService\(item\.service\)/);
+  assert.match(dashboard, /serviceDeliveries: detailServicesDraft/);
+  assert.match(dashboard, /aria-label=\{`\$\{item\.service\} 交付日期`\}/);
+  assert.match(dashboard, /aria-label=\{`\$\{item\.service\} 交付狀態`\}/);
   assert.match(dashboard, /儲存服務項目/);
   for (const service of ["網站橫幅／活動主視覺", "IG／FB 社群圖文", "影片封面／YouTube 縮圖", "商品主圖套版", "活動／促銷海報", "傳單／宣傳單", "菜單設計", "名片／會員卡", "Resize", "修圖／去背", "簡報／版型模板", "需求待確認"]) {
     assert.match(serviceOptions, new RegExp(service.replace(/[／]/g, "／")));
   }
   assert.match(detailApi, /servicesJson\?: string/);
+  assert.match(detailApi, /serviceDeliveriesJson\?: string/);
   assert.match(detailApi, /updates\.push\("services_json = \?"\)/);
+  assert.match(detailApi, /updates\.push\("service_deliveries_json = \?", "delivery_due_date = \?"\)/);
   assert.match(detailApi, /請至少選擇一個服務項目/);
   assert.match(css, /\.quick-service-list/);
+  assert.match(css, /\.quick-service-controls/);
   assert.match(css, /\.quick-section-save/);
 });
 
