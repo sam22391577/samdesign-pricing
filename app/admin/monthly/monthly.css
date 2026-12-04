@@ -189,16 +189,10 @@
 .payment-section-compact { margin-bottom: 0; }
 .payment-section-compact > div > span { color: #4f5d52; font-size: .875rem; font-weight: 700; }
 .plan-settings { margin: 18px 24px 30px; border: 1px solid var(--admin-line); border-radius: 12px; background: var(--admin-paper-warm); overflow: hidden; }
-.plan-settings > summary { display: flex; min-height: 62px; padding: 0 16px; align-items: center; justify-content: space-between; gap: 16px; list-style: none; cursor: pointer; }
-.plan-settings > summary::-webkit-details-marker { display: none; }
-.plan-settings > summary > span { display: flex; flex-direction: column; gap: 3px; }
-.plan-settings > summary strong { color: #4f5750; font-size: .875rem; }
-.plan-settings > summary small { color: #848b84; font-size: .8125rem; }
-.plan-settings > summary b { color: #667168; font-size: .8125rem; font-weight: 700; }
-.settings-close-label { display: none; }
-.plan-settings[open] > summary { border-bottom: 1px solid var(--admin-line); }
-.plan-settings[open] .settings-open-label { display: none; }
-.plan-settings[open] .settings-close-label { display: inline; }
+.plan-settings-heading { display: flex; min-height: 62px; padding: 0 16px; align-items: center; border-bottom: 1px solid var(--admin-line); }
+.plan-settings-heading > span { display: flex; flex-direction: column; gap: 3px; }
+.plan-settings-heading strong { color: #4f5750; font-size: .875rem; }
+.plan-settings-heading small { color: #848b84; font-size: .8125rem; }
 .plan-settings .plan-editor { border-bottom: 0; background: #fff; }
 .plan-settings .delete-plan-section { margin: 0 18px 20px; }
 .delete-plan-section { display: flex; margin: 0 24px 34px; padding: 16px 0 0; align-items: center; justify-content: space-between; gap: 18px; border-top: 1px solid var(--admin-line); }
