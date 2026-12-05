@@ -981,13 +981,13 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       {detailInquiry && (
         <div className="quick-detail-layer">
           <button className="quick-detail-backdrop" type="button" onClick={() => setDetailInquiryId(null)} aria-label="關閉需求內容" />
-          <aside className="quick-detail-panel" role="dialog" aria-modal="true" aria-labelledby="quick-detail-title">
-            <header className="quick-detail-header">
+          <aside className="quick-detail-panel unified-case-drawer" role="dialog" aria-modal="true" aria-labelledby="quick-detail-title">
+            <header className="quick-detail-header unified-drawer-header">
               <div><span>單次需求</span><h2 id="quick-detail-title">{detailInquiry.client}</h2><p>{detailInquiry.company}</p></div>
               <button type="button" onClick={() => setDetailInquiryId(null)} aria-label="關閉需求內容">×</button>
             </header>
-            <div className="quick-detail-scroll">
-              <section className="drawer-common-controls" aria-label="單次需求快速管理">
+            <div className="quick-detail-scroll unified-drawer-body">
+              <section className="drawer-common-controls unified-drawer-summary" aria-label="單次需求快速管理">
                 <label className="drawer-field">
                   <span>案件狀態</span>
                   <select value={detailInquiry.status} disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => { void updateInquiryStatus(detailInquiry, event.target.value as InquiryStatus); }}>
@@ -997,37 +997,37 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                 <div className="drawer-field drawer-readonly"><span>最近交期</span><strong>{nextProductionDelivery(detailServicesDraft) || "尚未安排"}</strong></div>
                 <label className={`drawer-field drawer-payment is-${detailInquiry.paymentStatus}`}><span>收款狀態</span><select value={detailInquiry.paymentStatus} disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => { void updateInquiryFields(detailInquiry, { paymentStatus: event.target.value as PaymentStatus }); }}>{(Object.keys(paymentStatusLabels) as PaymentStatus[]).map((status) => <option key={status} value={status}>{paymentStatusLabels[status]}</option>)}</select></label>
               </section>
-              <section className="quick-detail-section quick-contact-section">
-                <div className="quick-detail-section-heading"><div><span>客戶資料</span><h3>聯絡方式</h3></div><button className="quick-contact-edit" type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => {
+              <section className="quick-detail-section quick-contact-section unified-drawer-section">
+                <div className="quick-detail-section-heading unified-drawer-section-heading"><div><span>客戶資料</span><h3>聯絡方式</h3></div><button className="quick-contact-edit" type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => {
                   if (detailContactEditing) setDetailContactDraft(detailInquiry.contact === "未填寫" ? "" : detailInquiry.contact);
                   setDetailContactEditing((current) => !current);
                 }}>{detailContactEditing ? "取消" : "編輯"}</button></div>
-                <button className={`quick-contact-copy${copiedContactId === detailInquiry.id ? " is-copied" : ""}`} type="button" onClick={() => copyContact(detailInquiry)} title="點擊複製聯絡方式"><span>{detailInquiry.contact}</span><small aria-live="polite">{copiedContactId === detailInquiry.id ? "已複製" : "點擊複製"}</small></button>
+                <button className={`quick-contact-copy unified-contact-card${copiedContactId === detailInquiry.id ? " is-copied" : ""}`} type="button" onClick={() => copyContact(detailInquiry)} title="點擊複製聯絡方式"><span>{detailInquiry.contact}</span><small aria-live="polite">{copiedContactId === detailInquiry.id ? "已複製" : "點擊複製"}</small></button>
                 {detailContactEditing && <form className="quick-contact-editor" onSubmit={saveDetailContact}><label><span className="sr-only">編輯聯絡方式</span><input value={detailContactDraft} required maxLength={180} onChange={(event) => setDetailContactDraft(event.target.value)} placeholder="LINE、電話或 Email" aria-label="編輯聯絡方式" /></label><button type="submit" disabled={updatingStatuses.has(detailInquiry.id)}>儲存</button></form>}
               </section>
-              <section className="quick-detail-section quick-service-editor">
-                <div className="quick-detail-section-heading"><div><span>{updatingStatuses.has(detailInquiry.id) ? "正在自動儲存…" : "變更會自動儲存"}</span><h3>服務項目</h3></div><label className="quick-add-service"><span className="sr-only">新增服務項目</span><select value="" disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => addDetailService(event.target.value)}><option value="">＋ 新增服務</option>{[...availableInquiryServices, "需求待確認"].filter((service) => !detailServicesDraft.some((item) => item.service === service)).map((service) => <option key={service} value={service}>{service}</option>)}</select></label></div>
-                <div className="quick-service-list">{detailServicesDraft.map((item) => <article className={`quick-service-item is-${item.status}`} key={item.service}>
-                  <div className="quick-service-item-heading"><strong>{item.service}</strong><button type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => removeDetailService(item.service)} aria-label={`移除 ${item.service}`}>×</button></div>
-                  <div className="quick-service-controls">
+              <section className="quick-detail-section quick-service-editor unified-drawer-section">
+                <div className="quick-detail-section-heading unified-drawer-section-heading"><div><span>{updatingStatuses.has(detailInquiry.id) ? "正在自動儲存…" : "變更會自動儲存"}</span><h3>服務項目</h3></div><label className="quick-add-service"><span className="sr-only">新增服務項目</span><select value="" disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => addDetailService(event.target.value)}><option value="">＋ 新增服務</option>{[...availableInquiryServices, "需求待確認"].filter((service) => !detailServicesDraft.some((item) => item.service === service)).map((service) => <option key={service} value={service}>{service}</option>)}</select></label></div>
+                <div className="quick-service-list">{detailServicesDraft.map((item) => <article className={`quick-service-item unified-service-card is-${item.status}`} key={item.service}>
+                  <div className="quick-service-item-heading unified-service-heading"><strong>{item.service}</strong><button type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => removeDetailService(item.service)} aria-label={`移除 ${item.service}`}>×</button></div>
+                  <div className="quick-service-controls unified-service-controls">
                     <label><span>交付日期</span><input type="date" value={item.dueDate} disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => updateDetailService(item.service, { dueDate: event.target.value })} aria-label={`${item.service} 交付日期`} /></label>
                     <label><span>交付狀態</span><select value={item.status} disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => updateDetailService(item.service, { status: event.target.value as ServiceDeliveryStatus })} aria-label={`${item.service} 交付狀態`}>{(Object.keys(serviceDeliveryStatusLabels) as ServiceDeliveryStatus[]).map((status) => <option key={status} value={status}>{serviceDeliveryStatusLabels[status]}</option>)}</select></label>
                   </div>
                 </article>)}</div>
               </section>
-              <section className="quick-detail-section">
-                <div className="quick-detail-section-heading"><div><span>客戶填寫內容</span><h3>需求摘要</h3></div></div>
+              <section className="quick-detail-section unified-drawer-section">
+                <div className="quick-detail-section-heading unified-drawer-section-heading"><div><span>客戶填寫內容</span><h3>需求摘要</h3></div></div>
                 <ul className="quick-detail-summary">{detailInquiry.summary.slice(0, 3).map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul>
               </section>
-              <section className="quick-detail-section">
-                <div className="quick-detail-section-heading"><div><span>按完成儲存</span><h3>金額與備註</h3></div></div>
+              <section className="quick-detail-section unified-drawer-section">
+                <div className="quick-detail-section-heading unified-drawer-section-heading"><div><span>按完成儲存</span><h3>金額與備註</h3></div></div>
                 <div className="quick-finance-form">
                   <div className="quick-money-grid"><label><span>初估最低</span><input type="number" min="0" step="100" value={detailEstimateLow} onChange={(event) => setDetailEstimateLow(event.target.value)} /></label><label><span>初估最高</span><input type="number" min="0" step="100" value={detailEstimateHigh} onChange={(event) => setDetailEstimateHigh(event.target.value)} /></label><label><span>客戶預算</span><input type="number" min="0" step="100" value={detailBudget} onChange={(event) => setDetailBudget(event.target.value)} /></label></div>
                 </div>
                 <label className="quick-note-field"><span>內部備註</span><textarea rows={4} value={detailNoteDraft} onChange={(event) => setDetailNoteDraft(event.target.value)} placeholder="記錄客戶回覆或待確認事項" /></label>
               </section>
             </div>
-            <footer className="quick-detail-footer">
+            <footer className="quick-detail-footer unified-drawer-footer">
               <button className="quick-detail-primary" type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => { void saveDetailAndClose(); }}>{updatingStatuses.has(detailInquiry.id) ? "儲存中…" : "完成"}</button>
             </footer>
           </aside>
