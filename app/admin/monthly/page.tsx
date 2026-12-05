@@ -4,6 +4,7 @@ import { isInquiryAdminEmail } from "../../inquiry-admin-access";
 import MonthlyDashboard from "./monthly-dashboard";
 import "../inquiries/inquiries.css";
 import "./monthly.css";
+import "../unified-drawer.css";
 
 export const dynamic = "force-dynamic";
 
