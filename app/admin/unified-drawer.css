@@ -1,0 +1,192 @@
+.unified-case-drawer {
+  display: flex;
+  width: min(560px, 100%);
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--admin-ink);
+  background: var(--admin-paper);
+  box-shadow: -22px 0 70px rgba(35, 28, 22, .2);
+}
+
+.unified-case-drawer > .unified-drawer-header {
+  position: relative;
+  z-index: 2;
+  min-height: 78px;
+  padding: 18px 24px !important;
+  flex: 0 0 auto;
+  align-items: center;
+  border-bottom: 1px solid var(--admin-line);
+  background: rgba(251, 250, 247, .96);
+  backdrop-filter: blur(10px);
+}
+
+.unified-drawer-body {
+  min-height: 0;
+  padding: 0 !important;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.unified-drawer-summary,
+.quick-detail-scroll > .unified-drawer-summary {
+  display: grid;
+  margin: 16px 20px 0;
+  padding: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  background: var(--admin-paper-warm);
+}
+
+.unified-drawer-section,
+.quick-detail-section.unified-drawer-section {
+  margin: 0;
+  padding: 22px 24px;
+  border: 0;
+  border-bottom: 1px solid var(--admin-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.unified-drawer-section-heading {
+  display: flex;
+  margin: 0 0 14px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.unified-contact-card {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--admin-line);
+  border-radius: 9px;
+  background: var(--admin-paper-warm);
+}
+
+.unified-service-card,
+.service-quota-list .unified-service-card {
+  display: block;
+  min-height: 0;
+  margin-top: 9px;
+  padding: 13px;
+  border: 1px solid var(--admin-line);
+  border-radius: 10px;
+  background: var(--admin-paper-warm);
+}
+
+.service-quota-list .unified-service-card:first-child {
+  margin-top: 0;
+  border-top: 1px solid var(--admin-line);
+}
+
+.unified-service-card.is-production,
+.service-quota-list .unified-service-card.is-production {
+  border-color: #c8d5cb;
+  background: #f4f8f4;
+}
+
+.unified-service-card.is-waiting_reply,
+.service-quota-list .unified-service-card.is-waiting_reply {
+  border-color: #dfcda6;
+  background: #fffdf8;
+}
+
+.unified-service-card.is-delivered,
+.service-quota-list .unified-service-card.is-delivered {
+  border-color: #d8d8d4;
+  background: #f7f7f5;
+}
+
+.unified-service-heading {
+  display: flex;
+  min-width: 0;
+  margin-bottom: 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.unified-service-heading strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #526149;
+  font-size: .875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unified-service-controls,
+.service-quota-list .unified-service-controls {
+  margin-top: 0;
+  grid-column: auto;
+}
+
+.plan-settings.unified-drawer-section {
+  overflow: visible;
+}
+
+.plan-settings.unified-drawer-section .plan-settings-heading {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+
+.plan-settings.unified-drawer-section .plan-editor {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.plan-settings.unified-drawer-section .delete-plan-section {
+  margin: 20px 0 0;
+}
+
+.unified-drawer-footer {
+  position: relative;
+  bottom: auto;
+  display: grid;
+  padding: 14px 18px;
+  flex: 0 0 auto;
+  border-top: 1px solid var(--admin-line);
+  background: rgba(251, 250, 247, .96);
+  backdrop-filter: blur(10px);
+}
+
+.unified-drawer-footer > button,
+.quick-detail-footer.unified-drawer-footer > button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  color: #fff;
+  background: var(--admin-sage-dark);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .unified-case-drawer {
+    width: 100%;
+  }
+
+  .unified-drawer-summary,
+  .quick-detail-scroll > .unified-drawer-summary {
+    margin: 12px 14px 0;
+    grid-template-columns: 1fr;
+  }
+
+  .unified-drawer-section,
+  .quick-detail-section.unified-drawer-section {
+    padding: 18px 16px;
+  }
+
+  .unified-drawer-section-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
