@@ -2257,7 +2257,7 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
 
   assert.match(page, /MonthlyDashboard/);
   assert.match(page, /requireChatGPTUser\("\/admin\/monthly"\)/);
-  assert.match(dashboard, /className="month-tabs" role="tablist"/);
+  assert.match(dashboard, /className="inquiry-month-tabs"[\s\S]*?role="tablist"/);
   assert.match(dashboard, /monthTabs\.map/);
   assert.match(dashboard, />上一年<\/button>/);
   assert.match(dashboard, />下一年<\/button>/);
@@ -2267,6 +2267,12 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /if \(monthSelected && month === value\)/);
   assert.match(dashboard, /setMonthSelected\(false\)/);
   assert.match(dashboard, /onClick=\{\(\) => selectMonth\(value\)\}/);
+  assert.match(dashboard, /const monthTabsRef = useRef<HTMLDivElement>\(null\)/);
+  assert.match(dashboard, /const monthDragRef = useRef/);
+  assert.match(dashboard, /onPointerDown=\{startMonthDrag\}/);
+  assert.match(dashboard, /onPointerMove=\{moveMonthDrag\}/);
+  assert.match(dashboard, /tabs\.addEventListener\("wheel", handleMonthWheel/);
+  assert.match(dashboard, /tabs\.scrollLeft \+= delta/);
   assert.match(dashboard, /name="startDate" type="date"/);
   assert.match(dashboard, /name="endDate" type="date"/);
   assert.match(dashboard, /aria-label="開始月份（可選年份）"/);
@@ -2402,8 +2408,8 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(css, /\.monthly-metrics button\.is-paused\.is-active/);
   assert.match(css, /\.monthly-metrics button\.is-ended\.is-active/);
   assert.match(css, /\.monthly-drawer/);
-  assert.match(css, /\.month-tabs-panel/);
-  assert.match(css, /\.month-tabs button\.is-active::after/);
+  assert.doesNotMatch(css, /\.month-tabs-panel|\.month-tabs button/);
+  assert.match(page, /import "\.\.\/inquiries\/inquiries\.css"/);
   assert.match(css, /\.payment-badge\.deposit/);
   assert.match(css, /\.payment-status-select select/);
   assert.match(css, /\.monthly-row-payment select/);
