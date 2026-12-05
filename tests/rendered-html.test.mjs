@@ -2352,17 +2352,17 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /unpaid: "未付款", deposit: "已交訂金", paid: "已支付全額"/);
   assert.match(dashboard, /className=\{`drawer-field drawer-payment is-\$\{selected\.paymentStatus\}`\}/);
   assert.match(dashboard, /onChange=\{\(event\) => updatePayment\(selected, event\.target\.value as PaymentStatus\)\}/);
-  assert.match(dashboard, /className="drawer-common-controls" aria-label="月方案快速管理"/);
+  assert.match(dashboard, /className="drawer-common-controls unified-drawer-summary" aria-label="月方案快速管理"/);
   assert.match(dashboard, /<span>案件狀態<\/span>/);
   assert.match(dashboard, /selectedNextDelivery\?\.\[1\] \|\| "尚未安排"/);
-  assert.match(dashboard, /className="drawer-section drawer-contact-summary"/);
+  assert.match(dashboard, /className="drawer-section drawer-contact-summary unified-drawer-section"/);
   assert.match(dashboard, /navigator\.clipboard\.writeText\(plan\.contact\)/);
   assert.match(dashboard, /className=\{`drawer-contact-copy/);
   assert.match(dashboard, /className="drawer-contact-editor"/);
   assert.match(dashboard, /body: JSON\.stringify\(\{ contact: contactDraft\.trim\(\) \}\)/);
   assert.match(planApi, /payload\.contact !== undefined/);
   assert.match(planApi, /updates\.push\("contact = \?"\)/);
-  assert.match(dashboard, /className="drawer-close-footer"/);
+  assert.match(dashboard, /className="drawer-close-footer unified-drawer-footer"/);
   assert.match(dashboard, /className="monthly-row"[\s\S]*?tabIndex=\{0\}[\s\S]*?aria-label=\{`開啟\$\{plan\.clientName\}月方案編輯`\}/);
   assert.match(dashboard, /closest\("select, label, input, button, a"\)/);
   assert.match(dashboard, /event\.target !== event\.currentTarget/);
@@ -2382,7 +2382,7 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /body: JSON\.stringify\(\{ quotas: quotaDraft, effectiveMonth: month \}\)/);
   assert.match(dashboard, /selected\.dueDates\[service\]/);
   assert.doesNotMatch(dashboard, /<details className="plan-settings">|settings-open-label|settings-close-label/);
-  assert.match(dashboard, /<section className="plan-settings" aria-labelledby="plan-settings-title">/);
+  assert.match(dashboard, /<section className="plan-settings unified-drawer-section" aria-labelledby="plan-settings-title">/);
   assert.match(dashboard, /const monthlyPlanRules = \[/);
   assert.match(dashboard, /小資方案[\s\S]*?3～5 組設計/);
   assert.match(dashboard, /輕量方案[\s\S]*?6～7 組設計/);
@@ -2593,4 +2593,34 @@ test("single-service workspace stays focused while monthly plans remain a separa
   assert.match(dashboard, /<small>最近交期<\/small>/);
   assert.match(dashboard, /<small>收款狀態<\/small>/);
   assert.doesNotMatch(dashboard, /本月額度|每月費用|開始月份|結束月份|monthly-row-payment|paymentDay/);
+});
+
+test("single and monthly workspaces share one responsive management drawer", async () => {
+  const [singleDashboard, monthlyDashboard, singlePage, monthlyPage, drawerCss] = await Promise.all([
+    readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/monthly/monthly-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/inquiries/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/monthly/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/unified-drawer.css", import.meta.url), "utf8"),
+  ]);
+
+  for (const dashboard of [singleDashboard, monthlyDashboard]) {
+    assert.match(dashboard, /unified-case-drawer/);
+    assert.match(dashboard, /unified-drawer-header/);
+    assert.match(dashboard, /unified-drawer-body/);
+    assert.match(dashboard, /unified-drawer-summary/);
+    assert.match(dashboard, /unified-drawer-section/);
+    assert.match(dashboard, /unified-contact-card/);
+    assert.match(dashboard, /unified-service-card/);
+    assert.match(dashboard, /unified-service-controls/);
+    assert.match(dashboard, /unified-drawer-footer/);
+  }
+
+  assert.match(singlePage, /import "\.\.\/unified-drawer\.css"/);
+  assert.match(monthlyPage, /import "\.\.\/unified-drawer\.css"/);
+  assert.match(drawerCss, /\.unified-case-drawer \{[\s\S]*?width: min\(560px, 100%\)/);
+  assert.match(drawerCss, /\.unified-drawer-summary,[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(drawerCss, /\.unified-drawer-body \{[\s\S]*?overflow-y: auto/);
+  assert.match(drawerCss, /\.unified-drawer-footer \{[\s\S]*?flex: 0 0 auto/);
+  assert.match(drawerCss, /@media \(max-width: 720px\)[\s\S]*?grid-template-columns: 1fr/);
 });
