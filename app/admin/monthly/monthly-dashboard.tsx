@@ -563,9 +563,10 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
       </div>}
 
       {selected && <div className="monthly-overlay drawer-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}>
-        <aside className="monthly-drawer" aria-label={`${selected.clientName}月方案內容`}>
-          <header><div><span>月方案</span><h2>{selected.clientName}</h2><p>{monthLabel(month)}・{selected.company || "個人委託"}</p></div><button type="button" aria-label="關閉" onClick={() => setSelectedId(null)}>×</button></header>
-          <section className="drawer-common-controls" aria-label="月方案快速管理">
+        <aside className="monthly-drawer unified-case-drawer" aria-label={`${selected.clientName}月方案內容`}>
+          <header className="unified-drawer-header"><div><span>月方案</span><h2>{selected.clientName}</h2><p>{monthLabel(month)}・{selected.company || "個人委託"}</p></div><button type="button" aria-label="關閉" onClick={() => setSelectedId(null)}>×</button></header>
+          <div className="unified-drawer-body">
+          <section className="drawer-common-controls unified-drawer-summary" aria-label="月方案快速管理">
             <label className="drawer-field">
               <span>案件狀態</span>
               <select className={`plan-status-select ${selected.status}`} value={selected.status} disabled={busy} onChange={(event) => updateMonthStatus(selected, event.target.value as PlanStatus)} aria-label={`${selected.clientName}${monthLabel(month)}案件狀態`}>{(Object.keys(planLabels) as PlanStatus[]).map((status) => <option key={status} value={status}>{planLabels[status]}</option>)}</select>
@@ -578,34 +579,34 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
               </select>
             </label>
           </section>
-          <section className="drawer-section drawer-contact-summary">
-            <div className="drawer-title"><div><span>客戶資料</span><h3>聯絡方式</h3></div><button className="drawer-contact-edit" type="button" disabled={busy} onClick={() => {
+          <section className="drawer-section drawer-contact-summary unified-drawer-section">
+            <div className="drawer-title unified-drawer-section-heading"><div><span>客戶資料</span><h3>聯絡方式</h3></div><button className="drawer-contact-edit" type="button" disabled={busy} onClick={() => {
               if (contactEditing) setContactDraft(selected.contact || "");
               setContactEditing((current) => !current);
             }}>{contactEditing ? "取消" : "編輯"}</button></div>
-            <button className={`drawer-contact-copy${copiedContactId === selected.id ? " is-copied" : ""}`} type="button" disabled={!selected.contact} onClick={() => copyPlanContact(selected)} title={selected.contact ? "點擊複製聯絡方式" : "尚未填寫聯絡方式"}><span>{selected.contact || "尚未填寫"}</span><small aria-live="polite">{copiedContactId === selected.id ? "已複製" : selected.contact ? "點擊複製" : "尚未填寫"}</small></button>
+            <button className={`drawer-contact-copy unified-contact-card${copiedContactId === selected.id ? " is-copied" : ""}`} type="button" disabled={!selected.contact} onClick={() => copyPlanContact(selected)} title={selected.contact ? "點擊複製聯絡方式" : "尚未填寫聯絡方式"}><span>{selected.contact || "尚未填寫"}</span><small aria-live="polite">{copiedContactId === selected.id ? "已複製" : selected.contact ? "點擊複製" : "尚未填寫"}</small></button>
             {contactEditing && <form className="drawer-contact-editor" onSubmit={savePlanContact}><label><span className="sr-only">編輯聯絡方式</span><input value={contactDraft} maxLength={180} onChange={(event) => setContactDraft(event.target.value)} placeholder="LINE、電話或 Email" aria-label="編輯聯絡方式" /></label><button type="submit" disabled={busy}>儲存</button></form>}
           </section>
-          <section className="drawer-section service-editor-section"><div className="drawer-title"><div><span>本月使用量、交付日期與狀態</span><h3>服務項目</h3></div>
+          <section className="drawer-section service-editor-section unified-drawer-section"><div className="drawer-title unified-drawer-section-heading"><div><span>本月使用量、交付日期與狀態</span><h3>服務項目</h3></div>
             <label className="add-service-select"><span>新增服務</span><select value="" disabled={busy || services.every((service) => Object.prototype.hasOwnProperty.call(quotaDraft, service))} onChange={(event) => addQuotaService(event.target.value)} aria-label="新增服務項目"><option value="">＋ 新增服務</option>{services.filter((service) => !Object.prototype.hasOwnProperty.call(quotaDraft, service)).map((service) => <option key={service} value={service}>{service}</option>)}</select></label>
           </div>
             <div className="service-quota-list">{Object.keys(quotaDraft).length ? Object.entries(quotaDraft).map(([service, quota]) => {
               const savedService = Object.prototype.hasOwnProperty.call(selected.quotas, service);
-              return <article key={service}>
-                <strong>{service}</strong>
-                <button className="remove-service-button" type="button" disabled={busy} onClick={() => removeQuotaService(service)}>移除</button>
-                <div className="service-controls">
+              const deliveryStatus = selected.deliveryStatuses[service] || "production";
+              return <article className={`monthly-service-card unified-service-card is-${deliveryStatus}`} key={service}>
+                <div className="unified-service-heading"><strong>{service}</strong><button className="remove-service-button" type="button" disabled={busy} onClick={() => removeQuotaService(service)}>移除</button></div>
+                <div className="service-controls unified-service-controls">
                   <label className="quota-input"><span>每月額度</span><input type="number" min="1" max="999" value={quota} onChange={(event) => updateQuota(service, Number(event.target.value))} aria-label={`${service}每月額度`} /></label>
                   <div className="service-usage"><span>本月已用</span>{savedService ? <span className="counter"><button type="button" disabled={busy || !(selected.usage[service] || 0)} onClick={() => updateUsage(service, -1)}>−</button><b>{selected.usage[service] || 0}</b><button type="button" disabled={busy} onClick={() => updateUsage(service, 1)}>＋</button></span> : <small>儲存後可使用</small>}</div>
                   <label className="service-due-date"><span>交付日期</span><input type="date" value={savedService ? selected.dueDates[service] || "" : ""} disabled={busy || !savedService} onChange={(event) => updateDueDate(service, event.target.value)} aria-label={`${service}交付日期`} /></label>
-                  <label className="service-delivery-status"><span>交付狀態</span><select value={selected.deliveryStatuses[service] || "production"} disabled={busy || !savedService} onChange={(event) => updateDeliveryStatus(service, event.target.value as DeliveryStatus)} aria-label={`${service}交付狀態`}>{(Object.keys(deliveryStatusLabels) as DeliveryStatus[]).map((status) => <option key={status} value={status}>{deliveryStatusLabels[status]}</option>)}</select></label>
+                  <label className="service-delivery-status"><span>交付狀態</span><select value={deliveryStatus} disabled={busy || !savedService} onChange={(event) => updateDeliveryStatus(service, event.target.value as DeliveryStatus)} aria-label={`${service}交付狀態`}>{(Object.keys(deliveryStatusLabels) as DeliveryStatus[]).map((status) => <option key={status} value={status}>{deliveryStatusLabels[status]}</option>)}</select></label>
                 </div>
               </article>;
             }) : <p className="drawer-empty">尚未加入服務項目。</p>}</div>
             {quotaDirty && <div className="service-save-bar"><span>將從 {monthLabel(month)}起套用，舊月份不變。</span><button type="button" disabled={busy} onClick={saveQuotas}>{busy ? "儲存中…" : "儲存服務項目"}</button></div>}
           </section>
-          <section className="plan-settings" aria-labelledby="plan-settings-title">
-            <div className="plan-settings-heading"><span><strong id="plan-settings-title">方案設定</strong><small>月費、收款日與合作期間</small></span></div>
+          <section className="plan-settings unified-drawer-section" aria-labelledby="plan-settings-title">
+            <div className="plan-settings-heading unified-drawer-section-heading"><span><strong id="plan-settings-title">方案設定</strong><small>月費、收款日與合作期間</small></span></div>
             <form className="plan-editor" key={`${selected.id}:${selected.startMonth}:${selected.endMonth || ""}`} onSubmit={updatePlan}>
               <label><span>方案名稱</span><select name="planName" defaultValue={monthlyPlanRules.some((rule) => rule.name === selected.planName) ? selected.planName : ""} required><option value="" disabled>{monthlyPlanRules.some((rule) => rule.name === selected.planName) ? "選擇既有方案" : `請重新選擇（目前：${selected.planName}）`}</option>{monthlyPlanRules.map((rule) => <option key={rule.name} value={rule.name}>{rule.name}｜{rule.description}</option>)}</select></label>
               <div><label><span>月費</span><input name="monthlyFee" type="number" min="0" step="100" defaultValue={selected.monthlyFee} /></label><label><span>收款日</span><input name="paymentDay" type="number" min="1" max="28" defaultValue={selected.paymentDay} /></label></div>
@@ -615,7 +616,8 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
             </form>
             <section className="delete-plan-section"><div><strong>刪除月方案</strong><small>方案與每月紀錄會一併刪除。</small></div><button className={deleteArmed ? "is-armed" : ""} type="button" disabled={busy} onClick={deletePlan}>{deleteArmed ? "再次確認刪除" : "刪除月方案"}</button></section>
           </section>
-          <footer className="drawer-close-footer"><button type="button" onClick={() => setSelectedId(null)}>完成</button></footer>
+          </div>
+          <footer className="drawer-close-footer unified-drawer-footer"><button type="button" onClick={() => setSelectedId(null)}>完成</button></footer>
         </aside>
       </div>}
     </main>
