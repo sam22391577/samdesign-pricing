@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-html-link-for-pages */
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import AdminSidebar from "../admin-sidebar";
 import { inquiryServiceGroups } from "../inquiries/service-options";
 
@@ -115,6 +115,8 @@ function setMonthYear(value: string, year: number) {
 }
 
 export default function MonthlyDashboard({ displayName }: { displayName: string }) {
+  const monthTabsRef = useRef<HTMLDivElement>(null);
+  const monthDragRef = useRef({ active: false, pointerId: -1, startX: 0, scrollLeft: 0, moved: false });
   const [month, setMonth] = useState(currentMonth);
   const [monthSelected, setMonthSelected] = useState(true);
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -165,6 +167,38 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { setDeleteArmed(false); }, [selectedId]);
   useEffect(() => { setSummaryFilter(null); }, [month]);
+  useEffect(() => {
+    const tabs = monthTabsRef.current;
+    if (!tabs || !monthSelected) return;
+    let frame = 0;
+    const revealSelectedMonth = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const activeMonth = tabs.querySelector<HTMLElement>('[aria-selected="true"]');
+        if (!activeMonth) return;
+        const tabsRect = tabs.getBoundingClientRect();
+        const activeRect = activeMonth.getBoundingClientRect();
+        const activeCenter = activeRect.left - tabsRect.left + tabs.scrollLeft + activeRect.width / 2;
+        tabs.scrollTo({ left: Math.max(0, activeCenter - tabs.clientWidth / 2), behavior: "auto" });
+      });
+    };
+    revealSelectedMonth();
+    const handleMonthWheel = (event: globalThis.WheelEvent) => {
+      if (tabs.scrollWidth <= tabs.clientWidth) return;
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (!delta) return;
+      event.preventDefault();
+      tabs.scrollLeft += delta;
+    };
+    tabs.addEventListener("wheel", handleMonthWheel, { passive: false });
+    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(revealSelectedMonth);
+    resizeObserver?.observe(tabs);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      tabs.removeEventListener("wheel", handleMonthWheel);
+      resizeObserver?.disconnect();
+    };
+  }, [monthSelected, month]);
 
   const selected = plans.find((plan) => plan.id === selectedId) || null;
   const selectedNextDelivery = selected ? nextProductionDelivery(selected.dueDates, selected.deliveryStatuses) : null;
@@ -256,6 +290,49 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     }
     if (month !== value) setMonth(value);
     setMonthSelected(true);
+  }
+
+  function startMonthDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    const tabs = monthTabsRef.current;
+    if (!tabs || tabs.scrollWidth <= tabs.clientWidth) return;
+    monthDragRef.current = {
+      active: true,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      scrollLeft: tabs.scrollLeft,
+      moved: false,
+    };
+  }
+
+  function moveMonthDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    const tabs = monthTabsRef.current;
+    const drag = monthDragRef.current;
+    if (!tabs || !drag.active || drag.pointerId !== event.pointerId) return;
+    const distance = event.clientX - drag.startX;
+    if (!drag.moved && Math.abs(distance) < 4) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      tabs.setPointerCapture(event.pointerId);
+    }
+    tabs.classList.add("is-dragging");
+    tabs.scrollLeft = drag.scrollLeft - distance;
+    event.preventDefault();
+  }
+
+  function endMonthDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    const tabs = monthTabsRef.current;
+    const drag = monthDragRef.current;
+    if (!tabs || !drag.active || drag.pointerId !== event.pointerId) return;
+    drag.active = false;
+    if (tabs.hasPointerCapture(event.pointerId)) tabs.releasePointerCapture(event.pointerId);
+    tabs.classList.remove("is-dragging");
+    if (drag.moved) window.setTimeout(() => { monthDragRef.current.moved = false; }, 0);
+  }
+
+  function cancelMonthDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    endMonthDrag(event);
+    monthDragRef.current.moved = false;
   }
 
   function openYearlyPlan(item: YearlyDetailItem) {
@@ -459,13 +536,28 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
           <div className="monthly-header-actions"><button className="primary-admin-button" type="button" onClick={openCreatePlan}>新增月方案</button></div>
         </header>
         {message && <div className="admin-sync-note" role="status">{message}</div>}
-        <nav className="month-tabs-panel" aria-label="選擇月份">
-          <div className="month-year-switcher">
+        <nav className="inquiry-month-tabs-panel" aria-label="選擇月份">
+          <div className="inquiry-month-year-switcher">
             <button type="button" onClick={() => setMonth(setMonthYear(month, selectedYear - 1))}>上一年</button>
             <strong>{selectedYear} 年</strong>
             <button type="button" onClick={() => setMonth(setMonthYear(month, selectedYear + 1))}>下一年</button>
           </div>
-          <div className="month-tabs" role="tablist" aria-label={`${selectedYear} 年月份`}>
+          <div
+            ref={monthTabsRef}
+            className="inquiry-month-tabs"
+            role="tablist"
+            aria-label={`${selectedYear} 年月份`}
+            onPointerDown={startMonthDrag}
+            onPointerMove={moveMonthDrag}
+            onPointerUp={endMonthDrag}
+            onPointerCancel={cancelMonthDrag}
+            onClickCapture={(event) => {
+              if (!monthDragRef.current.moved) return;
+              event.preventDefault();
+              event.stopPropagation();
+              monthDragRef.current.moved = false;
+            }}
+          >
             {monthTabs.map((value, index) => <button
               key={value}
               className={monthSelected && month === value ? "is-active" : ""}
