@@ -523,7 +523,7 @@
 .quick-service-item-heading strong { overflow: hidden; color: #526149; font-size: .875rem; text-overflow: ellipsis; white-space: nowrap; }
 .quick-service-item-heading button { display: grid; width: 26px; height: 26px; flex: 0 0 auto; padding: 0; place-items: center; border: 0; border-radius: 7px; color: #738076; background: #fff; cursor: pointer; }
 .quick-service-item-heading button:disabled { opacity: .55; cursor: wait; }
-.quick-service-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 9px; }
+.quick-service-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
 .quick-service-controls label { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
 .quick-service-controls label > span { color: #737b74; font-size: .75rem; font-weight: 700; }
 .quick-service-controls input, .quick-service-controls select { width: 100%; height: 38px; padding: 0 32px 0 9px; border: 1px solid #d8d5cf; border-radius: 8px; outline: 0; color: #554d47; background-color: #fff; font: inherit; font-size: .8125rem; font-weight: 650; }
