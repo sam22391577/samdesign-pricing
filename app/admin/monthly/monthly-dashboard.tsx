@@ -709,7 +709,9 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
             <section className="delete-plan-section"><div><strong>刪除月方案</strong><small>方案與每月紀錄會一併刪除。</small></div><button className={deleteArmed ? "is-armed" : ""} type="button" disabled={busy} onClick={deletePlan}>{deleteArmed ? "再次確認刪除" : "刪除月方案"}</button></section>
           </section>
           </div>
-          <footer className="quick-detail-footer unified-drawer-footer">\n            <button className="quick-detail-primary" type="button" disabled={busy} onClick={() => setSelectedId(null)}>{busy ? "儲存中…" : "完成"}</button>\n          </footer>
+          <footer className="quick-detail-footer unified-drawer-footer">
+            <button className="quick-detail-primary" type="button" disabled={busy} onClick={() => setSelectedId(null)}>{busy ? "儲存中…" : "完成"}</button>
+          </footer>
         </aside>
       </div>}
     </main>
