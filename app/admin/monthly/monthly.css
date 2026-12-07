@@ -161,14 +161,14 @@
 .service-quota-list article { display: grid; min-height: 112px; padding: 13px 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 11px 14px; border-top: 1px solid var(--admin-line); }
 .service-quota-list article:first-child { border-top: 0; }
 .service-quota-list article > strong { min-width: 0; font-size: .875rem; line-height: 1.5; }
-.service-controls { display: grid; grid-column: 1 / -1; grid-template-columns: 82px 108px minmax(132px, 1fr) minmax(116px, .82fr); align-items: end; gap: 10px; }
-.quota-input, .service-usage, .service-due-date, .service-delivery-status { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
-.quota-input > span, .service-usage > span:first-child, .service-due-date > span, .service-delivery-status > span { color: #788078; font-size: .8125rem; }
-.quota-input input, .service-due-date input, .service-delivery-status select { width: 100%; height: 34px; padding: 0 8px; border: 1px solid var(--admin-line); border-radius: 8px; outline: 0; color: var(--admin-ink); background: #fff; font-size: .875rem; }
+.service-controls { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 10px; }
+.quota-input, .service-usage, .service-price, .service-due-date, .service-delivery-status { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.quota-input > span, .service-usage > span:first-child, .service-price > span, .service-due-date > span, .service-delivery-status > span { color: #788078; font-size: .8125rem; }
+.quota-input input, .service-price input, .service-due-date input, .service-delivery-status select { width: 100%; height: 34px; padding: 0 8px; border: 1px solid var(--admin-line); border-radius: 8px; outline: 0; color: var(--admin-ink); background: #fff; font-size: .875rem; }
 .service-delivery-status select { padding-right: 30px; font-weight: 700; }
 .quota-input input { text-align: center; }
-.quota-input input:focus, .service-due-date input:focus, .service-delivery-status select:focus { border-color: var(--admin-sage-dark); box-shadow: 0 0 0 3px rgba(79,104,87,.1); }
-.service-due-date input:disabled, .service-delivery-status select:disabled { color: #9a9f9a; background: #f3f3f1; cursor: default; }
+.quota-input input:focus, .service-price input:focus, .service-due-date input:focus, .service-delivery-status select:focus { border-color: var(--admin-sage-dark); box-shadow: 0 0 0 3px rgba(79,104,87,.1); }
+.service-price input:disabled, .service-due-date input:disabled, .service-delivery-status select:disabled { color: #9a9f9a; background: #f3f3f1; cursor: default; }
 .service-usage .counter { width: max-content; }
 .service-usage > small { min-height: 32px; color: #899089; font-size: .75rem; line-height: 32px; white-space: nowrap; }
 .remove-service-button { min-height: 34px; padding: 0 9px; border: 1px solid #dfc9c4; border-radius: 8px; color: #99584d; background: #fffafa; font-size: .8125rem; font-weight: 700; cursor: pointer; }
