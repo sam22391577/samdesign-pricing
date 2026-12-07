@@ -2371,7 +2371,8 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /body: JSON\.stringify\(\{ contact: contactDraft\.trim\(\) \}\)/);
   assert.match(planApi, /payload\.contact !== undefined/);
   assert.match(planApi, /updates\.push\("contact = \?"\)/);
-  assert.match(dashboard, /className="drawer-close-footer unified-drawer-footer"/);
+  assert.match(dashboard, /className="quick-detail-footer unified-drawer-footer"/);
+  assert.match(dashboard, /className="quick-detail-primary"[^>]*disabled=\{busy\}/);
   assert.match(dashboard, /className="monthly-row"[\s\S]*?tabIndex=\{0\}[\s\S]*?aria-label=\{`開啟\$\{plan\.clientName\}月方案編輯`\}/);
   assert.match(dashboard, /closest\("select, label, input, button, a"\)/);
   assert.match(dashboard, /event\.target !== event\.currentTarget/);
@@ -2428,7 +2429,7 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(css, /\.service-delivery-status select/);
   assert.match(css, /\.plan-settings-heading/);
   assert.doesNotMatch(css, /\.plan-settings > summary|\.plan-settings\[open\]/);
-  assert.match(css, /\.drawer-close-footer/);
+  assert.doesNotMatch(css, /\.drawer-close-footer/);
   assert.match(css, /\.drawer-contact-copy\.is-copied small/);
   assert.match(css, /\.drawer-contact-editor/);
   assert.match(schema, /monthlyPlans = sqliteTable\("monthly_plans"/);
@@ -2624,6 +2625,8 @@ test("single and monthly workspaces share one responsive management drawer", asy
     assert.match(dashboard, /unified-service-card/);
     assert.match(dashboard, /unified-service-controls/);
     assert.match(dashboard, /unified-drawer-footer/);
+    assert.match(dashboard, /className="quick-detail-footer unified-drawer-footer"/);
+    assert.match(dashboard, /className="quick-detail-primary"/);
   }
 
   assert.match(singlePage, /import "\.\.\/unified-drawer\.css"/);
