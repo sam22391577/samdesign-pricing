@@ -204,9 +204,6 @@
 .delete-plan-section small { color: #8b837b; font-size: .78rem; }
 .delete-plan-section button { min-height: 39px; padding: 0 13px; border: 1px solid #d7aaa3; border-radius: 8px; color: #a1483b; background: #fff8f6; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .delete-plan-section button.is-armed { color: #fff; border-color: #a1483b; background: #a1483b; }
-.drawer-close-footer { position: sticky; bottom: 0; display: grid; padding: 14px 18px; border-top: 1px solid var(--admin-line); background: rgba(251,250,247,.96); backdrop-filter: blur(10px); }
-.drawer-close-footer button { min-height: 44px; border: 0; border-radius: 9px; color: #fff; background: var(--admin-sage-dark); font-size: .875rem; font-weight: 700; cursor: pointer; }
-
 @media (max-width: 1180px) {
   .monthly-metrics { grid-template-columns: repeat(3, minmax(150px, 1fr)); }
   .monthly-row { grid-template-columns: minmax(170px, 1.15fr) 1fr .8fr minmax(128px, .8fr) auto; }
