@@ -2093,6 +2093,8 @@ test("inquiry client name and contact details support editing", async () => {
   assert.match(dashboard, /detailContactEditing/);
   assert.match(dashboard, /detailNameDraft/);
   assert.match(dashboard, /className="quick-contact-editor"/);
+  assert.match(dashboard, /onBlur=\{handleDetailContactBlur\}/);
+  assert.match(dashboard, /離開欄位後自動儲存/);
   assert.match(dashboard, /updateInquiryFields\(detailInquiry, \{ client, contact \}\)/);
   assert.match(dashboard, /aria-label="編輯客戶名稱"/);
   assert.match(css, /\.quick-contact-copy\.is-copied small/);
@@ -2374,6 +2376,8 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /className="drawer-contact-editor"/);
   assert.match(dashboard, /nameDraft/);
   assert.match(dashboard, /aria-label="編輯客戶名稱"/);
+  assert.match(dashboard, /onBlur=\{handlePlanContactBlur\}/);
+  assert.match(dashboard, /離開欄位後自動儲存/);
   assert.match(dashboard, /body: JSON\.stringify\(\{ clientName, contact: contactDraft\.trim\(\) \}\)/);
   assert.match(planApi, /payload\.clientName !== undefined/);
   assert.match(planApi, /updates\.push\("client_name = \?"\)/);

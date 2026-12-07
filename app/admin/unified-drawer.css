@@ -67,6 +67,13 @@
   background: var(--admin-paper-warm);
 }
 
+.client-editor-note {
+  grid-column: 1 / -1;
+  color: var(--admin-muted);
+  font-size: .75rem;
+  line-height: 1.5;
+}
+
 .unified-service-card,
 .service-quota-list .unified-service-card {
   display: block;
