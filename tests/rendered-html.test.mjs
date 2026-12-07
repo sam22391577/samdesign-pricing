@@ -2637,3 +2637,34 @@ test("single and monthly workspaces share one responsive management drawer", asy
   assert.match(drawerCss, /\.unified-drawer-footer \{[\s\S]*?flex: 0 0 auto/);
   assert.match(drawerCss, /@media \(max-width: 720px\)[\s\S]*?grid-template-columns: 1fr/);
 });
+
+test("single and monthly service items store an editable price", async () => {
+  const [singleDashboard, singleApi, inquiryApi, monthlyDashboard, monthlyUtils, monthlyCycleApi, singleCss, monthlyCss] = await Promise.all([
+    readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/inquiries/[id]/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/inquiries/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/monthly/monthly-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/monthly-plans/utils.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/monthly-plans/[id]/cycle/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/inquiries/inquiries.css", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/monthly/monthly.css", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(singleDashboard, /type ServiceDelivery = \{[\s\S]*?price: number \| null/);
+  assert.match(singleDashboard, /className="service-price"><span>價格<\/span><input[^>]*value=\{item\.price \?\? ""\}/);
+  assert.match(singleDashboard, /changeDetailServicePrice\(item\.service, event\.target\.value\)/);
+  assert.match(singleDashboard, /onBlur=\{\(\) => \{ void autoSaveDetailServices\(detailServicesDraft\); \}\}/);
+  assert.match(singleApi, /rawPrice[\s\S]*?服務價格格式不正確/);
+  assert.match(singleApi, /deliveries\.push\(\{ service, dueDate, status, price:/);
+  assert.match(inquiryApi, /\{ service, dueDate: "", status: "production", price: null \}/);
+  assert.match(singleCss, /\.quick-service-controls \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+
+  assert.match(monthlyDashboard, /type Prices = Record<string, number \| null>/);
+  assert.match(monthlyDashboard, /price: prices\[service\] \?\? null/);
+  assert.match(monthlyDashboard, /className="service-price"><span>價格<\/span><input[^>]*onBlur=\{\(event\) => \{ void updateServicePrice\(service, event\.target\.value\); \}\}/);
+  assert.match(monthlyDashboard, /serviceDeliveryPayload\(selected\.dueDates, selected\.deliveryStatuses, prices\)/);
+  assert.match(monthlyUtils, /price: number \| null/);
+  assert.match(monthlyUtils, /numericPrice[\s\S]*?99_999_999/);
+  assert.match(monthlyCycleApi, /cleanServiceDeliveries\(serviceDeliveries\)/);
+  assert.match(monthlyCss, /\.service-controls \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+});
