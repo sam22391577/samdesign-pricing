@@ -1735,9 +1735,10 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   ]);
 
   assert.match(dashboard, /type StatusView = "todo" \| "active" \| "done" \| "all"/);
-  assert.match(dashboard, /const filters:[\s\S]*?\{ key: "all", label: "全部" \},\s*\{ key: "todo", label: "待我處理" \},\s*\{ key: "active", label: "追蹤中" \},\s*\{ key: "done", label: "已完成" \}/);
+  assert.match(dashboard, /const filters:[\s\S]*?\{ key: "all", label: "全部" \},\s*\{ key: "todo", label: "新需求" \},\s*\{ key: "active", label: "進行中" \},\s*\{ key: "done", label: "已完成" \}/);
   assert.match(dashboard, /useState<StatusView>\("all"\)/);
-  assert.match(dashboard, /\{ key: "active", label: "追蹤中" \}/);
+  assert.match(dashboard, /\{ key: "active", label: "進行中" \}/);
+  assert.doesNotMatch(dashboard, /label: "待我處理"|label: "追蹤中"/);
   assert.match(dashboard, /\{ key: "done", label: "已完成" \}/);
   assert.match(dashboard, /activeFilter === "active" && \["negotiating", "confirmed", "production", "delivery"\]\.includes\(inquiry\.status\)/);
   assert.match(dashboard, /<span>收到時間<\/span><select value=\{dateFilter\}/);
@@ -1820,7 +1821,7 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   for (const label of ["新需求", "報價洽談", "合作確認", "製作中", "交付中", "已完成", "確認客戶需求", "製作正式報價", "等待訂金", "等待客戶提供素材", "寄送初稿", "寄送修改稿", "等待尾款", "交付成品", "完成並結案", "暫緩追蹤", "未合作", "封存案件"]) {
     assert.match(workflow, new RegExp(label));
   }
-  assert.match(dashboard, /className="drawer-common-controls"/);
+  assert.match(dashboard, /className="drawer-common-controls unified-drawer-summary"/);
   assert.match(dashboard, /className="drawer-field"/);
   assert.doesNotMatch(dashboard, /getQuickWorkflowActionsForStage|getOtherWorkflowActionsForStage|quickWorkflowActions|otherWorkflowActions/);
   assert.match(workflow, /normalizeCaseStage/);
@@ -2579,7 +2580,8 @@ test("single-service workspace stays focused while monthly plans remain a separa
   assert.match(sidebar, /active === "monthly"/);
   assert.match(dashboard, /id="customer-list"/);
   assert.match(dashboard, /\{customerCount\} 位客戶/);
-  assert.match(dashboard, /待我處理/);
+  assert.match(dashboard, /\{ key: "todo", label: "新需求" \}/);
+  assert.match(dashboard, /\{ key: "active", label: "進行中" \}/);
   assert.match(dashboard, /<span>新需求<\/span>/);
   assert.match(dashboard, /<span>進行中<\/span>/);
   assert.match(dashboard, /<span>已完成<\/span>/);
