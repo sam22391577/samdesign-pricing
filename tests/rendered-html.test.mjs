@@ -2080,7 +2080,7 @@ test("inquiry drawer presents compact answers without a separate full-content pa
   assert.match(css, /\.quick-detail-summary/);
 });
 
-test("inquiry contact details support copy and editing", async () => {
+test("inquiry client name and contact details support editing", async () => {
   const [dashboard, css, api] = await Promise.all([
     readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/inquiries/inquiries.css", import.meta.url), "utf8"),
@@ -2091,10 +2091,14 @@ test("inquiry contact details support copy and editing", async () => {
   assert.match(dashboard, /navigator\.clipboard\.writeText\(inquiry\.contact\)/);
   assert.match(dashboard, /已複製/);
   assert.match(dashboard, /detailContactEditing/);
+  assert.match(dashboard, /detailNameDraft/);
   assert.match(dashboard, /className="quick-contact-editor"/);
-  assert.match(dashboard, /updateInquiryFields\(detailInquiry, \{ contact \}\)/);
+  assert.match(dashboard, /updateInquiryFields\(detailInquiry, \{ client, contact \}\)/);
+  assert.match(dashboard, /aria-label="編輯客戶名稱"/);
   assert.match(css, /\.quick-contact-copy\.is-copied small/);
   assert.match(css, /\.quick-contact-editor/);
+  assert.match(api, /payload\.clientName !== undefined/);
+  assert.match(api, /updates\.push\("client_name = \?"\)/);
   assert.match(api, /payload\.contact !== undefined/);
   assert.match(api, /updates\.push\("contact = \?"\)/);
 });
@@ -2368,7 +2372,11 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /navigator\.clipboard\.writeText\(plan\.contact\)/);
   assert.match(dashboard, /className=\{`drawer-contact-copy/);
   assert.match(dashboard, /className="drawer-contact-editor"/);
-  assert.match(dashboard, /body: JSON\.stringify\(\{ contact: contactDraft\.trim\(\) \}\)/);
+  assert.match(dashboard, /nameDraft/);
+  assert.match(dashboard, /aria-label="編輯客戶名稱"/);
+  assert.match(dashboard, /body: JSON\.stringify\(\{ clientName, contact: contactDraft\.trim\(\) \}\)/);
+  assert.match(planApi, /payload\.clientName !== undefined/);
+  assert.match(planApi, /updates\.push\("client_name = \?"\)/);
   assert.match(planApi, /payload\.contact !== undefined/);
   assert.match(planApi, /updates\.push\("contact = \?"\)/);
   assert.match(dashboard, /className="quick-detail-footer unified-drawer-footer"/);

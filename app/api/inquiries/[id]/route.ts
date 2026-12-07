@@ -85,6 +85,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       budget?: number | null;
       servicesJson?: string;
       serviceDeliveriesJson?: string;
+      clientName?: string;
       contact?: string;
     };
     const updates: string[] = [];
@@ -206,6 +207,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         .sort((left, right) => left.localeCompare(right))[0] ?? null;
       updates.push("service_deliveries_json = ?", "delivery_due_date = ?");
       values.push(JSON.stringify(deliveries), nextDeliveryDate);
+    }
+    if (payload.clientName !== undefined) {
+      const clientName = payload.clientName.trim().slice(0, 80);
+      if (!clientName) return Response.json({ error: "客戶名稱不可空白。" }, { status: 400 });
+      updates.push("client_name = ?");
+      values.push(clientName);
     }
     if (payload.contact !== undefined) {
       const contact = payload.contact.trim().slice(0, 180);

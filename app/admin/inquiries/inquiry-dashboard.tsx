@@ -300,6 +300,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const [detailEstimateHigh, setDetailEstimateHigh] = useState("");
   const [detailBudget, setDetailBudget] = useState("");
   const [detailNoteDraft, setDetailNoteDraft] = useState("");
+  const [detailNameDraft, setDetailNameDraft] = useState("");
   const [detailContactDraft, setDetailContactDraft] = useState("");
   const [detailContactEditing, setDetailContactEditing] = useState(false);
   const [copiedContactId, setCopiedContactId] = useState<string | null>(null);
@@ -429,6 +430,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     setDetailEstimateHigh(inquiry.estimateHigh ? String(inquiry.estimateHigh) : "");
     setDetailBudget(inquiry.budgetValue === null ? "" : String(inquiry.budgetValue));
     setDetailNoteDraft(inquiry.note);
+    setDetailNameDraft(inquiry.client);
     setDetailContactDraft(inquiry.contact === "未填寫" ? "" : inquiry.contact);
     setDetailContactEditing(false);
   }, [detailInquiryId]);
@@ -752,12 +754,17 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   async function saveDetailContact(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!detailInquiry) return;
+    const client = detailNameDraft.trim();
     const contact = detailContactDraft.trim();
+    if (!client) {
+      setLoadError("客戶名稱不可空白。");
+      return;
+    }
     if (!contact) {
       setLoadError("聯絡方式不可空白。");
       return;
     }
-    const updated = await updateInquiryFields(detailInquiry, { contact });
+    const updated = await updateInquiryFields(detailInquiry, { client, contact });
     if (updated) setDetailContactEditing(false);
   }
 
@@ -777,7 +784,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   async function updateInquiryFields(
     inquiry: Inquiry,
-    patch: Partial<Pick<Inquiry, "status" | "replyStatus" | "assignee" | "lastContactAt" | "deliveryDueDate" | "paymentStatus" | "nextAction" | "note" | "services" | "serviceDeliveries" | "estimateLow" | "estimateHigh" | "budgetValue" | "contact">>,
+    patch: Partial<Pick<Inquiry, "client" | "status" | "replyStatus" | "assignee" | "lastContactAt" | "deliveryDueDate" | "paymentStatus" | "nextAction" | "note" | "services" | "serviceDeliveries" | "estimateLow" | "estimateHigh" | "budgetValue" | "contact">>,
   ) {
     if (updatingStatuses.has(inquiry.id)) return false;
     const previousInquiry = inquiry;
@@ -797,12 +804,13 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
     setUpdatingStatuses((current) => new Set(current).add(inquiry.id));
     try {
-      const { services, serviceDeliveries, budgetValue, ...fieldPatch } = patch;
+      const { client, services, serviceDeliveries, budgetValue, ...fieldPatch } = patch;
       const response = await fetch(`/api/inquiries/${encodeURIComponent(inquiry.id)}`, {
         method: "PATCH",
         headers: { "content-type": "application/json", accept: "application/json" },
         body: JSON.stringify({
           ...fieldPatch,
+          ...(client !== undefined ? { clientName: client } : {}),
           ...(services !== undefined ? { servicesJson: JSON.stringify(services) } : {}),
           ...(serviceDeliveries !== undefined ? { serviceDeliveriesJson: JSON.stringify(serviceDeliveries) } : {}),
           ...(budgetValue !== undefined ? { budget: budgetValue } : {}),
@@ -1035,12 +1043,15 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                 <label className={`drawer-field drawer-payment is-${detailInquiry.paymentStatus}`}><span>收款狀態</span><select value={detailInquiry.paymentStatus} disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => { void updateInquiryFields(detailInquiry, { paymentStatus: event.target.value as PaymentStatus }); }}>{(Object.keys(paymentStatusLabels) as PaymentStatus[]).map((status) => <option key={status} value={status}>{paymentStatusLabels[status]}</option>)}</select></label>
               </section>
               <section className="quick-detail-section quick-contact-section unified-drawer-section">
-                <div className="quick-detail-section-heading unified-drawer-section-heading"><div><span>客戶資料</span><h3>聯絡方式</h3></div><button className="quick-contact-edit" type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => {
-                  if (detailContactEditing) setDetailContactDraft(detailInquiry.contact === "未填寫" ? "" : detailInquiry.contact);
+                <div className="quick-detail-section-heading unified-drawer-section-heading"><div><span>客戶資料</span><h3>名稱與聯絡方式</h3></div><button className="quick-contact-edit" type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => {
+                  if (detailContactEditing) {
+                    setDetailNameDraft(detailInquiry.client);
+                    setDetailContactDraft(detailInquiry.contact === "未填寫" ? "" : detailInquiry.contact);
+                  }
                   setDetailContactEditing((current) => !current);
                 }}>{detailContactEditing ? "取消" : "編輯"}</button></div>
                 <button className={`quick-contact-copy unified-contact-card${copiedContactId === detailInquiry.id ? " is-copied" : ""}`} type="button" onClick={() => copyContact(detailInquiry)} title="點擊複製聯絡方式"><span>{detailInquiry.contact}</span><small aria-live="polite">{copiedContactId === detailInquiry.id ? "已複製" : "點擊複製"}</small></button>
-                {detailContactEditing && <form className="quick-contact-editor" onSubmit={saveDetailContact}><label><span className="sr-only">編輯聯絡方式</span><input value={detailContactDraft} required maxLength={180} onChange={(event) => setDetailContactDraft(event.target.value)} placeholder="LINE、電話或 Email" aria-label="編輯聯絡方式" /></label><button type="submit" disabled={updatingStatuses.has(detailInquiry.id)}>儲存</button></form>}
+                {detailContactEditing && <form className="quick-contact-editor" onSubmit={saveDetailContact}><label><span>客戶名稱</span><input value={detailNameDraft} required maxLength={80} onChange={(event) => setDetailNameDraft(event.target.value)} placeholder="輸入客戶名稱" aria-label="編輯客戶名稱" /></label><label><span>聯絡方式</span><input value={detailContactDraft} required maxLength={180} onChange={(event) => setDetailContactDraft(event.target.value)} placeholder="LINE、電話或 Email" aria-label="編輯聯絡方式" /></label><button type="submit" disabled={updatingStatuses.has(detailInquiry.id)}>儲存</button></form>}
               </section>
               <section className="quick-detail-section quick-service-editor unified-drawer-section">
                 <div className="quick-detail-section-heading unified-drawer-section-heading"><div><span>{updatingStatuses.has(detailInquiry.id) ? "正在自動儲存…" : "變更會自動儲存"}</span><h3>服務項目</h3></div><label className="quick-add-service"><span className="sr-only">新增服務項目</span><select value="" disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => addDetailService(event.target.value)}><option value="">＋ 新增服務</option>{[...availableInquiryServices, "需求待確認"].filter((service) => !detailServicesDraft.some((item) => item.service === service)).map((service) => <option key={service} value={service}>{service}</option>)}</select></label></div>

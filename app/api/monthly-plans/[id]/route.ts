@@ -9,6 +9,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const updates: string[] = [];
     const values: unknown[] = [];
     let quotaUpdate: { json: string; effectiveMonth: string } | null = null;
+    if (payload.clientName !== undefined) {
+      const value = cleanText(payload.clientName, 100);
+      if (!value) return Response.json({ error: "客戶名稱不可空白。" }, { status: 400 });
+      updates.push("client_name = ?"); values.push(value);
+    }
     if (payload.contact !== undefined) {
       updates.push("contact = ?"); values.push(cleanText(payload.contact, 180));
     }

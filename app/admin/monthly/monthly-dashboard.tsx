@@ -135,6 +135,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
   const [deleteArmed, setDeleteArmed] = useState(false);
   const [quotaDraft, setQuotaDraft] = useState<Numbers>({});
   const [quotaDirty, setQuotaDirty] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
   const [contactDraft, setContactDraft] = useState("");
   const [contactEditing, setContactEditing] = useState(false);
   const [copiedContactId, setCopiedContactId] = useState<string | null>(null);
@@ -214,9 +215,10 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     setQuotaDirty(false);
   }, [selected?.id, selected?.quotas]);
   useEffect(() => {
+    setNameDraft(selected?.clientName || "");
     setContactDraft(selected?.contact || "");
     setContactEditing(false);
-  }, [selected?.id, selected?.contact]);
+  }, [selected?.id, selected?.clientName, selected?.contact]);
   const monthlySummary = {
     newCount: plans.filter((plan) => plan.status === "new").length,
     activeCount: plans.filter((plan) => plan.status === "active").length,
@@ -572,9 +574,14 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
   async function savePlanContact(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected) return;
+    const clientName = nameDraft.trim();
+    if (!clientName) {
+      setMessage("客戶名稱不可空白。");
+      return;
+    }
     const updated = await send(`/api/monthly-plans/${encodeURIComponent(selected.id)}`, {
       method: "PATCH",
-      body: JSON.stringify({ contact: contactDraft.trim() }),
+      body: JSON.stringify({ clientName, contact: contactDraft.trim() }),
     });
     if (updated) setContactEditing(false);
   }
@@ -735,12 +742,15 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
             </label>
           </section>
           <section className="drawer-section drawer-contact-summary unified-drawer-section">
-            <div className="drawer-title unified-drawer-section-heading"><div><span>客戶資料</span><h3>聯絡方式</h3></div><button className="drawer-contact-edit" type="button" disabled={busy} onClick={() => {
-              if (contactEditing) setContactDraft(selected.contact || "");
+            <div className="drawer-title unified-drawer-section-heading"><div><span>客戶資料</span><h3>名稱與聯絡方式</h3></div><button className="drawer-contact-edit" type="button" disabled={busy} onClick={() => {
+              if (contactEditing) {
+                setNameDraft(selected.clientName);
+                setContactDraft(selected.contact || "");
+              }
               setContactEditing((current) => !current);
             }}>{contactEditing ? "取消" : "編輯"}</button></div>
             <button className={`drawer-contact-copy unified-contact-card${copiedContactId === selected.id ? " is-copied" : ""}`} type="button" disabled={!selected.contact} onClick={() => copyPlanContact(selected)} title={selected.contact ? "點擊複製聯絡方式" : "尚未填寫聯絡方式"}><span>{selected.contact || "尚未填寫"}</span><small aria-live="polite">{copiedContactId === selected.id ? "已複製" : selected.contact ? "點擊複製" : "尚未填寫"}</small></button>
-            {contactEditing && <form className="drawer-contact-editor" onSubmit={savePlanContact}><label><span className="sr-only">編輯聯絡方式</span><input value={contactDraft} maxLength={180} onChange={(event) => setContactDraft(event.target.value)} placeholder="LINE、電話或 Email" aria-label="編輯聯絡方式" /></label><button type="submit" disabled={busy}>儲存</button></form>}
+            {contactEditing && <form className="drawer-contact-editor" onSubmit={savePlanContact}><label><span>客戶名稱</span><input value={nameDraft} required maxLength={100} onChange={(event) => setNameDraft(event.target.value)} placeholder="輸入客戶名稱" aria-label="編輯客戶名稱" /></label><label><span>聯絡方式</span><input value={contactDraft} maxLength={180} onChange={(event) => setContactDraft(event.target.value)} placeholder="LINE、電話或 Email" aria-label="編輯聯絡方式" /></label><button type="submit" disabled={busy}>儲存</button></form>}
           </section>
           <section className="drawer-section service-editor-section unified-drawer-section"><div className="drawer-title unified-drawer-section-heading"><div><span>本月使用量、交付日期與狀態</span><h3>服務項目</h3></div>
             <label className="add-service-select"><span>新增服務</span><select value="" disabled={busy || services.every((service) => Object.prototype.hasOwnProperty.call(quotaDraft, service))} onChange={(event) => addQuotaService(event.target.value)} aria-label="新增服務項目"><option value="">＋ 新增服務</option>{services.filter((service) => !Object.prototype.hasOwnProperty.call(quotaDraft, service)).map((service) => <option key={service} value={service}>{service}</option>)}</select></label>

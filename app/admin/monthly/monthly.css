@@ -136,10 +136,12 @@
 .drawer-contact-copy:focus-visible { outline: 2px solid #9aaa9d; outline-offset: 3px; }
 .drawer-contact-copy:disabled { opacity: .65; cursor: default; }
 .drawer-contact-copy.is-copied small { color: #4f7059; }
-.drawer-contact-editor { display: grid; margin-top: 9px; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.drawer-contact-editor { display: grid; margin-top: 9px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 9px; }
+.drawer-contact-editor label { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.drawer-contact-editor label > span { color: #707870; font-size: .75rem; font-weight: 700; }
 .drawer-contact-editor input { width: 100%; height: 40px; padding: 0 11px; border: 1px solid var(--admin-line); border-radius: 8px; outline: 0; color: var(--admin-ink); background: #fff; font: inherit; font-size: .875rem; }
 .drawer-contact-editor input:focus { border-color: #948577; box-shadow: 0 0 0 3px rgba(111,91,73,.09); }
-.drawer-contact-editor > button { min-height: 40px; padding: 0 13px; border: 0; border-radius: 8px; color: #fff; background: var(--admin-sage-dark); font: inherit; font-size: .8125rem; font-weight: 700; cursor: pointer; }
+.drawer-contact-editor > button { min-height: 40px; padding: 0 13px; grid-column: 1 / -1; border: 0; border-radius: 8px; color: #fff; background: var(--admin-sage-dark); font: inherit; font-size: .8125rem; font-weight: 700; cursor: pointer; }
 .drawer-contact-editor > button:disabled { opacity: .58; cursor: wait; }
 .usage-list { display: flex; flex-direction: column; }
 .usage-list > div { display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--admin-line); }
@@ -204,6 +206,7 @@
 .delete-plan-section small { color: #8b837b; font-size: .78rem; }
 .delete-plan-section button { min-height: 39px; padding: 0 13px; border: 1px solid #d7aaa3; border-radius: 8px; color: #a1483b; background: #fff8f6; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .delete-plan-section button.is-armed { color: #fff; border-color: #a1483b; background: #a1483b; }
+
 @media (max-width: 1180px) {
   .monthly-metrics { grid-template-columns: repeat(3, minmax(150px, 1fr)); }
   .monthly-row { grid-template-columns: minmax(170px, 1.15fr) 1fr .8fr minmax(128px, .8fr) auto; }
@@ -219,6 +222,7 @@
   .monthly-row > span:nth-child(3), .monthly-row > span:nth-child(4) { display: none !important; }
 }
 @media (max-width: 720px) {
+  .drawer-contact-editor { grid-template-columns: 1fr; }
   .monthly-main { padding: 22px 14px 40px; }
   .monthly-header-actions { align-items: stretch; flex-direction: column; }
   .monthly-header-actions input, .monthly-header-actions button { width: 100%; }

@@ -509,10 +509,12 @@
 .quick-contact-section .quick-contact-copy { min-height: 46px; padding: 0 13px; border: 1px solid var(--admin-line); border-radius: 9px; background: var(--admin-paper-warm); }
 .quick-contact-edit { min-height: 32px; padding: 0 10px; border: 1px solid var(--admin-line); border-radius: 7px; color: #6f5b49; background: #fff; font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
 .quick-contact-edit:disabled { opacity: .58; cursor: wait; }
-.quick-contact-editor { display: grid; margin-top: 9px; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.quick-contact-editor { display: grid; margin-top: 9px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 9px; }
+.quick-contact-editor label { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.quick-contact-editor label > span { color: #707870; font-size: .75rem; font-weight: 700; }
 .quick-contact-editor input { width: 100%; height: 40px; padding: 0 11px; border: 1px solid var(--admin-line); border-radius: 8px; outline: 0; color: var(--admin-ink); background: #fff; font: inherit; font-size: .875rem; }
 .quick-contact-editor input:focus { border-color: #948577; box-shadow: 0 0 0 3px rgba(111,91,73,.09); }
-.quick-contact-editor > button { min-height: 40px; padding: 0 13px; border: 0; border-radius: 8px; color: #fff; background: var(--admin-sage-dark); font: inherit; font-size: .8125rem; font-weight: 700; cursor: pointer; }
+.quick-contact-editor > button { min-height: 40px; padding: 0 13px; grid-column: 1 / -1; border: 0; border-radius: 8px; color: #fff; background: var(--admin-sage-dark); font: inherit; font-size: .8125rem; font-weight: 700; cursor: pointer; }
 .quick-contact-editor > button:disabled { opacity: .58; cursor: wait; }
 .quick-detail-tags { display: flex; margin-bottom: 15px; flex-wrap: wrap; gap: 6px; }
 .quick-detail-tags span { padding: 7px 9px; border-radius: 7px; color: #526149; background: var(--admin-sage-soft); font-size: .8125rem; font-weight: 650; }
@@ -1411,6 +1413,7 @@
 }
 
 @media (max-width: 640px) {
+  .quick-contact-editor { grid-template-columns: 1fr; }
   .create-customer-layer { padding: 12px; }
   .create-customer-dialog { max-height: calc(100vh - 24px); border-radius: 13px; }
   .create-customer-dialog > header { padding: 0 17px; }
