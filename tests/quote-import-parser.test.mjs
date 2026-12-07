@@ -49,5 +49,5 @@ test("single and monthly drawers share the Excel quote import component", async 
   assert.match(single, /serviceDeliveries: nextItems/);
   assert.match(monthly, /serviceDeliveryPayload\(selected\.dueDates, selected\.deliveryStatuses, prices\)/);
   assert.match(css, /\.quote-import-drop/);
-  assert.equal(JSON.parse(packageJson).dependencies.xlsx, "0.18.5");
+  assert.equal(JSON.parse(packageJson).dependencies.xlsx, "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz");
 });
