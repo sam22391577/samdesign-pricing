@@ -12,6 +12,7 @@ type SummaryFilter = "new" | "active" | "paused" | "ended" | "unpaid";
 type Numbers = Record<string, number>;
 type Dates = Record<string, string>;
 type DeliveryStatuses = Record<string, DeliveryStatus>;
+type Prices = Record<string, number | null>;
 
 type ApiPlan = {
   id: string; inquiryId: string | null; clientName: string; company: string; contact: string;
@@ -19,7 +20,7 @@ type ApiPlan = {
   paymentDay: number; quotasJson: string; status: PlanStatus; usageJson: string | null; dueDatesJson: string | null;
   paymentStatus: PaymentStatus | null; paidAt: string | null;
 };
-type Plan = Omit<ApiPlan, "quotasJson" | "usageJson" | "dueDatesJson"> & { quotas: Numbers; usage: Numbers; dueDates: Dates; deliveryStatuses: DeliveryStatuses; paymentStatus: PaymentStatus };
+type Plan = Omit<ApiPlan, "quotasJson" | "usageJson" | "dueDatesJson"> & { quotas: Numbers; usage: Numbers; dueDates: Dates; deliveryStatuses: DeliveryStatuses; prices: Prices; paymentStatus: PaymentStatus };
 type YearlySummary = { year: string; newCount: number; activeCount: number; pausedCount: number; endedCount: number; unpaidCount: number };
 type YearlyRecord = { planId: string; clientName: string; planName: string; startMonth: string; endMonth: string | null; month: string | null; status: PlanStatus; paymentStatus: PaymentStatus | null; dueDates: Dates; deliveryStatuses: DeliveryStatuses };
 type YearlyDetailItem = { planId: string; clientName: string; planName: string; targetMonth: string; status: PlanStatus; paymentStatus: PaymentStatus; nextDeliveryDate: string; nextDeliveryService: string };
@@ -49,9 +50,10 @@ function parseNumbers(value: string | null) {
 function parseServiceDeliveries(value: string | null) {
   const dueDates: Dates = {};
   const deliveryStatuses: DeliveryStatuses = {};
+  const prices: Prices = {};
   try {
     const parsed = JSON.parse(value || "{}");
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { dueDates, deliveryStatuses };
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { dueDates, deliveryStatuses, prices };
     Object.entries(parsed as Record<string, unknown>).forEach(([service, raw]) => {
       if (typeof raw === "string") {
         if (raw) dueDates[service] = raw;
@@ -59,21 +61,24 @@ function parseServiceDeliveries(value: string | null) {
         return;
       }
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
-      const item = raw as { dueDate?: unknown; status?: unknown };
+      const item = raw as { dueDate?: unknown; status?: unknown; price?: unknown };
       if (typeof item.dueDate === "string" && item.dueDate) dueDates[service] = item.dueDate;
       deliveryStatuses[service] = typeof item.status === "string" && Object.prototype.hasOwnProperty.call(deliveryStatusLabels, item.status)
         ? item.status as DeliveryStatus
         : "production";
+      const priceValue = item.price === null || item.price === undefined || item.price === "" ? null : Number(item.price);
+      prices[service] = priceValue !== null && Number.isFinite(priceValue) && priceValue >= 0 ? Math.round(priceValue) : null;
     });
   } catch { /* Existing empty or malformed values are treated as unset. */ }
-  return { dueDates, deliveryStatuses };
+  return { dueDates, deliveryStatuses, prices };
 }
 
-function serviceDeliveryPayload(dueDates: Dates, deliveryStatuses: DeliveryStatuses) {
-  const serviceNames = new Set([...Object.keys(dueDates), ...Object.keys(deliveryStatuses)]);
+function serviceDeliveryPayload(dueDates: Dates, deliveryStatuses: DeliveryStatuses, prices: Prices) {
+  const serviceNames = new Set([...Object.keys(dueDates), ...Object.keys(deliveryStatuses), ...Object.keys(prices)]);
   return Object.fromEntries(Array.from(serviceNames, (service) => [service, {
     dueDate: dueDates[service] || "",
     status: deliveryStatuses[service] || "production",
+    price: prices[service] ?? null,
   }]));
 }
 
@@ -426,7 +431,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
 
   function removeQuotaService(service: string) {
     if (!selected) return;
-    const hasCurrentRecords = (selected.usage[service] || 0) > 0 || Boolean(selected.dueDates[service]);
+    const hasCurrentRecords = (selected.usage[service] || 0) > 0 || Boolean(selected.dueDates[service]) || selected.prices[service] !== null && selected.prices[service] !== undefined;
     if (hasCurrentRecords && !window.confirm(`${service}已有本月使用量或交期，確定仍要移除嗎？`)) return;
     setQuotaDraft((current) => {
       const next = { ...current };
@@ -460,7 +465,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     setPlans((current) => current.map((plan) => plan.id === selected.id ? { ...plan, dueDates, deliveryStatuses } : plan));
     const updated = await send(`/api/monthly-plans/${encodeURIComponent(selected.id)}/cycle`, {
       method: "PATCH",
-      body: JSON.stringify({ month, serviceDeliveries: serviceDeliveryPayload(dueDates, deliveryStatuses) }),
+      body: JSON.stringify({ month, serviceDeliveries: serviceDeliveryPayload(dueDates, deliveryStatuses, selected.prices) }),
     });
     if (!updated) {
       setPlans((current) => current.map((plan) => plan.id === selected.id ? { ...plan, dueDates: previousDueDates, deliveryStatuses: previousDeliveryStatuses } : plan));
@@ -474,10 +479,31 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     setPlans((current) => current.map((plan) => plan.id === selected.id ? { ...plan, deliveryStatuses } : plan));
     const updated = await send(`/api/monthly-plans/${encodeURIComponent(selected.id)}/cycle`, {
       method: "PATCH",
-      body: JSON.stringify({ month, serviceDeliveries: serviceDeliveryPayload(selected.dueDates, deliveryStatuses) }),
+      body: JSON.stringify({ month, serviceDeliveries: serviceDeliveryPayload(selected.dueDates, deliveryStatuses, selected.prices) }),
     });
     if (!updated) {
       setPlans((current) => current.map((plan) => plan.id === selected.id ? { ...plan, deliveryStatuses: previousDeliveryStatuses } : plan));
+    }
+  }
+
+  async function updateServicePrice(service: string, value: string) {
+    if (!selected) return;
+    const numericValue = value.trim() === "" ? null : Number(value);
+    if (numericValue !== null && (!Number.isFinite(numericValue) || numericValue < 0 || numericValue > 99_999_999)) {
+      setMessage("請輸入正確的服務價格。");
+      return;
+    }
+    const previousPrices = selected.prices;
+    const prices = { ...selected.prices };
+    if (numericValue === null) delete prices[service];
+    else prices[service] = Math.round(numericValue);
+    setPlans((current) => current.map((plan) => plan.id === selected.id ? { ...plan, prices } : plan));
+    const updated = await send(`/api/monthly-plans/${encodeURIComponent(selected.id)}/cycle`, {
+      method: "PATCH",
+      body: JSON.stringify({ month, serviceDeliveries: serviceDeliveryPayload(selected.dueDates, selected.deliveryStatuses, prices) }),
+    });
+    if (!updated) {
+      setPlans((current) => current.map((plan) => plan.id === selected.id ? { ...plan, prices: previousPrices } : plan));
     }
   }
 
@@ -690,6 +716,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
                 <div className="service-controls unified-service-controls">
                   <label className="quota-input"><span>每月額度</span><input type="number" min="1" max="999" value={quota} onChange={(event) => updateQuota(service, Number(event.target.value))} aria-label={`${service}每月額度`} /></label>
                   <div className="service-usage"><span>本月已用</span>{savedService ? <span className="counter"><button type="button" disabled={busy || !(selected.usage[service] || 0)} onClick={() => updateUsage(service, -1)}>−</button><b>{selected.usage[service] || 0}</b><button type="button" disabled={busy} onClick={() => updateUsage(service, 1)}>＋</button></span> : <small>儲存後可使用</small>}</div>
+                  <label className="service-price"><span>價格</span><input key={`${selected.id}:${month}:${service}:${selected.prices[service] ?? ""}`} type="number" min="0" max="99999999" step="100" inputMode="numeric" defaultValue={savedService ? selected.prices[service] ?? "" : ""} disabled={busy || !savedService} placeholder="未設定" onBlur={(event) => { void updateServicePrice(service, event.target.value); }} aria-label={`${service}價格`} /></label>
                   <label className="service-due-date"><span>交付日期</span><input type="date" value={savedService ? selected.dueDates[service] || "" : ""} disabled={busy || !savedService} onChange={(event) => updateDueDate(service, event.target.value)} aria-label={`${service}交付日期`} /></label>
                   <label className="service-delivery-status"><span>交付狀態</span><select value={deliveryStatus} disabled={busy || !savedService} onChange={(event) => updateDeliveryStatus(service, event.target.value as DeliveryStatus)} aria-label={`${service}交付狀態`}>{(Object.keys(deliveryStatusLabels) as DeliveryStatus[]).map((status) => <option key={status} value={status}>{deliveryStatusLabels[status]}</option>)}</select></label>
                 </div>
