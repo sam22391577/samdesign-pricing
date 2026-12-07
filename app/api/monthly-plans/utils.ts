@@ -9,6 +9,7 @@ export const deliveryStatuses = new Set(["production", "waiting_reply", "deliver
 export type MonthlyServiceDelivery = {
   dueDate: string;
   status: "production" | "waiting_reply" | "delivered";
+  price: number | null;
 };
 
 export async function requireMonthlyAdmin() {
@@ -51,13 +52,17 @@ export function cleanServiceDeliveries(value: unknown): Record<string, MonthlySe
     if (!service) return [];
     if (typeof raw === "string") {
       const dueDate = cleanText(raw, 10);
-      return !dueDate || validDate(dueDate) ? [[service, { dueDate, status: "production" as const }] as const] : [];
+      return !dueDate || validDate(dueDate) ? [[service, { dueDate, status: "production" as const, price: null }] as const] : [];
     }
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
-    const item = raw as { dueDate?: unknown; status?: unknown };
+    const item = raw as { dueDate?: unknown; status?: unknown; price?: unknown };
     const dueDate = cleanText(item.dueDate, 10);
     const status = typeof item.status === "string" && deliveryStatuses.has(item.status) ? item.status as MonthlyServiceDelivery["status"] : "production";
-    return !dueDate || validDate(dueDate) ? [[service, { dueDate, status }] as const] : [];
+    const numericPrice = item.price === null || item.price === undefined || item.price === "" ? null : Number(item.price);
+    const price = numericPrice !== null && Number.isFinite(numericPrice) && numericPrice >= 0
+      ? Math.min(99_999_999, Math.round(numericPrice))
+      : null;
+    return !dueDate || validDate(dueDate) ? [[service, { dueDate, status, price }] as const] : [];
   });
   return Object.fromEntries(entries);
 }
