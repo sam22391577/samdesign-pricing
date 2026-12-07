@@ -184,18 +184,20 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       }
       if (!Array.isArray(parsedDeliveries)) return Response.json({ error: "服務交付資料格式不正確。" }, { status: 400 });
       const serviceNames = new Set<string>();
-      const deliveries: Array<{ service: string; dueDate: string; status: string }> = [];
+      const deliveries: Array<{ service: string; dueDate: string; status: string; price: number | null }> = [];
       for (const item of parsedDeliveries.slice(0, 30)) {
         if (!item || typeof item !== "object" || Array.isArray(item)) return Response.json({ error: "服務交付資料格式不正確。" }, { status: 400 });
-        const candidate = item as { service?: unknown; dueDate?: unknown; status?: unknown };
+        const candidate = item as { service?: unknown; dueDate?: unknown; status?: unknown; price?: unknown };
         const service = typeof candidate.service === "string" ? candidate.service.trim().slice(0, 80) : "";
         const dueDate = typeof candidate.dueDate === "string" ? candidate.dueDate.trim() : "";
         const status = typeof candidate.status === "string" ? candidate.status : "";
+        const rawPrice = candidate.price === null || candidate.price === undefined || candidate.price === "" ? null : Number(candidate.price);
         if (!service || serviceNames.has(service)) return Response.json({ error: "服務項目不可空白或重複。" }, { status: 400 });
         if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) return Response.json({ error: "交付日期格式不正確。" }, { status: 400 });
         if (!allowedServiceDeliveryStatuses.has(status)) return Response.json({ error: "交付狀態不正確。" }, { status: 400 });
+        if (rawPrice !== null && (!Number.isFinite(rawPrice) || rawPrice < 0 || rawPrice > 99_999_999)) return Response.json({ error: "服務價格格式不正確。" }, { status: 400 });
         serviceNames.add(service);
-        deliveries.push({ service, dueDate, status });
+        deliveries.push({ service, dueDate, status, price: rawPrice === null ? null : Math.round(rawPrice) });
       }
       if (deliveries.length === 0) return Response.json({ error: "請至少保留一個服務項目。" }, { status: 400 });
       const nextDeliveryDate = deliveries
