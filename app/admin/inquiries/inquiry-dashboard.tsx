@@ -19,6 +19,7 @@ type ServiceDelivery = {
   service: string;
   dueDate: string;
   status: ServiceDeliveryStatus;
+  price: number | null;
 };
 
 type Inquiry = {
@@ -148,19 +149,22 @@ function safeServiceDeliveries(value: string, services: string[], legacyDueDate:
   const allowedStatuses = new Set<ServiceDeliveryStatus>(["production", "waiting_reply", "delivered"]);
   const savedItems = Array.isArray(parsed) ? parsed.flatMap((item) => {
     if (!item || typeof item !== "object" || Array.isArray(item)) return [];
-    const candidate = item as { service?: unknown; dueDate?: unknown; status?: unknown };
+    const candidate = item as { service?: unknown; dueDate?: unknown; status?: unknown; price?: unknown };
     const service = typeof candidate.service === "string" ? candidate.service.trim() : "";
     const dueDate = typeof candidate.dueDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(candidate.dueDate) ? candidate.dueDate : "";
     const status = typeof candidate.status === "string" && allowedStatuses.has(candidate.status as ServiceDeliveryStatus)
       ? candidate.status as ServiceDeliveryStatus
       : "production";
-    return service ? [{ service, dueDate, status }] : [];
+    const priceValue = candidate.price === null || candidate.price === undefined || candidate.price === "" ? null : Number(candidate.price);
+    const price = priceValue !== null && Number.isFinite(priceValue) && priceValue >= 0 ? Math.round(priceValue) : null;
+    return service ? [{ service, dueDate, status, price }] : [];
   }) : [];
   const savedByService = new Map(savedItems.map((item) => [item.service, item]));
   return services.map((service, index) => savedByService.get(service) ?? {
     service,
     dueDate: index === 0 && legacyDueDate ? legacyDueDate : "",
     status: "production" as ServiceDeliveryStatus,
+    price: null,
   });
 }
 
@@ -655,7 +659,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     if (!service || detailServicesDraft.some((item) => item.service === service)) return;
     const nextItems = [
       ...detailServicesDraft.filter((item) => item.service !== "需求待確認"),
-      { service, dueDate: "", status: "production" },
+      { service, dueDate: "", status: "production", price: null },
     ];
     setDetailServicesDraft(nextItems);
     void autoSaveDetailServices(nextItems);
@@ -675,6 +679,13 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     const nextItems = detailServicesDraft.map((item) => item.service === service ? { ...item, ...patch } : item);
     setDetailServicesDraft(nextItems);
     void autoSaveDetailServices(nextItems);
+  }
+
+  function changeDetailServicePrice(service: string, value: string) {
+    const numericValue = value === "" ? null : Number(value);
+    if (numericValue !== null && (!Number.isFinite(numericValue) || numericValue < 0)) return;
+    const price = numericValue === null ? null : Math.min(99_999_999, Math.round(numericValue));
+    setDetailServicesDraft((current) => current.map((item) => item.service === service ? { ...item, price } : item));
   }
 
   async function autoSaveDetailServices(nextItems: ServiceDelivery[]) {
@@ -1010,6 +1021,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                 <div className="quick-service-list">{detailServicesDraft.map((item) => <article className={`quick-service-item unified-service-card is-${item.status}`} key={item.service}>
                   <div className="quick-service-item-heading unified-service-heading"><strong>{item.service}</strong><button type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => removeDetailService(item.service)} aria-label={`移除 ${item.service}`}>×</button></div>
                   <div className="quick-service-controls unified-service-controls">
+                    <label className="service-price"><span>價格</span><input type="number" min="0" max="99999999" step="100" inputMode="numeric" value={item.price ?? ""} disabled={updatingStatuses.has(detailInquiry.id)} placeholder="未設定" onChange={(event) => changeDetailServicePrice(item.service, event.target.value)} onBlur={() => { void autoSaveDetailServices(detailServicesDraft); }} aria-label={`${item.service} 價格`} /></label>
                     <label><span>交付日期</span><input type="date" value={item.dueDate} disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => updateDetailService(item.service, { dueDate: event.target.value })} aria-label={`${item.service} 交付日期`} /></label>
                     <label><span>交付狀態</span><select value={item.status} disabled={updatingStatuses.has(detailInquiry.id)} onChange={(event) => updateDetailService(item.service, { status: event.target.value as ServiceDeliveryStatus })} aria-label={`${item.service} 交付狀態`}>{(Object.keys(serviceDeliveryStatusLabels) as ServiceDeliveryStatus[]).map((status) => <option key={status} value={status}>{serviceDeliveryStatusLabels[status]}</option>)}</select></label>
                   </div>
