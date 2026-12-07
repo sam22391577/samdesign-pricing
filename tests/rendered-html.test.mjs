@@ -2285,7 +2285,9 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /setEndDate\(\(current\) => current && current < value \? "" : current\)/);
   assert.match(dashboard, /合作期間內回看皆會顯示「合作中」/);
   assert.match(dashboard, /<span>新需求<\/span><strong>\{newCount\}<\/strong>/);
-  assert.match(dashboard, /合作中的方案/);
+  assert.match(dashboard, /<span>進行中<\/span><strong>\{activeCount\}<\/strong>/);
+  assert.match(dashboard, /active: "進行中"/);
+  assert.doesNotMatch(dashboard, /合作中的方案/);
   assert.match(dashboard, /最近交期/);
   assert.match(dashboard, /待收款/);
   assert.match(dashboard, /type PlanStatus = "new" \| "active" \| "paused" \| "ended"/);
