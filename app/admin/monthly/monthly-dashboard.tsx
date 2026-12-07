@@ -30,7 +30,7 @@ const money = new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD
 const planLabels: Record<PlanStatus, string> = { new: "新需求", active: "進行中", paused: "暫緩", ended: "已完成" };
 const paymentLabels: Record<PaymentStatus, string> = { unpaid: "未付款", deposit: "已交訂金", paid: "已支付全額" };
 const deliveryStatusLabels: Record<DeliveryStatus, string> = { production: "製作中", waiting_reply: "待回覆", delivered: "已交付" };
-const summaryFilterLabels: Record<SummaryFilter, string> = { new: "新需求", active: "合作中", paused: "暫緩", ended: "已結束", unpaid: "待收款" };
+const summaryFilterLabels: Record<SummaryFilter, string> = { new: "新需求", active: "進行中", paused: "暫緩", ended: "已結束", unpaid: "待收款" };
 const monthlyPlanRules = [
   { name: "小資方案", description: "日常更新・3～5 組設計" },
   { name: "輕量方案", description: "穩定經營・6～7 組設計" },
@@ -570,7 +570,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
         </nav>
         <section className="monthly-metrics" aria-label="月方案摘要">
           <button className={`is-new ${summaryFilter === "new" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "new"} onClick={() => toggleSummaryFilter("new")}><span>新需求</span><strong>{newCount}</strong><small>{monthSelected ? "查看本月明細" : "查看全年明細"}</small></button>
-          <button className={summaryFilter === "active" ? "is-active" : ""} type="button" aria-pressed={summaryFilter === "active"} onClick={() => toggleSummaryFilter("active")}><span>合作中的方案</span><strong>{activeCount}</strong><small>{monthSelected ? "查看本月明細" : "查看全年明細"}</small></button>
+          <button className={summaryFilter === "active" ? "is-active" : ""} type="button" aria-pressed={summaryFilter === "active"} onClick={() => toggleSummaryFilter("active")}><span>進行中</span><strong>{activeCount}</strong><small>{monthSelected ? "查看本月明細" : "查看全年明細"}</small></button>
           <button className={`is-paused ${summaryFilter === "paused" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "paused"} onClick={() => toggleSummaryFilter("paused")}><span>暫緩</span><strong>{pausedCount}</strong><small>{monthSelected ? "查看本月明細" : "查看全年明細"}</small></button>
           <button className={`is-ended ${summaryFilter === "ended" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "ended"} onClick={() => toggleSummaryFilter("ended")}><span>已結束</span><strong>{endedCount}</strong><small>{monthSelected ? "查看本月明細" : "查看全年明細"}</small></button>
           <button className={`${unpaidCount ? "is-alert " : ""}${summaryFilter === "unpaid" ? "is-active" : ""}`.trim()} type="button" aria-pressed={summaryFilter === "unpaid"} onClick={() => toggleSummaryFilter("unpaid")}><span>待收款</span><strong>{unpaidCount}</strong><small>{monthSelected ? "查看本月明細" : "查看全年明細"}</small></button>
