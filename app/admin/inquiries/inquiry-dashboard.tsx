@@ -107,8 +107,8 @@ const serviceDeliveryStatusLabels: Record<ServiceDeliveryStatus, string> = {
 
 const filters: Array<{ key: StatusView; label: string }> = [
   { key: "all", label: "全部" },
-  { key: "todo", label: "待我處理" },
-  { key: "active", label: "追蹤中" },
+  { key: "todo", label: "新需求" },
+  { key: "active", label: "進行中" },
   { key: "done", label: "已完成" },
 ];
 
