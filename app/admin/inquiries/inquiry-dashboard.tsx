@@ -3,6 +3,8 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import AdminSidebar from "../admin-sidebar";
+import ExcelQuoteImport, { type QuoteImportItem } from "../excel-quote-import";
+import { quoteServiceKey } from "../quote-import-parser.mjs";
 import { compactInquirySummary } from "./compact-summary";
 import { caseStageLabels, editableCaseStages, getReplyStatusForStage, normalizeCaseStage, type CaseStage } from "./workflow-options";
 import { inquiryServiceGroups as manualServiceGroups } from "./service-options";
@@ -657,7 +659,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   function addDetailService(service: string) {
     if (!service || detailServicesDraft.some((item) => item.service === service)) return;
-    const nextItems = [
+    const nextItems: ServiceDelivery[] = [
       ...detailServicesDraft.filter((item) => item.service !== "需求待確認"),
       { service, dueDate: "", status: "production", price: null },
     ];
@@ -695,6 +697,30 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
       serviceDeliveries: nextItems,
     });
     if (!updated) setDetailServicesDraft(detailInquiry.serviceDeliveries.map((item) => ({ ...item })));
+  }
+
+  async function importDetailQuote(items: QuoteImportItem[]) {
+    if (!detailInquiry || updatingStatuses.has(detailInquiry.id) || items.length === 0) return false;
+    const importedByKey = new Map(items.map((item) => [quoteServiceKey(item.service), item]));
+    const nextItems = detailServicesDraft
+      .filter((item) => item.service !== "需求待確認" || items.length === 0)
+      .map((item) => {
+        const imported = importedByKey.get(quoteServiceKey(item.service));
+        if (!imported) return item;
+        importedByKey.delete(quoteServiceKey(item.service));
+        return { ...item, price: imported.price };
+      });
+    importedByKey.forEach((item) => {
+      if (nextItems.length < 30) nextItems.push({ service: item.service, dueDate: "", status: "production", price: item.price });
+    });
+    if (!nextItems.length) return false;
+    setDetailServicesDraft(nextItems);
+    const updated = await updateInquiryFields(detailInquiry, {
+      services: nextItems.map((item) => item.service),
+      serviceDeliveries: nextItems,
+    });
+    if (!updated) setDetailServicesDraft(detailInquiry.serviceDeliveries.map((item) => ({ ...item })));
+    return updated;
   }
 
   async function saveDetailAndClose() {
@@ -1038,6 +1064,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
                 </div>
                 <label className="quick-note-field"><span>內部備註</span><textarea rows={4} value={detailNoteDraft} onChange={(event) => setDetailNoteDraft(event.target.value)} placeholder="記錄客戶回覆或待確認事項" /></label>
               </section>
+              <ExcelQuoteImport disabled={updatingStatuses.has(detailInquiry.id)} onApply={importDetailQuote} />
             </div>
             <footer className="quick-detail-footer unified-drawer-footer">
               <button className="quick-detail-primary" type="button" disabled={updatingStatuses.has(detailInquiry.id)} onClick={() => { void saveDetailAndClose(); }}>{updatingStatuses.has(detailInquiry.id) ? "儲存中…" : "完成"}</button>

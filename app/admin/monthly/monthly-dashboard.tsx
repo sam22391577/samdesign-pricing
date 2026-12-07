@@ -3,7 +3,9 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import AdminSidebar from "../admin-sidebar";
+import ExcelQuoteImport, { type QuoteImportItem } from "../excel-quote-import";
 import { inquiryServiceGroups } from "../inquiries/service-options";
+import { quoteServiceKey } from "../quote-import-parser.mjs";
 
 type PlanStatus = "new" | "active" | "paused" | "ended";
 type PaymentStatus = "unpaid" | "deposit" | "paid";
@@ -346,13 +348,13 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     if (month !== item.targetMonth) setMonth(item.targetMonth);
   }
 
-  async function send(url: string, init: RequestInit) {
+  async function send(url: string, init: RequestInit, reloadAfter = true) {
     setBusy(true); setMessage("");
     try {
       const response = await fetch(url, { ...init, headers: { "content-type": "application/json", accept: "application/json", ...(init.headers || {}) } });
       const payload = await response.json() as { error?: string };
       if (!response.ok) throw new Error(payload.error || "儲存失敗");
-      await load();
+      if (reloadAfter) await load();
       return true;
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "儲存失敗。");
@@ -505,6 +507,41 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     if (!updated) {
       setPlans((current) => current.map((plan) => plan.id === selected.id ? { ...plan, prices: previousPrices } : plan));
     }
+  }
+
+  async function importMonthlyQuote(items: QuoteImportItem[]) {
+    if (!selected || busy || items.length === 0) return false;
+    const nextQuotas = { ...quotaDraft };
+    const existingServiceNames = new Map(Object.keys(nextQuotas).map((service) => [quoteServiceKey(service), service]));
+    const prices = { ...selected.prices };
+    items.forEach((item) => {
+      const key = quoteServiceKey(item.service);
+      let service = existingServiceNames.get(key);
+      if (!service && Object.keys(nextQuotas).length < 30) {
+        service = item.service;
+        nextQuotas[service] = 1;
+        existingServiceNames.set(key, service);
+      }
+      if (service) prices[service] = item.price;
+    });
+    setQuotaDraft(nextQuotas);
+    setQuotaDirty(true);
+    setPlans((current) => current.map((plan) => plan.id === selected.id ? { ...plan, prices } : plan));
+    const quotasSaved = await send(`/api/monthly-plans/${encodeURIComponent(selected.id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ quotas: nextQuotas, effectiveMonth: month }),
+    }, false);
+    if (!quotasSaved) return false;
+    const pricesSaved = await send(`/api/monthly-plans/${encodeURIComponent(selected.id)}/cycle`, {
+      method: "PATCH",
+      body: JSON.stringify({ month, serviceDeliveries: serviceDeliveryPayload(selected.dueDates, selected.deliveryStatuses, prices) }),
+    });
+    if (!pricesSaved) {
+      await load();
+      return false;
+    }
+    setQuotaDirty(false);
+    return true;
   }
 
   async function updatePlan(event: FormEvent<HTMLFormElement>) {
@@ -735,6 +772,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
             </form>
             <section className="delete-plan-section"><div><strong>刪除月方案</strong><small>方案與每月紀錄會一併刪除。</small></div><button className={deleteArmed ? "is-armed" : ""} type="button" disabled={busy} onClick={deletePlan}>{deleteArmed ? "再次確認刪除" : "刪除月方案"}</button></section>
           </section>
+          <ExcelQuoteImport disabled={busy} onApply={importMonthlyQuote} />
           </div>
           <footer className="quick-detail-footer unified-drawer-footer">
             <button className="quick-detail-primary" type="button" disabled={busy} onClick={() => setSelectedId(null)}>{busy ? "儲存中…" : "完成"}</button>

@@ -10,7 +10,7 @@
     "build": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext build",
     "build:github-pages": "node scripts/build-github-pages.mjs",
     "start": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext start",
-    "test": "npm run build && node --test tests/rendered-html.test.mjs tests/pricing-discounts.test.mjs",
+    "test": "npm run build && node --test tests/rendered-html.test.mjs tests/pricing-discounts.test.mjs tests/quote-import-parser.test.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate"
   },
@@ -18,7 +18,8 @@
     "drizzle-orm": "0.45.2",
     "react": "19.2.6",
     "react-dom": "19.2.6",
-    "sharp": "0.34.5"
+    "sharp": "0.34.5",
+    "xlsx": "0.18.5"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.37.1",
