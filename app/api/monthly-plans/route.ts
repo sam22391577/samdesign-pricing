@@ -30,8 +30,9 @@ function parseServiceDeliveries(value: string | null) {
     return {
       dueDates: Object.fromEntries(Object.entries(deliveries).filter(([, item]) => item.dueDate).map(([service, item]) => [service, item.dueDate])),
       deliveryStatuses: Object.fromEntries(Object.entries(deliveries).map(([service, item]) => [service, item.status])),
+      prices: Object.fromEntries(Object.entries(deliveries).filter(([, item]) => item.price !== null).map(([service, item]) => [service, item.price])),
     };
-  } catch { return { dueDates: {}, deliveryStatuses: {} }; }
+  } catch { return { dueDates: {}, deliveryStatuses: {}, prices: {} }; }
 }
 
 export async function GET(request: Request) {
