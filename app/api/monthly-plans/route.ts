@@ -1,4 +1,5 @@
 import { cleanQuotas, cleanServiceDeliveries, cleanText, currentTaipeiMonth, d1, jsonError, requireMonthlyAdmin, validMonth } from "./utils";
+import { ensureInquirySchema } from "../../../db";
 
 type NewPlanPayload = {
   clientName?: string;
@@ -39,6 +40,7 @@ export async function GET(request: Request) {
   const denied = await requireMonthlyAdmin();
   if (denied) return denied;
   try {
+    await ensureInquirySchema();
     const requestedMonth = new URL(request.url).searchParams.get("month") || currentTaipeiMonth();
     if (!validMonth(requestedMonth)) return Response.json({ error: "月份格式不正確。" }, { status: 400 });
     const selectedYear = requestedMonth.slice(0, 4);
@@ -62,6 +64,7 @@ export async function GET(request: Request) {
         p.end_month AS endMonth, p.payment_day AS paymentDay,
         COALESCE(c.quotas_json, p.quotas_json) AS quotasJson,
         COALESCE(c.status, p.status) AS status, p.created_at AS createdAt, p.updated_at AS updatedAt,
+        p.viewed_at AS viewedAt,
         c.due_dates_json AS dueDatesJson, c.usage_json AS usageJson,
         c.payment_status AS paymentStatus, c.paid_at AS paidAt
         FROM monthly_plans p
@@ -128,6 +131,7 @@ export async function POST(request: Request) {
   const denied = await requireMonthlyAdmin();
   if (denied) return denied;
   try {
+    await ensureInquirySchema();
     const payload = await request.json() as NewPlanPayload;
     const clientName = cleanText(payload.clientName, 80);
     const company = cleanText(payload.company, 120);
@@ -148,9 +152,9 @@ export async function POST(request: Request) {
     await database.batch([
       database.prepare(`INSERT INTO monthly_plans
         (id, inquiry_id, client_name, company, contact, plan_name, monthly_fee, start_month, end_month,
-         payment_day, quotas_json, status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)`)
-        .bind(id, null, clientName, company, contact, planName, monthlyFee, startMonth, endMonth, paymentDay, JSON.stringify(quotas), now, now),
+         payment_day, quotas_json, status, created_at, updated_at, viewed_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?)`)
+        .bind(id, null, clientName, company, contact, planName, monthlyFee, startMonth, endMonth, paymentDay, JSON.stringify(quotas), now, now, now),
       database.prepare(`INSERT INTO monthly_cycles
         (id, plan_id, month, quotas_json, due_dates_json, usage_json, payment_status, status, created_at, updated_at)
         VALUES (?, ?, ?, ?, '{}', '{}', 'unpaid', 'new', ?, ?)`)

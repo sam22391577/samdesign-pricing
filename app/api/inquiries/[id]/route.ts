@@ -46,7 +46,8 @@ const inquirySelectSql = `SELECT
   delivery_due_date AS deliveryDueDate,
   payment_status AS paymentStatus,
   next_action AS nextAction,
-  note
+  note,
+  viewed_at AS viewedAt
   FROM inquiries
   WHERE id = ?`;
 
@@ -87,6 +88,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       serviceDeliveriesJson?: string;
       clientName?: string;
       contact?: string;
+      markViewed?: boolean;
     };
     const updates: string[] = [];
     const values: unknown[] = [];
@@ -219,6 +221,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (!contact) return Response.json({ error: "聯絡方式不可空白。" }, { status: 400 });
       updates.push("contact = ?");
       values.push(contact);
+    }
+    if (payload.markViewed === true) {
+      updates.push("viewed_at = COALESCE(viewed_at, ?)");
+      values.push(new Date().toISOString());
     }
     if (updates.length === 0) return Response.json({ error: "沒有可更新的欄位。" }, { status: 400 });
 

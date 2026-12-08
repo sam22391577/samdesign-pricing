@@ -45,7 +45,8 @@ export async function ensureInquirySchema() {
       delivery_due_date TEXT,
       payment_status TEXT NOT NULL DEFAULT 'unpaid',
       next_action TEXT NOT NULL DEFAULT '',
-      note TEXT NOT NULL DEFAULT ''
+      note TEXT NOT NULL DEFAULT '',
+      viewed_at TEXT
     )`).run();
 
   const columnResult = await d1.prepare("PRAGMA table_info(inquiries)").all();
@@ -69,9 +70,34 @@ export async function ensureInquirySchema() {
     }
   }
 
+  if (!columnNames.has("viewed_at")) {
+    try {
+      await d1.prepare("ALTER TABLE inquiries ADD COLUMN viewed_at TEXT").run();
+      await d1.prepare("UPDATE inquiries SET viewed_at = COALESCE(updated_at, submitted_at, CURRENT_TIMESTAMP)").run();
+    } catch (error) {
+      if (!String(error).toLowerCase().includes("duplicate column")) throw error;
+    }
+  }
+
+  const monthlyColumnResult = await d1.prepare("PRAGMA table_info(monthly_plans)").all();
+  const monthlyColumnNames = new Set(monthlyColumnResult.results.map((column) => String((column as { name?: unknown }).name ?? "")));
+  if (monthlyColumnNames.size > 0 && !monthlyColumnNames.has("viewed_at")) {
+    try {
+      await d1.prepare("ALTER TABLE monthly_plans ADD COLUMN viewed_at TEXT").run();
+      await d1.prepare("UPDATE monthly_plans SET viewed_at = COALESCE(updated_at, created_at, CURRENT_TIMESTAMP)").run();
+    } catch (error) {
+      if (!String(error).toLowerCase().includes("duplicate column")) throw error;
+    }
+  }
+
   await d1.batch([
     d1.prepare("CREATE INDEX IF NOT EXISTS idx_inquiries_submitted_at ON inquiries (submitted_at)"),
     d1.prepare("CREATE INDEX IF NOT EXISTS idx_inquiries_status_submitted_at ON inquiries (status, submitted_at)"),
     d1.prepare("CREATE INDEX IF NOT EXISTS idx_inquiries_reply_follow_up ON inquiries (reply_status, next_follow_up_at)"),
+    d1.prepare("CREATE INDEX IF NOT EXISTS idx_inquiries_unread ON inquiries (viewed_at, status)"),
   ]);
+
+  if (monthlyColumnNames.size > 0) {
+    await d1.prepare("CREATE INDEX IF NOT EXISTS idx_monthly_plans_unread ON monthly_plans (viewed_at, status)").run();
+  }
 }

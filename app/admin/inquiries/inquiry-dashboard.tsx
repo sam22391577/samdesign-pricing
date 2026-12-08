@@ -50,6 +50,7 @@ type Inquiry = {
   nextAction: string;
   summary: string[];
   note: string;
+  viewedAt: string | null;
   persisted?: boolean;
 };
 
@@ -75,6 +76,7 @@ type ApiInquiry = {
   paymentStatus: PaymentStatus | null;
   nextAction: string;
   note: string;
+  viewedAt: string | null;
 };
 
 type MetricCustomerItem = {
@@ -249,6 +251,7 @@ function toInquiry(row: ApiInquiry): Inquiry {
     nextAction: row.nextAction || "",
     summary: compactInquirySummary(safeStringArray(row.summaryJson)),
     note: row.note,
+    viewedAt: row.viewedAt || null,
     persisted: true,
   };
 }
@@ -280,7 +283,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   const monthTabsRef = useRef<HTMLDivElement>(null);
   const monthDragRef = useRef({ active: false, pointerId: -1, startX: 0, scrollLeft: 0, moved: false });
   const [inquiries, setInquiries] = useState<Inquiry[]>(() => previewMode ? sampleInquiries : []);
-  const [monthlyPlanCount, setMonthlyPlanCount] = useState(0);
+  const [monthlyUnreadCount, setMonthlyUnreadCount] = useState(0);
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
   const [monthSelected, setMonthSelected] = useState(true);
   const [selectedMetric, setSelectedMetric] = useState<MetricView | null>(null);
@@ -311,7 +314,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     fetch("/api/inquiries", { headers: { accept: "application/json" } })
       .then(async (response) => {
         if (!response.ok) throw new Error("無法同步資料庫");
-        return response.json() as Promise<{ inquiries?: ApiInquiry[]; monthlyPlans?: Array<{ id: string }> }>;
+        return response.json() as Promise<{ inquiries?: ApiInquiry[]; monthlyPlans?: Array<{ id: string; status?: string; viewedAt?: string | null }> }>;
       })
       .then((payload) => {
         if (cancelled) return;
@@ -319,7 +322,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
         if (persistedInquiries.length > 0 || !previewMode) {
           setInquiries(persistedInquiries);
         }
-        setMonthlyPlanCount(payload.monthlyPlans?.length ?? 0);
+        setMonthlyUnreadCount((payload.monthlyPlans ?? []).filter((plan) => plan.status === "new" && !plan.viewedAt).length);
       })
       .catch(() => {
         if (!cancelled) setLoadError("目前顯示預覽資料，稍後會自動連上正式回覆。 ");
@@ -435,9 +438,8 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     setDetailContactEditing(false);
   }, [detailInquiryId]);
 
-  const newCount = inquiries.filter((inquiry) => inquiry.replyStatus === "needs_reply").length;
-  const clientRepliedCount = inquiries.filter((inquiry) => inquiry.replyStatus === "client_replied").length;
-  const needsReplyCount = newCount + clientRepliedCount;
+  const singleUnreadCount = inquiries.filter((inquiry) => inquiry.status === "new" && !inquiry.viewedAt).length;
+  const totalUnreadCount = singleUnreadCount + monthlyUnreadCount;
   const activeInquiries = periodInquiries.filter((inquiry) => ["negotiating", "confirmed", "production", "delivery"].includes(inquiry.status));
   const newInquiries = periodInquiries.filter((inquiry) => inquiry.status === "new");
   const singleActiveCount = activeInquiries.length;
@@ -550,8 +552,27 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
     monthDragRef.current.moved = false;
   }
 
+  async function markInquiryViewed(inquiry: Inquiry) {
+    if (inquiry.viewedAt || inquiry.status !== "new" || !inquiry.persisted) return;
+    const viewedAt = new Date().toISOString();
+    setInquiries((current) => current.map((item) => item.id === inquiry.id ? { ...item, viewedAt } : item));
+    try {
+      const response = await fetch(`/api/inquiries/${encodeURIComponent(inquiry.id)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ markViewed: true }),
+      });
+      if (!response.ok) throw new Error("無法更新已讀狀態");
+      window.dispatchEvent(new Event("sam-admin-unread-updated"));
+    } catch {
+      setInquiries((current) => current.map((item) => item.id === inquiry.id && item.viewedAt === viewedAt ? { ...item, viewedAt: null } : item));
+      setLoadError("已開啟需求，但未讀數量暫時無法更新，請稍後再試。");
+    }
+  }
+
   function openInquiryDetail(inquiry: Inquiry) {
     setDetailInquiryId(inquiry.id);
+    void markInquiryViewed(inquiry);
   }
 
   function renderInquiryRow(inquiry: Inquiry) {
@@ -847,7 +868,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
 
   return (
     <main className="inquiry-app">
-      <AdminSidebar active="inquiries" displayName={displayName} needsReplyCount={needsReplyCount} inquiryCount={inquiries.length} monthlyPlanCount={monthlyPlanCount} />
+      <AdminSidebar active="inquiries" displayName={displayName} totalUnreadCount={totalUnreadCount} singleUnreadCount={singleUnreadCount} monthlyUnreadCount={monthlyUnreadCount} />
 
       <section className="inquiry-main">
         <header className="admin-header">

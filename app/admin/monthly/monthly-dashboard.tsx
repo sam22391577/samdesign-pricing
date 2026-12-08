@@ -20,7 +20,7 @@ type ApiPlan = {
   id: string; inquiryId: string | null; clientName: string; company: string; contact: string;
   planName: string; monthlyFee: number; startMonth: string; endMonth: string | null;
   paymentDay: number; quotasJson: string; status: PlanStatus; usageJson: string | null; dueDatesJson: string | null;
-  paymentStatus: PaymentStatus | null; paidAt: string | null;
+  paymentStatus: PaymentStatus | null; paidAt: string | null; viewedAt: string | null;
 };
 type Plan = Omit<ApiPlan, "quotasJson" | "usageJson" | "dueDatesJson"> & { quotas: Numbers; usage: Numbers; dueDates: Dates; deliveryStatuses: DeliveryStatuses; prices: Prices; paymentStatus: PaymentStatus };
 type YearlySummary = { year: string; newCount: number; activeCount: number; pausedCount: number; endedCount: number; unpaidCount: number };
@@ -124,6 +124,7 @@ function setMonthYear(value: string, year: number) {
 export default function MonthlyDashboard({ displayName }: { displayName: string }) {
   const monthTabsRef = useRef<HTMLDivElement>(null);
   const monthDragRef = useRef({ active: false, pointerId: -1, startX: 0, scrollLeft: 0, moved: false });
+  const markingViewedRef = useRef<Set<string>>(new Set());
   const [month, setMonth] = useState(currentMonth);
   const [monthSelected, setMonthSelected] = useState(true);
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -210,6 +211,25 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
 
   const selected = plans.find((plan) => plan.id === selectedId) || null;
   const selectedNextDelivery = selected ? nextProductionDelivery(selected.dueDates, selected.deliveryStatuses) : null;
+  useEffect(() => {
+    if (!selected || selected.viewedAt || selected.status !== "new" || markingViewedRef.current.has(selected.id)) return;
+    const planId = selected.id;
+    const viewedAt = new Date().toISOString();
+    markingViewedRef.current.add(planId);
+    setPlans((current) => current.map((plan) => plan.id === planId ? { ...plan, viewedAt } : plan));
+    fetch(`/api/monthly-plans/${encodeURIComponent(planId)}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ markViewed: true }),
+    }).then((response) => {
+      if (!response.ok) throw new Error("無法更新已讀狀態");
+      window.dispatchEvent(new Event("sam-admin-unread-updated"));
+    }).catch(() => {
+      setMessage("已開啟月方案，但未讀數量暫時無法更新，請稍後再試。");
+    }).finally(() => {
+      markingViewedRef.current.delete(planId);
+    });
+  }, [selected]);
   useEffect(() => {
     setQuotaDraft(selected ? { ...selected.quotas } : {});
     setQuotaDirty(false);
@@ -604,7 +624,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
 
   return (
     <main className="inquiry-app monthly-app">
-      <AdminSidebar active="monthly" displayName={displayName} monthlyPlanCount={plans.length} />
+      <AdminSidebar active="monthly" displayName={displayName} />
 
       <section className="inquiry-main monthly-main">
         <header className="admin-header monthly-header">

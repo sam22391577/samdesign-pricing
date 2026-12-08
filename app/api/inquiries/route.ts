@@ -116,7 +116,8 @@ export async function GET() {
       delivery_due_date AS deliveryDueDate,
       payment_status AS paymentStatus,
       next_action AS nextAction,
-      note
+      note,
+      viewed_at AS viewedAt
       FROM inquiries
       WHERE COALESCE(project_type, '') NOT IN ('月方案', 'monthly')
       ORDER BY submitted_at DESC
@@ -125,7 +126,7 @@ export async function GET() {
         p.id, p.client_name AS clientName, p.company, p.contact,
         p.plan_name AS planName, p.monthly_fee AS monthlyFee,
         p.start_month AS startMonth, p.end_month AS endMonth, COALESCE(c.status, p.status) AS status,
-        p.created_at AS createdAt,
+        p.created_at AS createdAt, p.viewed_at AS viewedAt,
         c.payment_status AS paymentStatus
         FROM monthly_plans p
         LEFT JOIN monthly_cycles c ON c.plan_id = p.id AND c.month = ?
@@ -190,7 +191,8 @@ export async function POST(request: Request) {
       id, submitted_at, updated_at, client_name, company, email, contact,
       project_type, services_json, service_deliveries_json, estimate_low, estimate_high, budget,
       summary_json, answers_json, status, priority, assignee, next_follow_up_at, next_action, note
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'normal', 'Sam', ?, ?, '')`)
+      , viewed_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'normal', 'Sam', ?, ?, '', ?)`)
       .bind(
         id,
         submittedAt,
@@ -209,6 +211,7 @@ export async function POST(request: Request) {
         JSON.stringify(payload.answers ?? {}),
         null,
         isManualEntry ? "聯絡客戶確認需求" : "",
+        isManualEntry ? submittedAt : null,
       )];
 
     let monthlyPlanId: string | null = null;
@@ -226,8 +229,8 @@ export async function POST(request: Request) {
       statements.push(
         database.prepare(`INSERT INTO monthly_plans
           (id, inquiry_id, client_name, company, contact, plan_name, monthly_fee, start_month, end_month,
-           payment_day, quotas_json, status, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, 5, ?, 'new', ?, ?)`)
+           payment_day, quotas_json, status, created_at, updated_at, viewed_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, 5, ?, 'new', ?, ?, NULL)`)
           .bind(monthlyPlanId, id, clientName, company, contact, planName, monthlyFee, startMonth, JSON.stringify(quotas), submittedAt, submittedAt),
         database.prepare(`INSERT INTO monthly_cycles
           (id, plan_id, month, quotas_json, due_dates_json, usage_json, payment_status, status, created_at, updated_at)
@@ -277,6 +280,7 @@ export async function POST(request: Request) {
       paymentStatus: "unpaid",
       nextAction: "聯絡客戶確認需求",
       note: "",
+      viewedAt: submittedAt,
     } : { id, submittedAt, monthlyPlanId };
     return publicFormJson(request, { inquiry }, { status: 201 });
   } catch (error) {

@@ -64,6 +64,13 @@
       "when": 1796380000000,
       "tag": "0008_single_service_deliveries",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796688000000,
+      "tag": "0009_unread_new_demands",
+      "breakpoints": true
     }
   ]
 }

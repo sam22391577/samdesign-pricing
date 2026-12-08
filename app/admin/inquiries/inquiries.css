@@ -151,6 +151,16 @@
 .customer-nav-options > .is-active { color: var(--admin-sage-dark); border-color: rgba(79, 104, 87, .2); background: rgba(255,255,255,.72); }
 .customer-nav-options > button b, .customer-nav-options > a b { color: #7d6d60; font-size: .8125rem; font-weight: 700; white-space: nowrap; }
 .customer-nav-options > .is-active b { color: var(--admin-sage-dark); }
+.customer-nav-options > .customer-nav-option { border-left-width: 3px; }
+.customer-nav-options > .customer-nav-option.is-single { border-left-color: #ba6b5d; background: rgba(250, 233, 229, .72); }
+.customer-nav-options > .customer-nav-option.is-monthly { border-left-color: #65799e; background: rgba(232, 238, 249, .76); }
+.customer-nav-options > .customer-nav-option.is-single:hover { background: #f8e5e1; }
+.customer-nav-options > .customer-nav-option.is-monthly:hover { background: #e5ebf7; }
+.customer-nav-options > .customer-nav-option.is-single.is-active { color: #874a40; border-color: rgba(186, 107, 93, .35); border-left-color: #a95749; background: #fff5f2; }
+.customer-nav-options > .customer-nav-option.is-monthly.is-active { color: #465b83; border-color: rgba(101, 121, 158, .35); border-left-color: #526a96; background: #f3f6fc; }
+.customer-nav-options .nav-unread-badge { display: grid; min-width: 25px; height: 23px; padding: 0 7px; place-items: center; border-radius: 999px; font-size: .75rem; }
+.customer-nav-options > .customer-nav-option.is-single .nav-unread-badge { color: #84483e; background: #f1cec7; }
+.customer-nav-options > .customer-nav-option.is-monthly .nav-unread-badge { color: #40577f; background: #ccd7eb; }
 
 .admin-profile { display: flex; margin-top: auto; padding: 14px 7px 2px; align-items: center; gap: 9px; border-top: 1px solid var(--admin-line); }
 .profile-avatar { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; color: #fff; background: #6f5b49; font-family: Georgia, serif; }

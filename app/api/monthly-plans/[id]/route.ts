@@ -1,14 +1,20 @@
 import { cleanQuotas, cleanText, currentTaipeiMonth, d1, jsonError, requireMonthlyAdmin, validMonth } from "../utils";
+import { ensureInquirySchema } from "../../../../db";
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const denied = await requireMonthlyAdmin();
   if (denied) return denied;
   try {
+    await ensureInquirySchema();
     const { id } = await context.params;
     const payload = await request.json() as Record<string, unknown>;
     const updates: string[] = [];
     const values: unknown[] = [];
     let quotaUpdate: { json: string; effectiveMonth: string } | null = null;
+    if (payload.markViewed === true) {
+      updates.push("viewed_at = COALESCE(viewed_at, ?)");
+      values.push(new Date().toISOString());
+    }
     if (payload.clientName !== undefined) {
       const value = cleanText(payload.clientName, 100);
       if (!value) return Response.json({ error: "客戶名稱不可空白。" }, { status: 400 });
@@ -67,6 +73,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
   const denied = await requireMonthlyAdmin();
   if (denied) return denied;
   try {
+    await ensureInquirySchema();
     const { id } = await context.params;
     const database = d1();
     const plan = await database.prepare("SELECT id FROM monthly_plans WHERE id = ?").bind(id).first();

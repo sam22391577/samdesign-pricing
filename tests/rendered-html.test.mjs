@@ -2588,9 +2588,10 @@ test("single-service workspace stays focused while monthly plans remain a separa
   assert.match(sidebar, /const \[customerNavOpen, setCustomerNavOpen\] = useState\(false\)/);
   assert.match(sidebar, /sessionStorage\.getItem\("sam-admin-customer-nav"\)/);
   assert.match(sidebar, /aria-controls="customer-nav-options"/);
-  assert.match(sidebar, /客戶需求 <b>\{counts\.needsReply\}<\/b>/);
-  assert.match(sidebar, /<span>單次需求<\/span><b>\{counts\.inquiries\} 組<\/b>/);
-  assert.match(sidebar, /<span>月方案<\/span><b>\{counts\.monthlyPlans\} 組<\/b>/);
+  assert.match(sidebar, /function isUnreadNew\(item: \{ status\?: string; viewedAt\?: string \| null \}\)/);
+  assert.match(sidebar, /客戶需求 <b[^>]*>\{counts\.totalUnread\}<\/b>/);
+  assert.match(sidebar, /is-single[^\n]*<span>單次需求<\/span><b className="nav-unread-badge"[^>]*>\{counts\.singleUnread\}<\/b>/);
+  assert.match(sidebar, /is-monthly[^\n]*<span>月方案<\/span><b className="nav-unread-badge"[^>]*>\{counts\.monthlyUnread\}<\/b>/);
   assert.match(sidebar, /active === "inquiries"/);
   assert.match(sidebar, /active === "monthly"/);
   assert.match(dashboard, /id="customer-list"/);
@@ -2602,8 +2603,9 @@ test("single-service workspace stays focused while monthly plans remain a separa
   assert.match(dashboard, /<span>已完成<\/span>/);
   assert.doesNotMatch(dashboard, /<span>今天追蹤<\/span>|<span>待處理<\/span>/);
   assert.match(dashboard, /const metricItems: Record<MetricView, MetricCustomerItem\[]>/);
-  assert.match(dashboard, /const \[monthlyPlanCount, setMonthlyPlanCount\] = useState\(0\)/);
-  assert.match(dashboard, /monthlyPlanCount=\{monthlyPlanCount\}/);
+  assert.match(dashboard, /const \[monthlyUnreadCount, setMonthlyUnreadCount\] = useState\(0\)/);
+  assert.match(dashboard, /singleUnreadCount=\{singleUnreadCount\}/);
+  assert.match(dashboard, /monthlyUnreadCount=\{monthlyUnreadCount\}/);
   assert.doesNotMatch(dashboard, /cooperationFilters|cooperation-tabs|visibleMonthlyPlans|monthlyTaskItems|selectedMonthlyPlanIds|monthly-table-row/);
   assert.doesNotMatch(dashboard, /<option value="月方案">月方案<\/option>/);
   assert.doesNotMatch(dashboard, />待收款<|>已逾期</);
@@ -2616,6 +2618,38 @@ test("single-service workspace stays focused while monthly plans remain a separa
   assert.match(dashboard, /<small>最近交期<\/small>/);
   assert.match(dashboard, /<small>收款狀態<\/small>/);
   assert.doesNotMatch(dashboard, /本月額度|每月費用|開始月份|結束月份|monthly-row-payment|paymentDay/);
+});
+
+test("sidebar badges count only unopened new single and monthly requests", async () => {
+  const [sidebar, singleDashboard, monthlyDashboard, inquiryApi, inquiryDetailApi, monthlyApi, monthlyDetailApi, schema, database, css] = await Promise.all([
+    readFile(new URL("../app/admin/admin-sidebar.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/monthly/monthly-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/inquiries/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/inquiries/[id]/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/monthly-plans/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/monthly-plans/[id]/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
+    readFile(new URL("../db/index.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/inquiries/inquiries.css", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(sidebar, /item\.status === "new" && !item\.viewedAt/);
+  assert.match(sidebar, /singleUnread \+ monthlyUnread/);
+  assert.match(sidebar, /sam-admin-unread-updated/);
+  assert.match(singleDashboard, /body: JSON\.stringify\(\{ markViewed: true \}\)/);
+  assert.match(singleDashboard, /inquiry\.status === "new" && !inquiry\.viewedAt/);
+  assert.match(monthlyDashboard, /selected\.viewedAt \|\| selected\.status !== "new"/);
+  assert.match(monthlyDashboard, /body: JSON\.stringify\(\{ markViewed: true \}\)/);
+  assert.match(inquiryApi, /viewed_at AS viewedAt/);
+  assert.match(inquiryDetailApi, /payload\.markViewed === true/);
+  assert.match(monthlyApi, /p\.viewed_at AS viewedAt/);
+  assert.match(monthlyDetailApi, /payload\.markViewed === true/);
+  assert.match(schema, /viewedAt: text\("viewed_at"\)/);
+  assert.match(database, /ALTER TABLE inquiries ADD COLUMN viewed_at TEXT/);
+  assert.match(database, /ALTER TABLE monthly_plans ADD COLUMN viewed_at TEXT/);
+  assert.match(css, /customer-nav-option\.is-single/);
+  assert.match(css, /customer-nav-option\.is-monthly/);
 });
 
 test("single and monthly workspaces share one responsive management drawer", async () => {

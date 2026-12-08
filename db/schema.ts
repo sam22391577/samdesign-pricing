@@ -27,6 +27,7 @@ export const inquiries = sqliteTable("inquiries", {
   paymentStatus: text("payment_status").notNull().default("unpaid"),
   nextAction: text("next_action").notNull().default(""),
   note: text("note").notNull().default(""),
+  viewedAt: text("viewed_at"),
 }, (table) => [
   index("idx_inquiries_submitted_at").on(table.submittedAt),
   index("idx_inquiries_status_submitted_at").on(table.status, table.submittedAt),
@@ -77,6 +78,7 @@ export const monthlyPlans = sqliteTable("monthly_plans", {
   status: text("status").notNull().default("active"),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  viewedAt: text("viewed_at"),
 }, (table) => [
   index("idx_monthly_plans_status").on(table.status),
   index("idx_monthly_plans_client_name").on(table.clientName),
