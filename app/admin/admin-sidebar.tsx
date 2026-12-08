@@ -94,12 +94,12 @@ export default function AdminSidebar({
         <span className="nav-label">工作台</span>
         <div className={`customer-nav-group${customerNavOpen ? " is-open" : ""}`}>
           <button className="nav-item is-active" type="button" aria-expanded={customerNavOpen} aria-controls="customer-nav-options" onClick={toggleCustomerNav}>
-            <span aria-hidden="true">▤</span> 客戶需求 <b aria-label={`${counts.totalUnread} 筆未讀新需求`}>{counts.totalUnread}</b>
+            <span aria-hidden="true">▤</span> 客戶需求 <b className={counts.totalUnread > 0 ? "has-unread" : "is-read"} aria-label={`${counts.totalUnread} 筆未讀新需求`}>{counts.totalUnread}</b>
           </button>
           {customerNavOpen && (
             <div className="customer-nav-options" id="customer-nav-options">
-              <a className={`customer-nav-option is-single${active === "inquiries" ? " is-active" : ""}`} href="/admin/inquiries"><span>單次需求</span><b className="nav-unread-badge" aria-label={`${counts.singleUnread} 筆未讀新需求`}>{counts.singleUnread}</b></a>
-              <a className={`customer-nav-option is-monthly${active === "monthly" ? " is-active" : ""}`} href="/admin/monthly"><span>月方案</span><b className="nav-unread-badge" aria-label={`${counts.monthlyUnread} 筆未讀新需求`}>{counts.monthlyUnread}</b></a>
+              <a className={`customer-nav-option ${counts.singleUnread > 0 ? "has-unread" : "is-read"}${active === "inquiries" ? " is-active" : ""}`} href="/admin/inquiries"><span>單次需求</span><b className="nav-unread-badge" aria-label={`${counts.singleUnread} 筆未讀新需求`}>{counts.singleUnread}</b></a>
+              <a className={`customer-nav-option ${counts.monthlyUnread > 0 ? "has-unread" : "is-read"}${active === "monthly" ? " is-active" : ""}`} href="/admin/monthly"><span>月方案</span><b className="nav-unread-badge" aria-label={`${counts.monthlyUnread} 筆未讀新需求`}>{counts.monthlyUnread}</b></a>
             </div>
           )}
         </div>

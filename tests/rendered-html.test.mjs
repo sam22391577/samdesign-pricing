@@ -2589,9 +2589,9 @@ test("single-service workspace stays focused while monthly plans remain a separa
   assert.match(sidebar, /sessionStorage\.getItem\("sam-admin-customer-nav"\)/);
   assert.match(sidebar, /aria-controls="customer-nav-options"/);
   assert.match(sidebar, /function isUnreadNew\(item: \{ status\?: string; viewedAt\?: string \| null \}\)/);
-  assert.match(sidebar, /客戶需求 <b[^>]*>\{counts\.totalUnread\}<\/b>/);
-  assert.match(sidebar, /is-single[^\n]*<span>單次需求<\/span><b className="nav-unread-badge"[^>]*>\{counts\.singleUnread\}<\/b>/);
-  assert.match(sidebar, /is-monthly[^\n]*<span>月方案<\/span><b className="nav-unread-badge"[^>]*>\{counts\.monthlyUnread\}<\/b>/);
+  assert.match(sidebar, /客戶需求 <b[\s\S]*?\{counts\.totalUnread\}<\/b>/);
+  assert.match(sidebar, /counts\.singleUnread > 0 \? "has-unread" : "is-read"[^\n]*<span>單次需求<\/span><b className="nav-unread-badge"[^>]*>\{counts\.singleUnread\}<\/b>/);
+  assert.match(sidebar, /counts\.monthlyUnread > 0 \? "has-unread" : "is-read"[^\n]*<span>月方案<\/span><b className="nav-unread-badge"[^>]*>\{counts\.monthlyUnread\}<\/b>/);
   assert.match(sidebar, /active === "inquiries"/);
   assert.match(sidebar, /active === "monthly"/);
   assert.match(dashboard, /id="customer-list"/);
@@ -2648,8 +2648,9 @@ test("sidebar badges count only unopened new single and monthly requests", async
   assert.match(schema, /viewedAt: text\("viewed_at"\)/);
   assert.match(database, /ALTER TABLE inquiries ADD COLUMN viewed_at TEXT/);
   assert.match(database, /ALTER TABLE monthly_plans ADD COLUMN viewed_at TEXT/);
-  assert.match(css, /customer-nav-option\.is-single/);
-  assert.match(css, /customer-nav-option\.is-monthly/);
+  assert.match(css, /customer-nav-option\.has-unread/);
+  assert.match(css, /customer-nav-option\.is-read/);
+  assert.doesNotMatch(css, /customer-nav-option\.is-single|customer-nav-option\.is-monthly/);
 });
 
 test("single and monthly workspaces share one responsive management drawer", async () => {
