@@ -1766,9 +1766,9 @@ test("inquiry dashboard uses task-focused groups and plain-language controls", a
   assert.match(dashboard, /group\.inquiries\.map\(renderInquiryRow\)/);
   assert.match(dashboard, /!monthSelected && selectedMetric \? `\$\{visibleInquiries\.length\} 筆紀錄`/);
   assert.match(dashboard, /className="single-request-list"/);
-  assert.match(dashboard, /className="single-request-row"/);
-  assert.match(dashboard, /className="single-request-client"/);
-  assert.match(dashboard, /className="single-request-services"/);
+  assert.match(dashboard, /className="single-request-row unified-case-row"/);
+  assert.match(dashboard, /className="single-request-client unified-case-client"/);
+  assert.match(dashboard, /className="single-request-services unified-case-field unified-case-primary"/);
   assert.match(dashboard, /single-request-delivery/);
   assert.match(dashboard, /single-request-payment/);
   assert.match(dashboard, /className="single-request-edit"/);
@@ -2385,14 +2385,14 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(planApi, /updates\.push\("contact = \?"\)/);
   assert.match(dashboard, /className="quick-detail-footer unified-drawer-footer"/);
   assert.match(dashboard, /className="quick-detail-primary"[^>]*disabled=\{busy\}/);
-  assert.match(dashboard, /className="monthly-row"[\s\S]*?tabIndex=\{0\}[\s\S]*?aria-label=\{`開啟\$\{plan\.clientName\}月方案編輯`\}/);
+  assert.match(dashboard, /className="monthly-row unified-case-row"[\s\S]*?tabIndex=\{0\}[\s\S]*?aria-label=\{`開啟\$\{plan\.clientName\}月方案編輯`\}/);
   assert.match(dashboard, /closest\("select, label, input, button, a"\)/);
   assert.match(dashboard, /event\.target !== event\.currentTarget/);
   assert.match(dashboard, /setSelectedId\(plan\.id\)/);
-  assert.match(dashboard, /<div className="monthly-client"><i>/);
-  assert.match(dashboard, /className=\{`monthly-row-payment is-\$\{plan\.paymentStatus\}`\}/);
+  assert.match(dashboard, /<div className="monthly-client unified-case-client"><i>/);
+  assert.match(dashboard, /className=\{`monthly-row-payment unified-case-field unified-case-payment is-\$\{plan\.paymentStatus\}`\}/);
   assert.match(dashboard, /onChange=\{\(event\) => updatePayment\(plan, event\.target\.value as PaymentStatus\)\}/);
-  assert.match(dashboard, /className=\{`plan-status-select \$\{plan\.status\}`\}/);
+  assert.match(dashboard, /className=\{`plan-status-select unified-case-status-select \$\{plan\.status\}`\}/);
   assert.match(dashboard, /onChange=\{\(event\) => updateMonthStatus\(plan, event\.target\.value as PlanStatus\)\}/);
   assert.match(dashboard, /body: JSON\.stringify\(\{ month, status \}\)/);
   assert.match(dashboard, /\/cycle`, \{\s*method: "PATCH"/);
@@ -2683,6 +2683,38 @@ test("single and monthly workspaces share one responsive management drawer", asy
   assert.match(drawerCss, /\.unified-drawer-body \{[\s\S]*?overflow-y: auto/);
   assert.match(drawerCss, /\.unified-drawer-footer \{[\s\S]*?flex: 0 0 auto/);
   assert.match(drawerCss, /@media \(max-width: 720px\)[\s\S]*?grid-template-columns: 1fr/);
+});
+
+test("single and monthly request lists share one responsive row style", async () => {
+  const [singleDashboard, monthlyDashboard, singlePage, monthlyPage, listCss] = await Promise.all([
+    readFile(new URL("../app/admin/inquiries/inquiry-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/monthly/monthly-dashboard.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/inquiries/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/monthly/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/admin/unified-list.css", import.meta.url), "utf8"),
+  ]);
+
+  for (const dashboard of [singleDashboard, monthlyDashboard]) {
+    assert.match(dashboard, /unified-case-row/);
+    assert.match(dashboard, /unified-case-client/);
+    assert.match(dashboard, /unified-case-primary/);
+    assert.match(dashboard, /unified-case-secondary/);
+    assert.match(dashboard, /unified-case-delivery/);
+    assert.match(dashboard, /unified-case-payment/);
+    assert.match(dashboard, /unified-case-actions/);
+  }
+
+  assert.match(singleDashboard, /single-request-estimate unified-case-field unified-case-secondary/);
+  assert.match(monthlyDashboard, /本月額度/);
+  assert.match(singlePage, /import "\.\.\/unified-list\.css"/);
+  assert.match(monthlyPage, /import "\.\.\/unified-list\.css"/);
+  assert.match(listCss, /\.unified-case-row \{[\s\S]*?min-height: 116px[\s\S]*?grid-template-columns:/);
+  assert.match(listCss, /\.unified-case-row > \.unified-case-client/);
+  assert.match(listCss, /\.unified-case-row > \.unified-case-field/);
+  assert.match(listCss, /\.unified-case-actions/);
+  assert.match(listCss, /@media \(max-width: 1180px\)/);
+  assert.match(listCss, /@media \(max-width: 920px\)/);
+  assert.match(listCss, /@media \(max-width: 720px\)/);
 });
 
 test("single and monthly service items store an editable price", async () => {

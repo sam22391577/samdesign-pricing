@@ -578,7 +578,7 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
   function renderInquiryRow(inquiry: Inquiry) {
     return (
       <article
-        className="single-request-row"
+        className="single-request-row unified-case-row"
         key={inquiry.id}
         tabIndex={0}
         aria-label={`開啟 ${inquiry.client} 的單次需求編輯`}
@@ -592,17 +592,20 @@ export default function InquiryDashboard({ displayName, previewMode }: { display
           openInquiryDetail(inquiry);
         }}
       >
-        <button className="single-request-client" type="button" onClick={() => openInquiryDetail(inquiry)} aria-label={`查看 ${inquiry.client} 的需求`}>
+        <button className="single-request-client unified-case-client" type="button" onClick={() => openInquiryDetail(inquiry)} aria-label={`查看 ${inquiry.client} 的需求`}>
           <span className="client-avatar">{inquiry.client.slice(0, 1)}</span>
           <span><strong>{inquiry.client}</strong><small>{inquiry.company}</small></span>
         </button>
-        <span className="single-request-services"><small>服務項目</small><strong>{inquiry.services.slice(0, 2).join("、") || "需求待確認"}</strong>{inquiry.services.length > 2 && <em>另有 {inquiry.services.length - 2} 項</em>}</span>
-        <span className="single-request-delivery"><small>最近交期</small><strong>{inquiry.deliveryDueDate || "尚未安排"}</strong></span>
-        <label className={`single-request-payment is-${inquiry.paymentStatus}`}><small>收款狀態</small><select value={inquiry.paymentStatus} disabled={updatingStatuses.has(inquiry.id)} onChange={(event) => { void updateInquiryFields(inquiry, { paymentStatus: event.target.value as PaymentStatus }); }} aria-label={`${inquiry.client} 收款狀態`}>
+        <span className="single-request-services unified-case-field unified-case-primary"><small>服務項目</small><strong>{inquiry.services.slice(0, 2).join("、") || "需求待確認"}</strong>{inquiry.services.length > 2 && <em>另有 {inquiry.services.length - 2} 項</em>}</span>
+        <span className="single-request-estimate unified-case-field unified-case-secondary"><small>網站初估</small><strong>{inquiry.estimate}</strong><em>{inquiry.budget === "未設定" ? "客戶預算未設定" : `預算 ${inquiry.budget}`}</em></span>
+        <span className="single-request-delivery unified-case-field unified-case-delivery"><small>最近交期</small><strong>{inquiry.deliveryDueDate || "尚未安排"}</strong><em>{inquiry.deliveryDueDate ? "依製作中項目帶入" : "可在服務項目設定"}</em></span>
+        <label className={`single-request-payment unified-case-field unified-case-payment is-${inquiry.paymentStatus}`}><small>收款狀態</small><select value={inquiry.paymentStatus} disabled={updatingStatuses.has(inquiry.id)} onChange={(event) => { void updateInquiryFields(inquiry, { paymentStatus: event.target.value as PaymentStatus }); }} aria-label={`${inquiry.client} 收款狀態`}>
           {(Object.keys(paymentStatusLabels) as PaymentStatus[]).map((status) => <option key={status} value={status}>{paymentStatusLabels[status]}</option>)}
         </select></label>
-        <StatusEditor inquiry={inquiry} updating={updatingStatuses.has(inquiry.id)} onChange={(status) => updateInquiryStatus(inquiry, status)} />
-        <button className="single-request-edit" type="button" onClick={() => openInquiryDetail(inquiry)}>編輯</button>
+        <div className="unified-case-actions">
+          <StatusEditor inquiry={inquiry} updating={updatingStatuses.has(inquiry.id)} onChange={(status) => updateInquiryStatus(inquiry, status)} />
+          <button className="single-request-edit" type="button" onClick={() => openInquiryDetail(inquiry)}>編輯</button>
+        </div>
       </article>
     );
   }

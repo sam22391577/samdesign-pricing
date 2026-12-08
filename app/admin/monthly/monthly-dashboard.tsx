@@ -707,7 +707,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
               const quotaTotal = Object.values(plan.quotas).reduce((sum, value) => sum + value, 0);
               const usedTotal = Object.values(plan.usage).reduce((sum, value) => sum + value, 0);
               return <article
-                className="monthly-row"
+                className="monthly-row unified-case-row"
                 key={plan.id}
                 tabIndex={0}
                 aria-label={`開啟${plan.clientName}月方案編輯`}
@@ -721,12 +721,12 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
                   setSelectedId(plan.id);
                 }}
               >
-                <div className="monthly-client"><i>{plan.clientName.slice(0, 1)}</i><span><strong>{plan.clientName}</strong><small>{plan.company || "個人委託"}</small></span></div>
-                <span><small>方案</small><strong>{plan.planName}</strong><em>{money.format(plan.monthlyFee)}／月</em></span>
-                <span><small>本月額度</small><strong>{usedTotal}／{quotaTotal || "—"}</strong><em>{scheduledServices.length} 項已排交期</em></span>
-                <span><small>最近交期</small><strong>{nextDelivery?.[1] || "尚未安排"}</strong><em>{nextDelivery?.[0] || "可在服務項目設定"}</em></span>
-                <label className={`monthly-row-payment is-${plan.paymentStatus}`}><small>收款</small><select value={plan.paymentStatus} disabled={busy} onChange={(event) => updatePayment(plan, event.target.value as PaymentStatus)} aria-label={`${plan.clientName}本月收款狀態`}>{(Object.keys(paymentLabels) as PaymentStatus[]).map((status) => <option key={status} value={status}>{paymentLabels[status]}</option>)}</select><em>每月 {plan.paymentDay} 日</em></label>
-                <select className={`plan-status-select ${plan.status}`} value={plan.status} disabled={busy} onChange={(event) => updateMonthStatus(plan, event.target.value as PlanStatus)} aria-label={`${plan.clientName}${monthLabel(month)}合作狀態`}>{(Object.keys(planLabels) as PlanStatus[]).map((status) => <option key={status} value={status}>{planLabels[status]}</option>)}</select>
+                <div className="monthly-client unified-case-client"><i>{plan.clientName.slice(0, 1)}</i><span><strong>{plan.clientName}</strong><small>{plan.company || "個人委託"}</small></span></div>
+                <span className="unified-case-field unified-case-primary"><small>方案</small><strong>{plan.planName}</strong><em>{money.format(plan.monthlyFee)}／月</em></span>
+                <span className="unified-case-field unified-case-secondary"><small>本月額度</small><strong>{usedTotal}／{quotaTotal || "—"}</strong><em>{scheduledServices.length} 項已排交期</em></span>
+                <span className="unified-case-field unified-case-delivery"><small>最近交期</small><strong>{nextDelivery?.[1] || "尚未安排"}</strong><em>{nextDelivery?.[0] || "可在服務項目設定"}</em></span>
+                <label className={`monthly-row-payment unified-case-field unified-case-payment is-${plan.paymentStatus}`}><small>收款狀態</small><select value={plan.paymentStatus} disabled={busy} onChange={(event) => updatePayment(plan, event.target.value as PaymentStatus)} aria-label={`${plan.clientName}本月收款狀態`}>{(Object.keys(paymentLabels) as PaymentStatus[]).map((status) => <option key={status} value={status}>{paymentLabels[status]}</option>)}</select><em>每月 {plan.paymentDay} 日</em></label>
+                <div className="unified-case-actions"><select className={`plan-status-select unified-case-status-select ${plan.status}`} value={plan.status} disabled={busy} onChange={(event) => updateMonthStatus(plan, event.target.value as PlanStatus)} aria-label={`${plan.clientName}${monthLabel(month)}合作狀態`}>{(Object.keys(planLabels) as PlanStatus[]).map((status) => <option key={status} value={status}>{planLabels[status]}</option>)}</select></div>
               </article>;
             })}
           </div> : <div className="monthly-empty"><span>◎</span><h3>這個月份還沒有月方案</h3><p>按「新增月方案」直接輸入客戶資料即可建立。</p><button type="button" onClick={openCreatePlan}>新增第一個方案</button></div>) : <div className="monthly-empty yearly-overview-empty"><span>◎</span><h3>目前顯示全年統計</h3><p>點選上方狀態查看全年案件，或選擇月份查看當月清單。</p></div>}

@@ -1,0 +1,195 @@
+.unified-case-row {
+  display: grid;
+  min-height: 116px;
+  padding: 17px 20px;
+  grid-template-columns:
+    minmax(172px, 1.08fr)
+    minmax(150px, 1fr)
+    minmax(118px, .72fr)
+    minmax(132px, .76fr)
+    minmax(130px, .72fr)
+    minmax(118px, auto);
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--admin-line);
+  color: var(--admin-ink);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s ease, box-shadow .15s ease;
+}
+
+.unified-case-row:last-child { border-bottom: 0; }
+.unified-case-row:hover { background: var(--admin-paper-warm); }
+.unified-case-row:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--admin-sage-dark);
+  outline-offset: -3px;
+}
+
+.unified-case-row > .unified-case-client {
+  display: flex;
+  min-width: 0;
+  padding: 0;
+  align-items: center;
+  gap: 11px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+}
+
+.unified-case-client .client-avatar,
+.unified-case-client > i {
+  display: grid;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 11px;
+  color: #5d4b3e;
+  background: #eee7de;
+  font-family: "Noto Serif TC", Georgia, serif;
+  font-size: .78rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.unified-case-client > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.unified-case-client strong,
+.unified-case-client small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unified-case-client strong { font-size: .92rem; }
+.unified-case-client small { color: #798079; font-size: .78rem; }
+
+.unified-case-row > .unified-case-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.unified-case-row > .unified-case-field > small {
+  color: #898078;
+  font-size: .75rem;
+}
+
+.unified-case-row > .unified-case-field > strong,
+.unified-case-row > .unified-case-field > em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unified-case-row > .unified-case-field > strong {
+  color: #4d453e;
+  font-size: .87rem;
+  line-height: 1.45;
+}
+
+.unified-case-row > .unified-case-field > em {
+  color: #899089;
+  font-size: .76rem;
+  font-style: normal;
+}
+
+.unified-case-row > .unified-case-delivery strong {
+  display: block;
+  min-height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #4d453e;
+  background: transparent;
+  font-size: .87rem;
+  font-weight: 700;
+}
+
+.unified-case-row > .unified-case-payment select {
+  width: 100%;
+  height: 36px;
+  padding: 0 30px 0 10px;
+  border-radius: 9px;
+  font-size: .78rem;
+  font-weight: 700;
+}
+
+.unified-case-actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.unified-case-actions .status-editor,
+.unified-case-actions .unified-case-status-select {
+  min-width: 104px;
+  height: 36px;
+  flex: 1 1 auto;
+}
+
+.unified-case-actions .single-request-edit {
+  min-width: 52px;
+  height: 36px;
+  padding: 0 11px;
+}
+
+@media (max-width: 1180px) {
+  .unified-case-row {
+    grid-template-columns: minmax(172px, 1.08fr) minmax(150px, 1fr) minmax(132px, .78fr) minmax(130px, .74fr) minmax(118px, auto);
+  }
+  .unified-case-row > .unified-case-secondary { display: none !important; }
+}
+
+@media (max-width: 920px) {
+  .unified-case-row {
+    grid-template-columns: minmax(170px, 1.1fr) minmax(150px, 1fr) minmax(130px, .78fr) minmax(118px, auto);
+  }
+  .unified-case-row > .unified-case-delivery { display: none !important; }
+}
+
+@media (max-width: 720px) {
+  .unified-case-row {
+    min-height: 0;
+    padding: 15px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px 10px;
+  }
+  .unified-case-row > .unified-case-client { grid-column: 1; grid-row: 1; }
+  .unified-case-row > .unified-case-actions { grid-column: 2; grid-row: 1; }
+  .unified-case-row > .unified-case-primary {
+    display: flex !important;
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .unified-case-row > .unified-case-secondary { display: none !important; }
+  .unified-case-row > .unified-case-delivery {
+    display: flex !important;
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .unified-case-row > .unified-case-payment {
+    display: flex !important;
+    grid-column: 2;
+    grid-row: 3;
+    min-width: 126px;
+    padding: 0;
+    border: 0;
+  }
+  .unified-case-row > .unified-case-payment em { display: none; }
+  .unified-case-actions .status-editor,
+  .unified-case-actions .unified-case-status-select { min-width: 100px; }
+  .unified-case-actions .single-request-edit { display: none; }
+}
