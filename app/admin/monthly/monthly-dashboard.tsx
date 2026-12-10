@@ -15,6 +15,13 @@ type Numbers = Record<string, number>;
 type Dates = Record<string, string>;
 type DeliveryStatuses = Record<string, DeliveryStatus>;
 type Prices = Record<string, number | null>;
+type PlanSettingsUpdate = {
+  planName?: string;
+  monthlyFee?: number;
+  paymentDay?: number;
+  startMonth?: string;
+  endMonth?: string | null;
+};
 
 type ApiPlan = {
   id: string; inquiryId: string | null; clientName: string; company: string; contact: string;
@@ -114,6 +121,74 @@ function PlanPeriodDateFields({ startMonth, endMonth = null }: { startMonth: str
   return <div className="plan-period-fields">
     <label><span>開始月份</span><input name="startDate" type="date" value={startDate} required aria-label="開始月份（可選年份）" onChange={(event) => changeStartDate(event.target.value)} /></label>
     <label><span>結束月份（選填）</span><input name="endDate" type="date" min={startDate} value={endDate} aria-label="結束月份（可選年份）" onChange={(event) => setEndDate(event.target.value)} /></label>
+  </div>;
+}
+
+function AutoSavePlanEditor({ plan, busy, onSave }: { plan: Plan; busy: boolean; onSave: (update: PlanSettingsUpdate) => Promise<boolean> }) {
+  const savedDraft = () => ({
+    planName: plan.planName,
+    monthlyFee: String(plan.monthlyFee),
+    paymentDay: String(plan.paymentDay),
+    startDate: monthToDateInput(plan.startMonth),
+    endDate: monthToDateInput(plan.endMonth),
+  });
+  const [draft, setDraft] = useState(savedDraft);
+
+  useEffect(() => {
+    setDraft(savedDraft());
+  }, [plan.id, plan.planName, plan.monthlyFee, plan.paymentDay, plan.startMonth, plan.endMonth]);
+
+  async function save(update: PlanSettingsUpdate) {
+    const saved = await onSave(update);
+    if (!saved) setDraft(savedDraft());
+  }
+
+  function changePlanName(planName: string) {
+    setDraft((current) => ({ ...current, planName }));
+    if (planName !== plan.planName) void save({ planName });
+  }
+
+  function saveMonthlyFee() {
+    const monthlyFee = Math.round(Number(draft.monthlyFee));
+    if (!draft.monthlyFee || !Number.isFinite(monthlyFee) || monthlyFee < 0) {
+      setDraft((current) => ({ ...current, monthlyFee: String(plan.monthlyFee) }));
+      return;
+    }
+    if (monthlyFee !== plan.monthlyFee) void save({ monthlyFee });
+  }
+
+  function savePaymentDay() {
+    const paymentDay = Math.round(Number(draft.paymentDay));
+    if (!draft.paymentDay || !Number.isFinite(paymentDay) || paymentDay < 1 || paymentDay > 28) {
+      setDraft((current) => ({ ...current, paymentDay: String(plan.paymentDay) }));
+      return;
+    }
+    if (paymentDay !== plan.paymentDay) void save({ paymentDay });
+  }
+
+  function changeStartDate(startDate: string) {
+    const endDate = draft.endDate && draft.endDate < startDate ? "" : draft.endDate;
+    setDraft((current) => ({ ...current, startDate, endDate }));
+    if (!startDate) return;
+    const update: PlanSettingsUpdate = { startMonth: dateInputToMonth(startDate) };
+    if (endDate !== draft.endDate) update.endMonth = null;
+    void save(update);
+  }
+
+  function changeEndDate(endDate: string) {
+    setDraft((current) => ({ ...current, endDate }));
+    void save({ endMonth: dateInputToMonth(endDate) || null });
+  }
+
+  return <div className="plan-editor" aria-label="方案設定自動儲存">
+    <label><span>方案名稱</span><select value={draft.planName} required disabled={busy} onChange={(event) => changePlanName(event.target.value)}><option value="" disabled>{monthlyPlanRules.some((rule) => rule.name === plan.planName) ? "選擇既有方案" : `請重新選擇（目前：${plan.planName}）`}</option>{monthlyPlanRules.map((rule) => <option key={rule.name} value={rule.name}>{rule.name}｜{rule.description}</option>)}</select></label>
+    <div><label><span>月費</span><input type="number" min="0" step="100" required disabled={busy} value={draft.monthlyFee} onChange={(event) => setDraft((current) => ({ ...current, monthlyFee: event.target.value }))} onBlur={saveMonthlyFee} /></label><label><span>收款日</span><input type="number" min="1" max="28" required disabled={busy} value={draft.paymentDay} onChange={(event) => setDraft((current) => ({ ...current, paymentDay: event.target.value }))} onBlur={savePaymentDay} /></label></div>
+    <div className="plan-period-fields">
+      <label><span>開始月份</span><input type="date" value={draft.startDate} required disabled={busy} aria-label="開始月份（可選年份）" onChange={(event) => changeStartDate(event.target.value)} /></label>
+      <label><span>結束月份（選填）</span><input type="date" min={draft.startDate} value={draft.endDate} disabled={busy} aria-label="結束月份（可選年份）" onChange={(event) => changeEndDate(event.target.value)} /></label>
+    </div>
+    <p className="plan-period-note">合作狀態依月份自動顯示；合作期間內回看皆會顯示「合作中」。</p>
+    <small className="plan-autosave-note" aria-live="polite">{busy ? "自動儲存中…" : "欄位變更後自動儲存"}</small>
   </div>;
 }
 
@@ -566,17 +641,10 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
     return true;
   }
 
-  async function updatePlan(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!selected) return;
-    const form = new FormData(event.currentTarget);
-    await send(`/api/monthly-plans/${encodeURIComponent(selected.id)}`, {
+  async function updatePlanSettings(planId: string, update: PlanSettingsUpdate) {
+    return send(`/api/monthly-plans/${encodeURIComponent(planId)}`, {
       method: "PATCH",
-      body: JSON.stringify({
-        planName: form.get("planName"), monthlyFee: Number(form.get("monthlyFee")),
-        paymentDay: Number(form.get("paymentDay")), startMonth: dateInputToMonth(form.get("startDate")),
-        endMonth: dateInputToMonth(form.get("endDate")) || null,
-      }),
+      body: JSON.stringify(update),
     });
   }
 
@@ -799,13 +867,7 @@ export default function MonthlyDashboard({ displayName }: { displayName: string 
           </section>
           <section className="plan-settings unified-drawer-section" aria-labelledby="plan-settings-title">
             <div className="plan-settings-heading unified-drawer-section-heading"><span><strong id="plan-settings-title">方案設定</strong><small>月費、收款日與合作期間</small></span></div>
-            <form className="plan-editor" key={`${selected.id}:${selected.startMonth}:${selected.endMonth || ""}`} onSubmit={updatePlan}>
-              <label><span>方案名稱</span><select name="planName" defaultValue={monthlyPlanRules.some((rule) => rule.name === selected.planName) ? selected.planName : ""} required><option value="" disabled>{monthlyPlanRules.some((rule) => rule.name === selected.planName) ? "選擇既有方案" : `請重新選擇（目前：${selected.planName}）`}</option>{monthlyPlanRules.map((rule) => <option key={rule.name} value={rule.name}>{rule.name}｜{rule.description}</option>)}</select></label>
-              <div><label><span>月費</span><input name="monthlyFee" type="number" min="0" step="100" defaultValue={selected.monthlyFee} /></label><label><span>收款日</span><input name="paymentDay" type="number" min="1" max="28" defaultValue={selected.paymentDay} /></label></div>
-              <PlanPeriodDateFields startMonth={selected.startMonth} endMonth={selected.endMonth} />
-              <p className="plan-period-note">合作狀態依月份自動顯示；合作期間內回看皆會顯示「合作中」。</p>
-              <button type="submit" disabled={busy}>儲存方案設定</button>
-            </form>
+            <AutoSavePlanEditor plan={selected} busy={busy} onSave={(update) => updatePlanSettings(selected.id, update)} />
             <section className="delete-plan-section"><div><strong>刪除月方案</strong><small>方案與每月紀錄會一併刪除。</small></div><button className={deleteArmed ? "is-armed" : ""} type="button" disabled={busy} onClick={deletePlan}>{deleteArmed ? "再次確認刪除" : "刪除月方案"}</button></section>
           </section>
           <ExcelQuoteImport disabled={busy} onApply={importMonthlyQuote} />

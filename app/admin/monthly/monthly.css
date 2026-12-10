@@ -116,12 +116,12 @@
 .monthly-drawer { width: min(560px, 100%); height: 100%; background: var(--admin-paper); box-shadow: -22px 0 70px rgba(35,28,22,.2); overflow-y: auto; }
 .monthly-drawer > header { position: sticky; z-index: 2; top: 0; background: rgba(251,250,247,.96); backdrop-filter: blur(10px); }
 .monthly-drawer > header p { margin: 5px 0 0; color: var(--admin-muted); font-size: .8rem; }
-.plan-editor { display: grid; padding: 18px 24px; grid-template-columns: 1fr auto; align-items: end; gap: 11px; border-bottom: 1px solid var(--admin-line); background: var(--admin-paper-warm); }
+.plan-editor { display: grid; padding: 18px 24px; grid-template-columns: 1fr; align-items: end; gap: 11px; border-bottom: 1px solid var(--admin-line); background: var(--admin-paper-warm); }
 .plan-editor > div { display: grid; grid-template-columns: 1fr 82px; gap: 9px; }
 .plan-editor > div.plan-period-fields { grid-template-columns: 1fr 1fr; }
 .plan-editor > label:first-child, .plan-editor > div { grid-column: 1 / -1; }
-.plan-editor > button { height: 42px; padding: 0 14px; grid-column: 1 / -1; border: 0; border-radius: 9px; color: #fff; background: var(--admin-sage-dark); font-size: .875rem; font-weight: 700; cursor: pointer; }
 .plan-period-note { grid-column: 1 / -1; margin: 0; color: #748078; font-size: .8125rem; line-height: 1.65; }
+.plan-autosave-note { grid-column: 1 / -1; color: #6f7d72; font-size: .78rem; font-weight: 700; }
 .drawer-section { padding: 22px 24px; border-bottom: 1px solid var(--admin-line); }
 .drawer-title { display: flex; margin-bottom: 14px; align-items: flex-end; justify-content: space-between; }
 .drawer-title h3 { margin: 4px 0 0; font-family: "Noto Serif TC", Georgia, serif; font-size: 1.05rem; }

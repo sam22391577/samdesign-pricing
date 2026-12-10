@@ -2410,7 +2410,14 @@ test("monthly plan workspace keeps quota, delivery, and payment management simpl
   assert.match(dashboard, /輕量方案[\s\S]*?6～7 組設計/);
   assert.match(dashboard, /標準方案[\s\S]*?8～10 組設計/);
   assert.match(dashboard, /<select name="planName" required defaultValue="">/);
-  assert.match(dashboard, /<select name="planName" defaultValue=\{monthlyPlanRules\.some/);
+  assert.match(dashboard, /function AutoSavePlanEditor/);
+  assert.match(dashboard, /onBlur=\{saveMonthlyFee\}/);
+  assert.match(dashboard, /onBlur=\{savePaymentDay\}/);
+  assert.match(dashboard, /changeStartDate\(event\.target\.value\)/);
+  assert.match(dashboard, /changeEndDate\(event\.target\.value\)/);
+  assert.match(dashboard, /updatePlanSettings\(selected\.id, update\)/);
+  assert.match(dashboard, /欄位變更後自動儲存/);
+  assert.doesNotMatch(dashboard, /儲存方案設定|onSubmit=\{updatePlan\}/);
   assert.match(dashboard, /新增月方案/);
   assert.match(dashboard, /<AdminSidebar active="monthly"/);
   assert.match(dashboard, /new URLSearchParams\(window\.location\.search\)\.get\("plan"\)/);
