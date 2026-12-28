@@ -13,7 +13,9 @@ export {
   getMonthlyLivePreviewQuote,
   getMonthlySingleReference,
   getQuote,
+  getServiceDisplayPrice,
   getServiceEstimate,
+  serviceDetailConfigs,
   services,
 };`;
 const compiled = ts.transpileModule(source, {
@@ -33,7 +35,9 @@ const {
   getMonthlyLivePreviewQuote,
   getMonthlySingleReference,
   getQuote,
+  getServiceDisplayPrice,
   getServiceEstimate,
+  serviceDetailConfigs,
   services,
 } = pricingModule.exports;
 
@@ -185,7 +189,7 @@ test("discountable extensions and undiscounted product add-ons stay separated", 
     quantities: { banner: 3 },
     ecommerceDesignDetails: { banner: { bannerExtensionCount: 2 } },
   });
-  assert.deepEqual(getMonthlyDiscountedDesignRange(banner), { low: 4370, high: 9410 });
+  assert.deepEqual(getMonthlyDiscountedDesignRange(banner), { low: 3230, high: 9410 });
 
   const productFrame = answers({
     serviceIds: ["product-frame"],
@@ -197,12 +201,14 @@ test("discountable extensions and undiscounted product add-ons stay separated", 
 });
 
 test("monthly multi-page print pricing discounts the first page and added pages", () => {
-  const print = answers({
-    serviceIds: ["dm", "reel"],
-    quantities: { dm: 1, reel: 2 },
-    monthlyPrintDesignDetails: { dm: [{ structure: "multipage", pageCount: 5 }] },
-  });
-  assert.deepEqual(getMonthlyDiscountedDesignRange(print), { low: 4180, high: 7410 });
+  for (const serviceId of ["dm", "menu"]) {
+    const print = answers({
+      serviceIds: [serviceId, "reel"],
+      quantities: { [serviceId]: 1, reel: 2 },
+      monthlyPrintDesignDetails: { [serviceId]: [{ structure: "multipage", pageCount: 5 }] },
+    });
+    assert.deepEqual(getMonthlyDiscountedDesignRange(print), { low: 4180, high: 8650 });
+  }
 });
 
 test("single-order source file and print-service percentages match the explanations", () => {
@@ -217,9 +223,62 @@ test("single-order source file and print-service percentages match the explanati
   }), banner);
   assert.deepEqual(
     [estimate.baseLow, estimate.baseHigh, estimate.addonLow, estimate.addonHigh],
-    [2000, 5000, 800, 1200],
+    [1600, 5000, 500, 1200],
   );
-  assert.deepEqual([estimate.sourceLow, estimate.sourceHigh], [1000, 2500]);
-  assert.deepEqual([estimate.printLow, estimate.printHigh], [300, 750]);
-  assert.deepEqual([estimate.totalLow, estimate.totalHigh], [4100, 9450]);
+  assert.deepEqual([estimate.sourceLow, estimate.sourceHigh], [800, 2500]);
+  assert.deepEqual([estimate.printLow, estimate.printHigh], [240, 750]);
+  assert.deepEqual([estimate.totalLow, estimate.totalHigh], [3140, 9450]);
+});
+
+test("the pricing homepage and calculator display the current design rates", () => {
+  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const rateLabels = [
+    ["banner", ["800～2,500", "500～1,200"]],
+    ["poster", ["1,800～4,500"]],
+    ["dm", ["1,200～3,500", "600～1,000"]],
+    ["menu", ["1,200～3,500", "600～1,000"]],
+    ["card", ["1,200～1,800", "1,500～2,500"]],
+  ];
+
+  for (const [serviceId, prices] of rateLabels) {
+    const service = services.find((item) => item.id === serviceId);
+    const pricingCard = html.split(`href="/calculator?service=${serviceId}"`)[0].split('class="pricing-card ').at(-1);
+    const calculatorLabel = getServiceDisplayPrice(service).replaceAll("$", "");
+    for (const price of prices) {
+      assert.ok(pricingCard.includes(price), `Missing homepage price for ${serviceId}: ${price}`);
+      assert.ok(calculatorLabel.includes(price), `Missing calculator price for ${serviceId}: ${price}`);
+    }
+  }
+  assert.deepEqual(serviceDetailConfigs.card.specificationOptions.map(({ label }) => label), [
+    "單面｜$1,200～$1,800／款",
+    "雙面｜$1,500～$2,500／款",
+  ]);
+});
+
+test("single-order print estimates apply the new first page, extra page, poster, and card rates", () => {
+  const cases = [
+    ["poster", 1, undefined, [1800, 4500]],
+    ["dm", 3, undefined, [2400, 5500]],
+    ["menu", 3, undefined, [2400, 5500]],
+    ["card", 1, "single", [1200, 1800]],
+    ["card", 1, "double", [1500, 2500]],
+  ];
+  for (const [serviceId, quantity, specification, expected] of cases) {
+    const quote = getQuote(answers({
+      projectType: "single",
+      serviceIds: [serviceId],
+      quantities: { [serviceId]: quantity },
+      serviceDesignDetails: { [serviceId]: { specification } },
+    }));
+    assert.deepEqual([quote.low, quote.high], expected, serviceId);
+  }
+});
+
+test("monthly estimates discount single- and double-sided cards priced by version", () => {
+  const quote = getQuote(answers({
+    serviceIds: ["card", "reel"],
+    quantities: { card: 2, reel: 1 },
+    monthlyServiceDesignDetails: { card: [{ specification: "single" }, { specification: "double" }] },
+  }));
+  assert.deepEqual([quote.low, quote.high], [2950, 4850]);
 });

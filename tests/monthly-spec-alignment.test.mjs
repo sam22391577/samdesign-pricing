@@ -22,8 +22,7 @@ test("monthly services reuse the one-time specification choices", async () => {
   assert.match(monthlyControls, /serviceConfig\.assetOptions\.map/);
   assert.match(monthlyControls, /serviceConfig\.complexityOptions\.map/);
 
-  assert.match(monthlyControls, /單面｜\$1,000～1,500／款/);
-  assert.match(monthlyControls, /雙面｜\$1,200～2,200／款/);
+  assert.match(monthlyControls, /serviceDetailConfigs\.card\.specificationOptions\.map/);
   assert.match(monthlyControls, /monthlyCardDetail\.applicationCount/);
   assert.match(source, /applicationCount \* 300/);
 });

@@ -234,10 +234,10 @@ test("original pricing homepage links to the calculator page", async () => {
   assert.match(html, /class="feature-label">追加｜<\/strong>每增加 1 項產品 \+\$70/);
   assert.match(html, /class="feature-label">尺寸｜<\/strong>9 × 5\.4 cm（標準）/);
   assert.match(html, /<h3>模板設計<\/h3>[\s\S]*?業務簡報、講座教材與會議版型[\s\S]*?\$<\/span>1,000～3,000[\s\S]*?\/ 版/);
-  assert.match(html, /<h3>大型海報<\/h3>[\s\S]*?\$<\/span>1,800～3,000[\s\S]*?\/ 款[\s\S]*?class="feature-label">尺寸｜<\/strong>A3 以上/);
+  assert.match(html, /<h3>大型海報<\/h3>[\s\S]*?\$<\/span>1,800～4,500[\s\S]*?\/ 款[\s\S]*?class="feature-label">尺寸｜<\/strong>A3 以上/);
   assert.doesNotMatch(html, /A3 海報|A3 尺寸\(297x420mm\)/);
   assert.match(html, /<h3>社群圖<\/h3>[\s\S]*?<p class="subtitle">FB／IG 貼文、活動與品牌宣傳視覺<\/p>/);
-  assert.match(html, /<h3>網頁 Banner<\/h3>[\s\S]*?\$<\/span>1,000～2,500[\s\S]*?\/ 版[\s\S]*?加購｜<\/strong>主視覺延伸 \$800～1,200 \/ 張/);
+  assert.match(html, /<h3>網頁 Banner<\/h3>[\s\S]*?\$<\/span>800～2,500[\s\S]*?\/ 版[\s\S]*?加購｜<\/strong>主視覺延伸 \$500～1,200 \/ 張/);
   assert.doesNotMatch(html, /<h3>主視覺延伸設計<\/h3>|service=key-visual-extension/);
   assert.match(html, /<h3>影片／Reel 封面<\/h3>[\s\S]*?需提供標題或主視覺素材/);
   assert.match(html, /需提供定稿文案或圖片/);
@@ -247,15 +247,15 @@ test("original pricing homepage links to the calculator page", async () => {
   assert.match(html, /單次委託累計 10 張以上享 9\.5 折優惠，可包含多篇貼文/);
   assert.doesNotMatch(html, /同篇貼文同風格延伸[\s\S]*?\+\$150～\$300/);
   assert.doesNotMatch(html, /FB\s*[／/]\s*IG 社群圖/);
-  assert.match(html, /<h3>傳單／DM<\/h3>[\s\S]*?1,200～3,000[\s\S]*?首版（第 1 頁）/);
+  assert.match(html, /<h3>傳單／DM<\/h3>[\s\S]*?1,200～3,500[\s\S]*?首版（第 1 頁）/);
   assert.doesNotMatch(html, /<h3>傳單<\/h3>|<h3>DM<\/h3>/);
   assert.match(html, /<h3>名片／會員卡<\/h3>[\s\S]*?個人名片、品牌名片與會員卡/);
   assert.match(html, /依現有設計延伸不同使用尺寸/);
   assert.equal(html.match(/可編輯原始檔為有價產品/g)?.length, 2);
   assert.equal(html.match(/依該項設計費小計 50% 計費；產品圖框不含追加產品費/g)?.length, 2);
   assert.doesNotMatch(html, /原始編輯檔/);
-  assert.match(html, /<h3>傳單／DM<\/h3>[\s\S]*?第 2 頁起[\s\S]*?600～800[\s\S]*?\/ 頁/);
-  assert.match(html, /<h3>菜單<\/h3>[\s\S]*?第 2 頁起[\s\S]*?600～800[\s\S]*?\/ 頁/);
+  assert.match(html, /<h3>傳單／DM<\/h3>[\s\S]*?第 2 頁起[\s\S]*?600～1,000[\s\S]*?\/ 頁/);
+  assert.match(html, /<h3>菜單<\/h3>[\s\S]*?第 2 頁起[\s\S]*?600～1,000[\s\S]*?\/ 頁/);
   assert.equal(html.match(/首版（第 1 頁）/g)?.length, 2);
   assert.doesNotMatch(html, /基本設計（第 1 面／頁）/);
   assert.equal(html.match(/第 2 頁起/g)?.length, 2);
@@ -703,7 +703,7 @@ test("service choices show the website prices before selection", async () => {
   assert.match(source, /service\.id === "dm" \|\| service\.id === "menu"/);
   assert.match(source, /const firstUnitLabel = "首版（第 1 頁）"/);
   assert.doesNotMatch(source, /基本設計（第 1 面／頁）/);
-  assert.match(source, /第 2 頁起 \$\{formatPriceRange\(600, 800\)\}／頁/);
+  assert.match(source, /第 2 頁起 \$\{formatPriceRange\(printExtraPagePrice\.low, printExtraPagePrice\.high\)\}／頁/);
   assert.match(source, /detail=\{item\.description\}/);
   assert.match(source, /price=\{getServiceDisplayPrice\(item\)\}/);
   assert.match(source, /<em className="choice-price">\{price\}<\/em>/);
@@ -729,7 +729,7 @@ test("the combined flyer and DM service supports single, double, folded, and mul
   assert.match(combinedService, /name: "傳單／DM"/);
   assert.match(combinedService, /unit: "頁"/);
   assert.match(combinedService, /pricing: "dm"/);
-  assert.match(source, /baseLow = service\.low \+ Math\.max\(0, quantity - 1\) \* 600/);
+  assert.match(source, /baseLow = service\.low \+ extraPageCount \* printExtraPagePrice\.low/);
   assert.doesNotMatch(source, /if \(serviceId === "flyer"\) return options\.filter/);
   assert.match(source, /normalizedServiceId = serviceId === "flyer" \? "dm" : serviceId/);
 });
@@ -740,7 +740,7 @@ test("card single- and double-sided pricing is one service selected in specifica
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
   ]);
   assert.match(source, /id: "card"[\s\S]*?name: "名片／會員卡"[\s\S]*?pricing: "card"/);
-  assert.match(source, /service\.id === "card"[\s\S]*?單面 \$\{formatPriceRange\(1000, 1500\)\}[\s\S]*?雙面 \$\{formatPriceRange\(1200, 2200\)\}/);
+  assert.match(source, /service\.id === "card"[\s\S]*?單面 \$\{formatPriceRange\(cardPrices\.single\.low, cardPrices\.single\.high\)\}[\s\S]*?雙面 \$\{formatPriceRange\(cardPrices\.double\.low, cardPrices\.double\.high\)\}/);
   assert.match(source, /specificationLabel: "單面／雙面"/);
   assert.match(source, /value: "single"[\s\S]*?value: "double"/);
   assert.match(source, /answers\.serviceDesignDetails\.card\?\.specification === "double"/);
@@ -963,7 +963,7 @@ test("banner extension stays required and receives the monthly-plan discount", a
   assert.match(ecommerceCard, /data-field="bannerExtensionCount"[\s\S]*?className="inline-choice-buttons"[\s\S]*?aria-label="是否需要主視覺延伸加購"/);
   assert.match(ecommerceCard, />否，不需要<\/button>[\s\S]*?>是，需要<\/button>/);
   assert.match(ecommerceCard, /主視覺延伸張數[\s\S]*?>\{count\} 張<\/option>/);
-  assert.doesNotMatch(ecommerceCard, /\{count\} 張｜每張 \$800～1,200/);
+  assert.doesNotMatch(ecommerceCard, /\{count\} 張｜每張 \$500～1,200/);
   assert.match(source, /service\.id === "banner"\) return "主視覺風格"/);
   assert.match(ecommerceCard, /沿用本次主視覺，延伸不同尺寸之系列稿（非重新設計）；不同於僅調整尺寸的 Resize/);
   assert.match(monthlyServicesStep, /沿用本次主視覺，延伸不同尺寸之系列稿（非重新設計）；不同於僅調整尺寸的 Resize。依延伸張數計價並套用月方案優惠/);
@@ -972,7 +972,7 @@ test("banner extension stays required and receives the monthly-plan discount", a
   assert.match(monthlyServicesStep, /月方案 Banner 主視覺延伸張數/);
   assert.match(monthlyServicesStep, /className="inline-choice-buttons"[\s\S]*?aria-label="月方案是否需要 Banner 主視覺延伸加購"/);
   assert.match(monthlyServicesStep, />否，不需要<\/button>[\s\S]*?>是，需要<\/button>/);
-  assert.doesNotMatch(monthlyServicesStep, /\{count\} 張｜每張 \$800～1,200/);
+  assert.doesNotMatch(monthlyServicesStep, /\{count\} 張｜每張 \$500～1,200/);
   assert.doesNotMatch(ecommerceCard, /activeEcommerceService\.id === "banner" && value === "priority"/);
   assert.match(source, /reference\.designLow = service\.low \* quantity \+ extensionCount \* bannerExtensionPrice\.low/);
   assert.match(source, /reference\.designHigh = service\.high \* quantity \+ extensionCount \* bannerExtensionPrice\.high/);
@@ -1004,7 +1004,7 @@ test("remaining services use dedicated specification cards without copying print
   assert.match(source, /service\.id === "reel"\) return "封面設計張數"/);
   assert.match(source, /service\.id === "resize"\) return "尺寸延伸數"/);
   assert.match(source, /getEcommerceDetailFieldLabel\(activeEcommerceService, "quantity"\)/);
-  assert.match(source, /單面｜\$1,000～1,500／款[\s\S]*?雙面｜\$1,200～2,200／款/);
+  assert.match(source, /單面｜\$\{formatPriceRange\(cardPrices\.single\.low, cardPrices\.single\.high\)\}／款[\s\S]*?雙面｜\$\{formatPriceRange\(cardPrices\.double\.low, cardPrices\.double\.high\)\}／款/);
   assert.doesNotMatch(source, /card-single|card-double/);
   assert.match(source, /photo:[\s\S]*?主要後製項目/);
   assert.match(source, /slides:[\s\S]*?需要的設計範圍/);
@@ -1562,10 +1562,10 @@ test("monthly pricing discounts the selected one-time services without discounti
   assert.match(source, /const pageCount = detail\.structure === "multipage"[\s\S]*?Math\.max\(1, detail\.pageCount \?\? 1\)/);
   assert.doesNotMatch(source, /Math\.max\(2, detail\.pageCount \?\? 2\)/);
   assert.match(source, /getMonthlyPrintDetails\(answers, service\.id, quantity\)\.forEach\(\(detail\)/);
-  assert.match(source, /reference\.designLow \+= service\.low \+ extraPageCount \* 600/);
-  assert.match(source, /reference\.designHigh \+= service\.high \+ extraPageCount \* 800/);
-  assert.doesNotMatch(source, /reference\.addonLow \+= extraPageCount \* 600/);
-  assert.doesNotMatch(source, /reference\.addonHigh \+= extraPageCount \* 800/);
+  assert.match(source, /reference\.designLow \+= service\.low \+ extraPageCount \* printExtraPagePrice\.low/);
+  assert.match(source, /reference\.designHigh \+= service\.high \+ extraPageCount \* printExtraPagePrice\.high/);
+  assert.doesNotMatch(source, /reference\.addonLow \+= extraPageCount \* printExtraPagePrice\.low/);
+  assert.doesNotMatch(source, /reference\.addonHigh \+= extraPageCount \* printExtraPagePrice\.high/);
   assert.match(source, /return total \+ Math\.max\(0, answers\.quantities\[serviceId\] \?\? 0\) \* getMonthlyServiceGroupCost\(service\)/);
   assert.match(source, /function getMonthlySingleReference/);
   assert.match(source, /function getMonthlyComparison/);

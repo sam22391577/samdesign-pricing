@@ -296,13 +296,26 @@ function restoreRememberedSpecifications(current: Answers, remembered?: Answers)
   };
 }
 
+const currency = new Intl.NumberFormat("zh-TW", {
+  style: "currency",
+  currency: "TWD",
+  maximumFractionDigits: 0,
+});
+
+const printFirstPagePrice = { low: 1200, high: 3500 };
+const printExtraPagePrice = { low: 600, high: 1000 };
+const cardPrices = {
+  single: { low: 1200, high: 1800 },
+  double: { low: 1500, high: 2500 },
+};
+
 const services: Service[] = [
   {
     id: "banner",
     category: "ecommerce",
     name: "網站橫幅／活動主視覺",
     description: "網站首頁、活動頁使用的橫幅圖片",
-    low: 1000,
+    low: 800,
     high: 2500,
     unit: "版",
   },
@@ -349,7 +362,7 @@ const services: Service[] = [
     name: "活動／促銷海報",
     description: "A3 以上的活動或促銷海報",
     low: 1800,
-    high: 3000,
+    high: 4500,
     unit: "款",
   },
   {
@@ -357,8 +370,7 @@ const services: Service[] = [
     category: "print",
     name: "傳單／宣傳單",
     description: "單張派發、活動宣傳與產品介紹",
-    low: 1200,
-    high: 3000,
+    ...printFirstPagePrice,
     unit: "頁",
     pricing: "dm",
   },
@@ -367,8 +379,7 @@ const services: Service[] = [
     category: "print",
     name: "菜單設計",
     description: "餐點、價格與分類的菜單排版",
-    low: 1200,
-    high: 3000,
+    ...printFirstPagePrice,
     unit: "頁",
     pricing: "dm",
   },
@@ -377,8 +388,7 @@ const services: Service[] = [
     category: "print",
     name: "名片／會員卡",
     description: "個人名片、公司名片或會員卡",
-    low: 1000,
-    high: 1500,
+    ...cardPrices.single,
     unit: "款",
     pricing: "card",
   },
@@ -404,7 +414,7 @@ const services: Service[] = [
 
 const ecommerceDetailServiceIds = new Set(["banner", "social", "reel", "product-frame", "resize"]);
 const lineContactUrl = "https://line.me/ti/p/th3zPeeCre";
-const bannerExtensionPrice = { low: 800, high: 1200 };
+const bannerExtensionPrice = { low: 500, high: 1200 };
 const socialExtensionPrice = { low: 250, high: 500 };
 const socialVolumeDiscountPercent = 5;
 
@@ -600,8 +610,8 @@ function getMonthlyServicePricingReference(answers: Answers, service: Service) {
         ? Math.max(1, detail.pageCount ?? 1)
         : detail.structure && detail.structure !== "single" ? 2 : 1;
       const extraPageCount = Math.max(0, pageCount - 1);
-      reference.designLow += service.low + extraPageCount * 600;
-      reference.designHigh += service.high + extraPageCount * 800;
+      reference.designLow += service.low + extraPageCount * printExtraPagePrice.low;
+      reference.designHigh += service.high + extraPageCount * printExtraPagePrice.high;
     });
     return reference;
   }
@@ -1008,8 +1018,8 @@ const serviceDetailConfigs: Record<string, ServiceDetailConfig> = {
     ],
     specificationLabel: "要做單面還是雙面？",
     specificationOptions: [
-      { value: "single", label: "單面｜$1,000～1,500／款" },
-      { value: "double", label: "雙面｜$1,200～2,200／款" },
+      { value: "single", label: `單面｜${formatPriceRange(cardPrices.single.low, cardPrices.single.high)}／款` },
+      { value: "double", label: `雙面｜${formatPriceRange(cardPrices.double.low, cardPrices.double.high)}／款` },
     ],
     contentLabel: "姓名和聯絡資料準備好了嗎？",
     contentOptions: [
@@ -1294,12 +1304,6 @@ const monthlyCadenceLabels: Record<MonthlyCadence, string> = {
   campaign: "活動前集中製作",
   flexible: "依當月需求彈性安排",
 };
-
-const currency = new Intl.NumberFormat("zh-TW", {
-  style: "currency",
-  currency: "TWD",
-  maximumFractionDigits: 0,
-});
 
 const requiredQuantityOptions = Array.from({ length: 10 }, (_, index) => index + 1);
 const requiredPageCountOptions = Array.from({ length: 9 }, (_, index) => index + 2);
@@ -1620,10 +1624,10 @@ function getServiceDisplayPrice(service: Service) {
   }
   if (service.id === "dm" || service.id === "menu") {
     const firstUnitLabel = "首版（第 1 頁）";
-    return `${formatPriceRange(service.low, service.high)}／${firstUnitLabel}｜第 2 頁起 ${formatPriceRange(600, 800)}／頁`;
+    return `${formatPriceRange(service.low, service.high)}／${firstUnitLabel}｜第 2 頁起 ${formatPriceRange(printExtraPagePrice.low, printExtraPagePrice.high)}／頁`;
   }
   if (service.id === "card") {
-    return `單面 ${formatPriceRange(1000, 1500)}／款｜雙面 ${formatPriceRange(1200, 2200)}／款`;
+    return `單面 ${formatPriceRange(cardPrices.single.low, cardPrices.single.high)}／款｜雙面 ${formatPriceRange(cardPrices.double.low, cardPrices.double.high)}／款`;
   }
   return `${formatPriceRange(service.low, service.high)}／${service.unit}`;
 }
@@ -1639,9 +1643,7 @@ function formatPdfServiceQuantity(service: Service, quantity?: number, answers?:
 }
 
 function getCardRangeForSpecification(specification?: string) {
-  return specification === "double"
-    ? { low: 1200, high: 2200 }
-    : { low: 1000, high: 1500 };
+  return specification === "double" ? cardPrices.double : cardPrices.single;
 }
 
 function getCardBaseRange(answers: Answers) {
@@ -1690,8 +1692,9 @@ function getServiceEstimate(answers: Answers, service: Service) {
     baseLow = service.low * quantity + extraProductCount * 70;
     baseHigh = service.high * quantity + extraProductCount * 70;
   } else if (service.pricing === "dm") {
-    baseLow = service.low + Math.max(0, quantity - 1) * 600;
-    baseHigh = service.high + Math.max(0, quantity - 1) * 800;
+    const extraPageCount = Math.max(0, quantity - 1);
+    baseLow = service.low + extraPageCount * printExtraPagePrice.low;
+    baseHigh = service.high + extraPageCount * printExtraPagePrice.high;
   } else if (service.pricing === "card") {
     const cardBaseRange = getCardBaseRange(answers);
     baseLow = cardBaseRange.low + Math.max(0, quantity - 1) * 300;
@@ -1767,7 +1770,7 @@ function getServicePriceBasis(answers: Answers, service: Service) {
     const firstUnitLabel = service.id === "dm" ? "第 1 面／頁" : "第 1 頁";
     return [
       `${firstUnitLabel} × ${formatPriceRange(service.low, service.high)}`,
-      ...(extraPageCount > 0 ? [`第 2 頁起 ${extraPageCount} 頁 × ${formatPriceRange(600, 800)}／頁`] : []),
+      ...(extraPageCount > 0 ? [`第 2 頁起 ${extraPageCount} 頁 × ${formatPriceRange(printExtraPagePrice.low, printExtraPagePrice.high)}／頁`] : []),
     ].join("；");
   }
   if (service.pricing === "card") {
@@ -4866,7 +4869,7 @@ export default function Home() {
       } else if (service.pricing === "dm") {
         const extraPageCount = Math.max(0, quantity - 1);
         baseLines.push(`${service.id === "dm" ? "第 1 面／頁" : "第 1 頁"}：${formatPriceRange(service.low, service.high)}`);
-        if (extraPageCount > 0) baseLines.push(`第 2 ${service.unit}起 ×${extraPageCount}：${formatPriceRange(extraPageCount * 600, extraPageCount * 800)}`);
+        if (extraPageCount > 0) baseLines.push(`第 2 ${service.unit}起 ×${extraPageCount}：${formatPriceRange(extraPageCount * printExtraPagePrice.low, extraPageCount * printExtraPagePrice.high)}`);
         baseLines.push(`小計：${formatPriceRange(Math.round(estimate.baseLow), Math.round(estimate.baseHigh))}`);
       } else if (service.pricing === "card") {
         const extraCardCount = Math.max(0, quantity - 1);
@@ -6297,8 +6300,7 @@ export default function Home() {
                                           <span><strong>{quantity > 1 ? `第 ${versionIndex + 1} 款規格` : "選擇單面或雙面"}</strong><small>每款依所選單面或雙面價格納入月方案優惠。</small></span>
                                           <select aria-label={`月方案名片／會員卡第${versionIndex + 1}款單面或雙面`} value={monthlyCardDetail.specification ?? ""} onChange={(event) => updateMonthlyCardSide(versionIndex, event.target.value as "single" | "double")}>
                                             <option value="" disabled>請選擇</option>
-                                            <option value="single">單面｜$1,000～1,500／款</option>
-                                            <option value="double">雙面｜$1,200～2,200／款</option>
+                                            {serviceDetailConfigs.card.specificationOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                                           </select>
                                         </label>
                                         {serviceConfig && (
