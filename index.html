@@ -5,23 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- SEO -->
-  <title>設計服務價目 · Design Studio│電商 / 平面 / 月方案</title>
-  <meta name="description" content="提供電商視覺、社群圖、平面設計、月方案配合。專注於品牌調性一致的視覺輸出,從單張設計到長期合作都能彈性配合。">
+  <title>設計服務價目｜SAM Design Studio・電商・社群・平面設計</title>
+  <meta name="description" content="SAM Design Studio 提供電商視覺、IG／FB 社群圖文、海報及平面設計。公開價格區間、即時報價試算及每月設計方案。">
   <meta name="keywords" content="設計服務,設計報價,電商設計,社群圖,平面設計,海報設計,傳單設計,DM設計,名片設計,月方案,Banner,菜單">
-  <meta name="author" content="Design Studio">
+  <meta name="author" content="SAM Design Studio">
+  <link rel="canonical" href="https://sam22391577.github.io/samdesign-pricing/">
+  <meta property="og:url" content="https://sam22391577.github.io/samdesign-pricing/">
+  <meta property="og:image" content="https://sam22391577.github.io/samdesign-pricing/assets/portfolio/fashion-sale-luxe.webp">
+  <meta name="twitter:image" content="https://sam22391577.github.io/samdesign-pricing/assets/portfolio/fashion-sale-luxe.webp">
   <meta name="robots" content="index, follow">
 <!-- Open Graph -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="設計服務價目 · Design Studio">
+  <meta property="og:title" content="設計服務價目｜SAM Design Studio">
   <meta property="og:description" content="電商 / 平面 / 月方案,從單張設計到長期合作的彈性配合。">
 <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="設計服務價目 · Design Studio">
+  <meta name="twitter:title" content="設計服務價目｜SAM Design Studio">
   <meta name="twitter:description" content="電商 / 平面 / 月方案,從單張設計到長期合作的彈性配合。">
 <!-- 字型 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <style>
 
@@ -1149,6 +1153,56 @@ a { color: inherit; text-decoration: none; }
 
 
 
+
+/* Brand hierarchy and mobile contact; existing pricing-card imagery, grid and styling stay unchanged. */
+.hero-brand{display:flex;align-items:center;gap:.75rem;width:fit-content;margin:0 auto 1.25rem;text-align:left;color:var(--color-accent);}
+.hero-brand-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--color-accent);color:#faf8f6;font-family:var(--font-en);font-size:1.7rem;line-height:1;}
+.hero-brand strong,.hero-brand small{display:block;line-height:1.2;letter-spacing:.16em;font-family:var(--font-en);}
+.hero-brand strong{font-size:1.25rem}.hero-brand small{font-size:.7rem}
+.hero{min-height: min(92vh, 720px);padding:clamp(3.3rem, 8vh, 5.2rem) 0; }
+.hero h1{font-size:clamp(3.2rem,8vw,6.9rem);}
+.hero p:not(.eyebrow){margin-bottom:1.5rem;}
+.hero-actions{display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap;margin:0 auto .8rem;}
+.hero-actions .btn{min-width:174px;}
+.hero-secondary-links{padding:0;justify-content:center;gap:.5rem;flex-wrap:wrap;overflow:visible;touch-action:auto;scroll-snap-type:none}
+.hero-secondary-links .btn{min-height:42px;padding:.55rem .9rem;font-size:.9rem;}
+.hero-secondary-links .btn-arrow{display:none}
+.range-guide,.terms-details{margin-top:.85rem;color:var(--color-text);font-size:.9rem;}
+.range-guide summary,.terms-details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:.45rem;font-weight:600;}
+.range-guide summary::before,.terms-details summary::before{content:'+';font:600 1.2rem var(--font-number)}
+.range-guide[open] summary::before,.terms-details[open] summary::before{content:'−'}
+.range-guide dl{display:grid;gap:.55rem;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 0 .5rem}
+.range-guide dl div{border-left:1px solid var(--color-border-strong);padding:.1rem .8rem;}
+.range-guide dt{font-weight:700;margin-bottom:.2rem}.range-guide dd{font-size:.9rem;line-height:1.7;}
+.plan-example{font-size:.87rem;line-height:1.75;color:var(--color-text);margin:.25rem 0 .6rem;}
+.section-header p,.range-guide dd,.step-content p,.faq-answer-content,.contact-qr-caption{font-family:'Noto Sans TC',system-ui,sans-serif;font-weight:400;}
+.marquee-controls{display:flex;align-items:center;justify-content:center;gap:.5rem;margin:0 auto 1rem;flex-wrap:wrap;}
+.marquee-controls button,.marquee-controls a{border:1px solid var(--color-border-strong);border-radius:999px;min-height:40px;padding:.35rem .8rem;background:transparent;color:var(--color-ink);font:500 .82rem 'Noto Sans TC',sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}
+.marquee-controls button:disabled{opacity:.65;cursor:default}
+.contact-line{background:transparent;color:#faf8f6;border:1px solid rgba(250,248,246,.7);}
+.contact-line:hover{background:rgba(250,248,246,.1);}
+.mobile-contact-bar{display:none}
+a:focus-visible,button:focus-visible,summary:focus-visible,[role=button]:focus-visible{outline:2px solid #746557;outline-offset:3px}
+#contact a:focus-visible{outline-color:#fff}
+@media(max-width:768px){
+ .hero{min-height:0;padding:2.5rem 0 2rem;}
+ .hero-brand{margin:0 0 1.1rem;}
+ .hero h1{font-size:clamp(2.85rem,13vw,3.8rem);}
+ .hero p:not(.eyebrow){margin-bottom:1.25rem;}
+ .hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;justify-content:stretch;}
+ .hero-actions .btn{width:100%;min-width:0;padding:.65rem .5rem;font-size:.92rem;white-space:nowrap;}
+ .hero-secondary-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+ .hero-secondary-links .btn{width:100%;min-width:0;min-height:43px;padding:.55rem .5rem;}
+ .range-guide dl{grid-template-columns:1fr;}
+ .mobile-contact-bar{position:fixed;z-index:60;inset:auto 0 0;display:grid;grid-template-columns:1.15fr 1fr;gap:.6rem;padding:.6rem max(1rem,env(safe-area-inset-right)) calc(.6rem + env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));background:rgba(250,248,246,.97);border-top:1px solid var(--color-border);box-shadow:0 -5px 20px rgba(91,74,58,.08)}
+ .mobile-contact-bar .btn{width:100%;min-height:44px;padding:.58rem .5rem;font-size:.9rem}
+ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+ html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+ .back-to-top{bottom:calc(82px + env(safe-area-inset-bottom));}
+ #contact .contact-buttons{width:100%;max-width:340px;flex-direction:column}
+ #contact .contact-buttons .btn{width:100%}
+}
+
 </style>
 
 </head>
@@ -1159,49 +1213,57 @@ a { color: inherit; text-decoration: none; }
 <!-- Hero -->
 <section class="hero">
   <div class="container reveal">
-    <p class="eyebrow">Design Studio Price Guide</p>
+    <div class="hero-brand" aria-label="SAM Design Studio"><span class="hero-brand-mark" aria-hidden="true">S</span><span><strong>SAM</strong><small>DESIGN STUDIO</small></span></div>
     <h1>設計<br class="mobile-title-break">服務價目</h1>
-    <p>電商視覺、社群圖與平面設計的透明報價。適合單次委託，也適合需要穩定產出的月方案合作。</p>
+    <p>從品牌視覺、社群圖文到平面印刷，提供清楚且彈性的設計服務。單次委託與長期月方案皆可即時試算。</p>
+    <div class="hero-actions">
+      <a href="/samdesign-pricing/calculator/" class="btn btn-primary">立即試算 <span aria-hidden="true">→</span></a>
+      <a href="/samdesign-pricing/作品案例.html" class="btn btn-outline">查看作品案例</a>
+    </div>
     <nav class="hero-secondary-links" aria-label="快速瀏覽">
       <a href="#pricing" class="btn btn-outline"><span class="btn-label">查看服務</span><span class="btn-arrow" aria-hidden="true">→</span></a>
       <a href="#monthly" class="btn btn-outline"><span class="btn-label">月方案</span><span class="btn-arrow" aria-hidden="true">→</span></a>
-      <a href="/samdesign-pricing/作品案例.html" class="btn btn-outline"><span class="btn-label">作品案例</span><span class="btn-arrow" aria-hidden="true">→</span></a>
       <a href="#faq" class="btn btn-outline"><span class="btn-label">常見問題</span><span class="btn-arrow" aria-hidden="true">→</span></a>
       <a href="#contact" class="btn btn-outline"><span class="btn-label">與我聯絡</span><span class="btn-arrow" aria-hidden="true">→</span></a>
-      <a href="/samdesign-pricing/calculator/" class="btn btn-primary"><span class="btn-label">立即試算</span><span class="btn-arrow" aria-hidden="true">→</span></a>
     </nav>
-    <div class="hero-scroll-cue" aria-hidden="true"><span></span>Scroll</div>
+
   </div>
 </section>
 
 <!-- Portfolio Marquee Section -->
 <section class="portfolio-marquee-section" aria-labelledby="recent-work-title">
   <p class="marquee-label" id="recent-work-title">近期作品<span class="marquee-note">部分作品為設計展示，非實際販售商品</span></p>
+  <div class="marquee-controls" aria-label="近期作品控制">
+    <button type="button" id="marqueePrev" aria-label="上一張作品">←</button>
+    <button type="button" id="marqueePause" aria-pressed="false">暫停播放</button>
+    <button type="button" id="marqueeNext" aria-label="下一張作品">→</button>
+    <a href="/samdesign-pricing/作品案例.html">查看作品案例</a>
+  </div>
   <div class="marquee-wrapper" aria-label="近期作品輪播，可左右拖曳">
     <div class="marquee-track">
-      <div class="marquee-item"><img src="assets/embedded/13f882c5c0d75d83.webp" alt="作品展示"></div>
-      <div class="marquee-item"><img src="assets/embedded/d4c45797b3692871.webp" alt="作品展示"></div>
-      <div class="marquee-item"><img src="assets/embedded/4107207a009ceef2.webp" alt="作品展示"></div>
-      <div class="marquee-item"><img src="assets/embedded/0bf23e2f68c2542d.webp" alt="作品展示"></div>
-      <div class="marquee-item"><img src="assets/embedded/ce6b8f1932d780cc.webp" alt="作品展示"></div>
-      <div class="marquee-item"><img src="assets/embedded/a00833e3d1c7e860.webp" alt="作品展示"></div>
-      <div class="marquee-item"><img src="assets/embedded/1de1eeab6411d087.webp" alt="作品展示"></div>
-      <div class="marquee-item"><img src="assets/embedded/e97f2f1d129e99d4.webp" alt="作品展示"></div>
-      <div class="marquee-item"><img src="assets/embedded/aea0ac038addfd90.webp" alt="作品展示"></div>
-      <div class="marquee-item"><img src="assets/embedded/8030fa6de15f5cd5.webp" alt="作品展示"></div>
-      <div class="marquee-item"><img src="assets/embedded/c9c11629fa37702a.webp" alt="作品展示"></div>
+      <div class="marquee-item"><img src="assets/embedded/13f882c5c0d75d83.webp" alt="作品展示" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/d4c45797b3692871.webp" alt="作品展示" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/4107207a009ceef2.webp" alt="作品展示" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/0bf23e2f68c2542d.webp" alt="作品展示" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/ce6b8f1932d780cc.webp" alt="作品展示" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/a00833e3d1c7e860.webp" alt="作品展示" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/1de1eeab6411d087.webp" alt="作品展示" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/e97f2f1d129e99d4.webp" alt="作品展示" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/aea0ac038addfd90.webp" alt="作品展示" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/8030fa6de15f5cd5.webp" alt="作品展示" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/c9c11629fa37702a.webp" alt="作品展示" decoding="async"></div>
 
-      <div class="marquee-item"><img src="assets/embedded/13f882c5c0d75d83.webp" alt="" aria-hidden="true"></div>
-      <div class="marquee-item"><img src="assets/embedded/d4c45797b3692871.webp" alt="" aria-hidden="true"></div>
-      <div class="marquee-item"><img src="assets/embedded/4107207a009ceef2.webp" alt="" aria-hidden="true"></div>
-      <div class="marquee-item"><img src="assets/embedded/0bf23e2f68c2542d.webp" alt="" aria-hidden="true"></div>
-      <div class="marquee-item"><img src="assets/embedded/ce6b8f1932d780cc.webp" alt="" aria-hidden="true"></div>
-      <div class="marquee-item"><img src="assets/embedded/a00833e3d1c7e860.webp" alt="" aria-hidden="true"></div>
-      <div class="marquee-item"><img src="assets/embedded/1de1eeab6411d087.webp" alt="" aria-hidden="true"></div>
-      <div class="marquee-item"><img src="assets/embedded/e97f2f1d129e99d4.webp" alt="" aria-hidden="true"></div>
-      <div class="marquee-item"><img src="assets/embedded/aea0ac038addfd90.webp" alt="" aria-hidden="true"></div>
-      <div class="marquee-item"><img src="assets/embedded/8030fa6de15f5cd5.webp" alt="" aria-hidden="true"></div>
-      <div class="marquee-item"><img src="assets/embedded/c9c11629fa37702a.webp" alt="" aria-hidden="true"></div>
+      <div class="marquee-item"><img src="assets/embedded/13f882c5c0d75d83.webp" alt="" aria-hidden="true" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/d4c45797b3692871.webp" alt="" aria-hidden="true" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/4107207a009ceef2.webp" alt="" aria-hidden="true" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/0bf23e2f68c2542d.webp" alt="" aria-hidden="true" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/ce6b8f1932d780cc.webp" alt="" aria-hidden="true" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/a00833e3d1c7e860.webp" alt="" aria-hidden="true" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/1de1eeab6411d087.webp" alt="" aria-hidden="true" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/e97f2f1d129e99d4.webp" alt="" aria-hidden="true" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/aea0ac038addfd90.webp" alt="" aria-hidden="true" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/8030fa6de15f5cd5.webp" alt="" aria-hidden="true" decoding="async"></div>
+      <div class="marquee-item"><img src="assets/embedded/c9c11629fa37702a.webp" alt="" aria-hidden="true" decoding="async"></div>
     </div>
   </div>
 </section>
@@ -1211,7 +1273,8 @@ a { color: inherit; text-decoration: none; }
   <div class="container">
     <div class="section-header reveal">
       <h2>服務項目</h2>
-      <p>依據需求選擇合適的設計服務，初估價格區間公開。實際報價取決於您需要的風格、素材狀況與設計複雜度。</p>
+      <p>依據需求選擇合適的設計服務，初估價格區間公開。實際報價取決於風格、素材狀況與設計複雜度。以下均為新台幣（NT$），工作天數為預估，不含印刷及運送。</p>
+      <details class="range-guide"><summary>為什麼報價會有價格區間？</summary><dl><div><dt>基礎設計</dt><dd>完整素材與定稿文字，以資訊編排為主。</dd></div><div><dt>進階設計</dt><dd>建立主視覺、發展配色及整體風格。</dd></div><div><dt>客製設計</dt><dd>特殊標準字、多素材合成或精細視覺處理；額外費用事前確認。</dd></div></dl></details>
     </div>
 
     <!-- Tabs -->
@@ -1227,7 +1290,7 @@ a { color: inherit; text-decoration: none; }
       <!-- 電商設計 -->
       <div class="pricing-card reveal-stagger" data-category="ecommerce">
         <div class="pricing-card-header">
-          <h3>網頁 Banner</h3>
+          <h3>網站橫幅／活動主視覺</h3>
           <p class="subtitle">網站首頁、活動檔期與品牌主視覺</p>
           <div class="price price-range"><span class="price-amount"><span class="price-currency">$</span>800～2,500</span><span class="price-unit"> / 版</span></div>
         </div>
@@ -1236,13 +1299,14 @@ a { color: inherit; text-decoration: none; }
           <li><strong class="feature-label">素材｜</strong>需提供定稿文案或圖片</li>
           <li><strong class="feature-label">加購｜</strong>主視覺延伸 $500～1,200 / 張（含版面配置調整）</li>
           <li><strong class="feature-label">交付｜</strong>PNG／JPG</li>
+          <li><strong class="feature-label">交期｜</strong>約 2～5 個工作天</li>
         </ul>
         <a class="service-card-cta" href="/samdesign-pricing/calculator/?service=banner">前往試算 <span>→</span></a>
       </div>
 
       <div class="pricing-card reveal-stagger" data-category="ecommerce">
         <div class="pricing-card-header">
-          <h3>社群圖</h3>
+          <h3>IG／FB 社群圖文</h3>
           <p class="subtitle">FB／IG 貼文、活動與品牌宣傳視覺</p>
           <div class="price price-range"><span class="price-amount"><span class="price-currency">$</span>500～1,000</span><span class="price-unit"> / 張</span></div>
         </div>
@@ -1252,14 +1316,15 @@ a { color: inherit; text-decoration: none; }
           <li><strong class="feature-label">延伸｜</strong>同篇第 2 張起，每張 +$250～$500</li>
           <li><strong class="feature-label">限制｜</strong>每篇貼文最多 10 張圖</li>
           <li><strong class="feature-label">交付｜</strong>PNG／JPG</li>
+          <li><strong class="feature-label">交期｜</strong>約 2～5 個工作天</li>
         </ul>
-        <div class="note">單次委託累計 10 張以上享 9.5 折優惠，可包含多篇貼文</div>
+        <div class="note">單次委託社群圖文累計滿 10 張享 9.5 折，僅適用社群圖文設計費</div>
         <a class="service-card-cta" href="/samdesign-pricing/calculator/?service=social">前往試算 <span>→</span></a>
       </div>
 
       <div class="pricing-card reveal-stagger" data-category="ecommerce">
         <div class="pricing-card-header">
-          <h3>影片／Reel 封面</h3>
+          <h3>影片封面／YouTube 縮圖</h3>
           <p class="subtitle">YouTube、IG Reel 與 Podcast 封面</p>
           <div class="price price-range"><span class="price-amount"><span class="price-currency">$</span>400～800</span><span class="price-unit"> / 張</span></div>
         </div>
@@ -1267,13 +1332,14 @@ a { color: inherit; text-decoration: none; }
           <li><strong class="feature-label">尺寸｜</strong>符合平台需求或客製</li>
           <li><strong class="feature-label">素材｜</strong>需提供標題或主視覺素材</li>
           <li><strong class="feature-label">交付｜</strong>PNG／JPG</li>
+          <li><strong class="feature-label">交期｜</strong>約 2～5 個工作天</li>
         </ul>
         <a class="service-card-cta" href="/samdesign-pricing/calculator/?service=reel">前往試算 <span>→</span></a>
       </div>
 
       <div class="pricing-card reveal-stagger" data-category="ecommerce">
         <div class="pricing-card-header">
-          <h3>產品圖框</h3>
+          <h3>商品主圖套版</h3>
           <p class="subtitle">電商商品圖框與促銷資訊套版</p>
           <div class="price price-range"><span class="price-amount"><span class="price-currency">$</span>450～750</span><span class="price-unit"> / 版</span></div>
         </div>
@@ -1282,6 +1348,7 @@ a { color: inherit; text-decoration: none; }
           <li><strong class="feature-label">包含｜</strong>每版含 1 項產品</li>
           <li><strong class="feature-label">追加｜</strong>每增加 1 項產品 +$70</li>
           <li><strong class="feature-label">交付｜</strong>PNG／JPG</li>
+          <li><strong class="feature-label">交期｜</strong>約 2～5 個工作天</li>
         </ul>
         <a class="service-card-cta" href="/samdesign-pricing/calculator/?service=product-frame">前往試算 <span>→</span></a>
       </div>
@@ -1289,7 +1356,7 @@ a { color: inherit; text-decoration: none; }
       <!-- 平面設計 -->
       <div class="pricing-card reveal-stagger" data-category="print">
         <div class="pricing-card-header">
-          <h3>大型海報</h3>
+          <h3>活動／促銷海報</h3>
           <p class="subtitle">A3 以上活動、展覽與促銷海報</p>
           <div class="price price-range"><span class="price-amount"><span class="price-currency">$</span>1,800～4,500</span><span class="price-unit"> / 款</span></div>
         </div>
@@ -1297,6 +1364,7 @@ a { color: inherit; text-decoration: none; }
           <li><strong class="feature-label">尺寸｜</strong>A3 以上</li>
           <li><strong class="feature-label">素材｜</strong>需提供定稿文案或圖片</li>
           <li><strong class="feature-label">交付｜</strong>PDF 印刷檔</li>
+          <li><strong class="feature-label">交期｜</strong>約 5～10 個工作天</li>
         </ul>
         <div class="note">如需印刷，費用另計</div>
         <a class="service-card-cta" href="/samdesign-pricing/calculator/?service=poster">前往試算 <span>→</span></a>
@@ -1304,7 +1372,7 @@ a { color: inherit; text-decoration: none; }
 
       <div class="pricing-card reveal-stagger" data-category="print">
         <div class="pricing-card-header">
-          <h3>傳單／DM</h3>
+          <h3>傳單／宣傳單</h3>
           <p class="subtitle">派發文宣、活動宣傳與產品介紹</p>
           <div class="price price-range" style="flex-direction: column; align-items: flex-start; gap: 0.35rem;">
             <span><span class="price-amount"><span class="price-currency">$</span>1,200～3,500</span><span class="price-unit"> / 首版（第 1 頁）</span></span>
@@ -1316,6 +1384,7 @@ a { color: inherit; text-decoration: none; }
           <li><strong class="feature-label">結構｜</strong>單／雙面、摺頁或多頁</li>
           <li><strong class="feature-label">素材｜</strong>需提供定稿文字與圖片</li>
           <li><strong class="feature-label">交付｜</strong>PDF 印刷檔</li>
+          <li><strong class="feature-label">交期｜</strong>約 5～7 個工作天</li>
         </ul>
         <div class="note">如需印刷，費用另計</div>
         <a class="service-card-cta" href="/samdesign-pricing/calculator/?service=dm">前往試算 <span>→</span></a>
@@ -1323,7 +1392,7 @@ a { color: inherit; text-decoration: none; }
 
       <div class="pricing-card reveal-stagger" data-category="print">
         <div class="pricing-card-header">
-          <h3>菜單</h3>
+          <h3>菜單設計</h3>
           <p class="subtitle">餐飲品項、價格與分類資訊編排</p>
           <div class="price price-range" style="flex-direction: column; align-items: flex-start; gap: 0.35rem;">
             <span><span class="price-amount"><span class="price-currency">$</span>1,200～3,500</span><span class="price-unit"> / 首版（第 1 頁）</span></span>
@@ -1335,6 +1404,7 @@ a { color: inherit; text-decoration: none; }
           <li><strong class="feature-label">結構｜</strong>單／雙面、摺頁或多頁</li>
           <li><strong class="feature-label">素材｜</strong>品項、價格與圖片需確認定稿</li>
           <li><strong class="feature-label">交付｜</strong>PDF 印刷檔</li>
+          <li><strong class="feature-label">交期｜</strong>約 5～7 個工作天</li>
         </ul>
         <div class="note">如需印刷，費用另計</div>
         <a class="service-card-cta" href="/samdesign-pricing/calculator/?service=menu">前往試算 <span>→</span></a>
@@ -1355,6 +1425,7 @@ a { color: inherit; text-decoration: none; }
           <li><strong class="feature-label">素材｜</strong>姓名與聯絡資訊需確認定稿</li>
           <li><strong class="feature-label">延伸｜</strong>同版型更換姓名／職稱，每人 +$300</li>
           <li><strong class="feature-label">交付｜</strong>PDF 印刷檔</li>
+          <li><strong class="feature-label">交期｜</strong>約 3～5 個工作天</li>
         </ul>
         <div class="note">如需印刷，費用另計</div>
         <a class="service-card-cta" href="/samdesign-pricing/calculator/?service=card">前往試算 <span>→</span></a>
@@ -1363,7 +1434,7 @@ a { color: inherit; text-decoration: none; }
       <!-- 其他 -->
       <div class="pricing-card reveal-stagger" data-category="other">
         <div class="pricing-card-header">
-          <h3>Resize 尺寸延伸</h3>
+          <h3>Resize</h3>
           <p class="subtitle">依現有設計延伸不同使用尺寸</p>
           <div class="price price-range"><span class="price-amount"><span class="price-currency">$</span>250～500</span><span class="price-unit"> / 張</span></div>
         </div>
@@ -1371,13 +1442,14 @@ a { color: inherit; text-decoration: none; }
           <li><strong class="feature-label">素材｜</strong>需提供可編輯原始檔</li>
           <li><strong class="feature-label">範圍｜</strong>僅調整尺寸，不含重新配置版面</li>
           <li><strong class="feature-label">交付｜</strong>PNG／JPG</li>
+          <li><strong class="feature-label">交期｜</strong>約 3～5 個工作天</li>
         </ul>
         <a class="service-card-cta" href="/samdesign-pricing/calculator/?service=resize">前往試算 <span>→</span></a>
       </div>
 
       <div class="pricing-card reveal-stagger" data-category="other">
         <div class="pricing-card-header">
-          <h3>照片後製</h3>
+          <h3>修圖／去背</h3>
           <p class="subtitle">調色、去背、修整與簡易合成</p>
           <div class="price price-range"><span class="price-amount"><span class="price-currency">$</span>150～750</span><span class="price-unit"> / 張</span></div>
         </div>
@@ -1385,13 +1457,14 @@ a { color: inherit; text-decoration: none; }
           <li><strong class="feature-label">包含｜</strong>基礎調色、去背與細節修整</li>
           <li><strong class="feature-label">估價｜</strong>依照片狀況與合成難度</li>
           <li><strong class="feature-label">交付｜</strong>PNG／JPG</li>
+          <li><strong class="feature-label">交期｜</strong>約 3～5 個工作天</li>
         </ul>
         <a class="service-card-cta" href="/samdesign-pricing/calculator/?service=photo">前往試算 <span>→</span></a>
       </div>
 
       <div class="pricing-card reveal-stagger" data-category="other">
         <div class="pricing-card-header">
-          <h3>模板設計</h3>
+          <h3>簡報／版型模板</h3>
           <p class="subtitle">業務簡報、講座教材與會議版型</p>
           <div class="price price-range"><span class="price-amount"><span class="price-currency">$</span>1,000～3,000</span><span class="price-unit"> / 版</span></div>
         </div>
@@ -1399,6 +1472,7 @@ a { color: inherit; text-decoration: none; }
           <li><strong class="feature-label">範圍｜</strong>版面設計與視覺風格統一</li>
           <li><strong class="feature-label">素材｜</strong>文字與圖片需完成整理</li>
           <li><strong class="feature-label">不含｜</strong>動畫、文案撰寫與資料整理</li>
+          <li><strong class="feature-label">交期｜</strong>約 5～7 個工作天</li>
         </ul>
         <a class="service-card-cta" href="/samdesign-pricing/calculator/?service=slides">前往試算 <span>→</span></a>
       </div>
@@ -1408,32 +1482,34 @@ a { color: inherit; text-decoration: none; }
     <div class="category-note reveal" data-category="ecommerce print other" style="padding: var(--space-lg); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); margin-top: var(--space-xl); box-shadow: var(--shadow-sm);">
       <h3 style="font-size: 1.125rem; font-weight: 600; color: var(--color-text); margin-bottom: var(--space-md);">注意事項</h3>
       <ul style="list-style: none; padding-left: 0;">
-        <li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
+<li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
           <span style="position: absolute; left: 0; width: 4px; height: 4px; background: var(--color-text-light); border-radius: 50%; top: 1rem;"></span>
           以上報價僅為初估，實際收費以了解需求後之正式報價單為準
         </li>
-        <li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
+<li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
           <span style="position: absolute; left: 0; width: 4px; height: 4px; background: var(--color-text-light); border-radius: 50%; top: 1rem;"></span>
           單次設計每案包含 3 次細節修改，可調整文字、色彩與版面；若需更換整體設計方向，將重新評估費用。第 4 次起，每次修改費用為 $300 起。
         </li>
-        <li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
+</ul>
+<details class="terms-details"><summary>查看素材、原始檔與印刷規則</summary><ul style="list-style: none; padding-left: 0;">
+<li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
           <span style="position: absolute; left: 0; width: 4px; height: 4px; background: var(--color-text-light); border-radius: 50%; top: 1rem;"></span>
           需請您提供文字檔、圖片（商品照、情境圖等）及其他必要品牌素材；如需協助整理文案、處理圖片或準備素材，相關費用將於正式報價前確認。
         </li>
-        <li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
+<li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
           <span style="position: absolute; left: 0; width: 4px; height: 4px; background: var(--color-text-light); border-radius: 50%; top: 1rem;"></span>
-          一般交付不含可編輯原始檔；單次服務如需加購，依基本設計費的 50% 計費；月方案另行確認。產品圖框的原始檔價格僅含第一版（不含追加產品）。
+          一般交付不含可編輯原始檔；單次服務如需加購，依基本設計費的 50% 計費；月方案另行確認。商品主圖套版的原始檔價格僅含第一版（不含追加產品）。
         </li>
-        <li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
+<li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
           <span style="position: absolute; left: 0; width: 4px; height: 4px; background: var(--color-text-light); border-radius: 50%; top: 1rem;"></span>
           如需代辦印刷，代辦服務費為該項設計費 15%；可為您建議合適的印刷材質、確認檔案、安排送印及配送到府（如有需求）
         </li>
-        <li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
+<li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
           <span style="position: absolute; left: 0; width: 4px; height: 4px; background: var(--color-text-light); border-radius: 50%; top: 1rem;"></span>
           印刷品及運送產生的費用採實報實銷，需請您另外支付
         </li>
-      </ul>
-    </div>
+</ul></details>
+</div>
   </div>
 </section>
 
@@ -1450,7 +1526,7 @@ a { color: inherit; text-decoration: none; }
       <div class="pricing-card reveal-stagger" data-category="ecommerce print">
         <div class="pricing-card-header">
           <h3>小資方案</h3>
-          <p class="subtitle">預算有限，需穩定日常更新</p>
+          <p class="subtitle">適合小型品牌及個人經營者</p>
           <div class="price price-range"><span class="price-amount">9.2～9.5 折</span><span class="price-unit"> / 單次設計費合計</span></div>
         </div>
         <ul class="features">
@@ -1458,13 +1534,14 @@ a { color: inherit; text-decoration: none; }
           <li><strong class="feature-label">修改｜</strong>每組含 3 次細節修改</li>
           <li><strong class="feature-label">交付｜</strong>JPG／PNG／PDF</li>
         </ul>
-        <a class="service-card-cta" href="/samdesign-pricing/calculator/?mode=monthly">前往試算 <span>→</span></a>
+        <p class="plan-example"><strong>組合範例｜</strong>3 篇社群圖文＋1 組活動視覺</p>
+        <a class="service-card-cta" href="/samdesign-pricing/calculator/?mode=monthly&amp;plan=starter">前往試算 <span>→</span></a>
       </div>
 
       <div class="pricing-card reveal-stagger" data-category="ecommerce print">
         <div class="pricing-card-header">
           <h3>輕量方案</h3>
-          <p class="subtitle">已有節奏，但不想為設計耗時</p>
+          <p class="subtitle">適合已有固定發文節奏的品牌</p>
           <div class="price price-range"><span class="price-amount">9 折</span><span class="price-unit"> / 單次設計費合計</span></div>
         </div>
         <ul class="features">
@@ -1472,13 +1549,14 @@ a { color: inherit; text-decoration: none; }
           <li><strong class="feature-label">修改｜</strong>每組含 3 次細節修改</li>
           <li><strong class="feature-label">交付｜</strong>JPG／PNG／PDF</li>
         </ul>
-        <a class="service-card-cta" href="/samdesign-pricing/calculator/?mode=monthly">前往試算 <span>→</span></a>
+        <p class="plan-example"><strong>組合範例｜</strong>6 篇社群圖文＋1 組網站橫幅</p>
+        <a class="service-card-cta" href="/samdesign-pricing/calculator/?mode=monthly&amp;plan=light">前往試算 <span>→</span></a>
       </div>
 
       <div class="pricing-card reveal-stagger" data-category="ecommerce print">
         <div class="pricing-card-header">
           <h3>標準方案</h3>
-          <p class="subtitle">長期經營、需要穩定配合</p>
+          <p class="subtitle">適合常有活動與電商宣傳需求的品牌</p>
           <div class="price price-range"><span class="price-amount">8.8 折</span><span class="price-unit"> / 單次設計費合計</span></div>
         </div>
         <ul class="features">
@@ -1486,7 +1564,8 @@ a { color: inherit; text-decoration: none; }
           <li><strong class="feature-label">修改｜</strong>每組含 3 次細節修改</li>
           <li><strong class="feature-label">交付｜</strong>JPG／PNG／PDF</li>
         </ul>
-        <a class="service-card-cta" href="/samdesign-pricing/calculator/?mode=monthly">前往試算 <span>→</span></a>
+        <p class="plan-example"><strong>組合範例｜</strong>6 篇社群圖文＋2 組網站橫幅＋2 組平面設計</p>
+        <a class="service-card-cta" href="/samdesign-pricing/calculator/?mode=monthly&amp;plan=standard">前往試算 <span>→</span></a>
       </div>
 
     </div>
@@ -1494,40 +1573,42 @@ a { color: inherit; text-decoration: none; }
     <div class="monthly-cooperation-note reveal" style="padding: var(--space-lg); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); margin-top: var(--space-xl); box-shadow: var(--shadow-sm);">
       <h3 style="font-size: 1.125rem; font-weight: 600; color: var(--color-text); margin-bottom: var(--space-md);">合作說明</h3>
       <ul style="list-style: none; padding-left: 0;">
-        <li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
+<li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
           <span style="position: absolute; left: 0; width: 4px; height: 4px; background: var(--color-text-light); border-radius: 50%; top: 1rem;"></span>
           月方案提供電商與平面設計服務，每月可選 3～10 組，依總組數享有 9.5 折至 8.8 折優惠。
         </li>
-        <li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
+<li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
           <span style="position: absolute; left: 0; width: 4px; height: 4px; background: var(--color-text-light); border-radius: 50%; top: 1rem;"></span>
           每 1 份設計計為 1 組；IG／FB 社群圖文以每篇計 1 組。平面設計每月最多 2 組，未使用的組數不會累積到下個月。
         </li>
-        <li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
+</ul>
+<details class="terms-details"><summary>查看折扣、修改、付款與加購規則</summary><ul style="list-style: none; padding-left: 0;">
+<li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
           <span style="position: absolute; left: 0; width: 4px; height: 4px; background: var(--color-text-light); border-radius: 50%; top: 1rem;"></span>
           網站主視覺延伸及傳單／菜單追加頁不增加組數。費用會先與其他單次設計費加總，再套用月方案折扣。
         </li>
-        <li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
+<li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
           <span style="position: absolute; left: 0; width: 4px; height: 4px; background: var(--color-text-light); border-radius: 50%; top: 1rem;"></span>
-          商品圖框追加產品按單次價格計算，不適用月方案折扣。IG／FB 社群圖文總圖滿 10 張的 5% 優惠也僅適用單次服務。
+          商品主圖套版追加產品按單次價格計算，不適用月方案折扣。IG／FB 社群圖文總圖滿 10 張的 5% 優惠也僅適用單次服務。
         </li>
-        <li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
+<li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
           <span style="position: absolute; left: 0; width: 4px; height: 4px; background: var(--color-text-light); border-radius: 50%; top: 1rem;"></span>
           每組包含 3 次細節修改，可調整文字、顏色與版面。若要更換整體設計方向，需重新估價；第 4 次起，每次修改費用為 $300 起。
         </li>
-        <li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
+<li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
           <span style="position: absolute; left: 0; width: 4px; height: 4px; background: var(--color-text-light); border-radius: 50%; top: 1rem;"></span>
           網站金額為初步估價，正式價格會依設計內容、複雜度與素材狀況確認。試算時可先選擇交付節奏，實際日期會在合作時安排。
         </li>
-        <li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
+<li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
           <span style="position: absolute; left: 0; width: 4px; height: 4px; background: var(--color-text-light); border-radius: 50%; top: 1rem;"></span>
           確認合作後支付 20% 訂金，80% 尾款於交付前付清。如需取消或調整，請最晚在製作前 2 日告知；已開始製作的部分不予退款，尚未開始的部分可依進度評估退款，訂金不退。
         </li>
-        <li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
+<li style="padding: 0.5rem 0; padding-left: 1.25rem; position: relative; color: var(--color-text); font-size: 0.92rem; font-weight: 500;">
           <span style="position: absolute; left: 0; width: 4px; height: 4px; background: var(--color-text-light); border-radius: 50%; top: 1rem;"></span>
           月方案原始檔可依服務與數量加購，代辦印刷費用也會另行確認，兩者目前都不計入網站初估。第三方圖庫、字體、攝影、插畫與商用授權費也不包含；如有需要，會先確認內容與費用。
         </li>
-      </ul>
-    </div>
+</ul></details>
+</div>
   </div>
 </section>
 
@@ -1541,47 +1622,47 @@ a { color: inherit; text-decoration: none; }
     <div class="process-steps">
       <div class="step reveal-stagger">
         <div class="step-number" role="img" aria-label="需求諮詢">
-          <img src="assets/process-icons/consultation.png" alt="">
+          <img src="assets/process-icons/consultation.png" alt="" loading="lazy" decoding="async">
         </div>
         <div class="step-content">
           <h3>需求諮詢</h3>
-              <p>與您討論設計需求、預算、交期，確認專案範圍與目標。會仔細聆聽您的想法，了解品牌調性與視覺偏好；若有參考圖，也歡迎一併提供，為後續設計打下良好基礎。</p>
+              <p>確認設計需求、預算、交期與品牌調性，歡迎提供參考圖及既有素材。</p>
         </div>
       </div>
       <div class="step reveal-stagger">
         <div class="step-number" role="img" aria-label="報價確認">
-          <img src="assets/process-icons/quotation.png" alt="">
+          <img src="assets/process-icons/quotation.png" alt="" loading="lazy" decoding="async">
         </div>
         <div class="step-content">
           <h3>報價確認</h3>
-              <p>提供正式報價單，確認設計項目與交付內容。所有細節都會清楚列出，確保雙方對專案範圍與費用有一致的理解。</p>
+              <p>提供正式報價單，確認設計範圍、交付內容與費用，支付訂金後開始合作。</p>
         </div>
       </div>
       <div class="step reveal-stagger">
         <div class="step-number" role="img" aria-label="設計製作">
-          <img src="assets/process-icons/design.png" alt="">
+          <img src="assets/process-icons/design.png" alt="" loading="lazy" decoding="async">
         </div>
         <div class="step-content">
           <h3>設計製作</h3>
-              <p>進入設計流程後，會依約定排程提供初稿。單次服務依項目約 2～10 個工作天，以試算頁顯示的時間為準；月方案則依選擇的交付節奏安排。實際時間仍會受到當時排程、素材完整度與設計複雜度影響。</p>
+              <p>依約定排程製作初稿。單次約 2～10 個工作天，月方案依交付節奏安排；實際日期於合作時確認。</p>
         </div>
       </div>
       <div class="step reveal-stagger">
         <div class="step-number" role="img" aria-label="修改與調整">
-          <img src="assets/process-icons/revision.png" alt="">
+          <img src="assets/process-icons/revision.png" alt="" loading="lazy" decoding="async">
         </div>
         <div class="step-content">
           <h3>修改與調整</h3>
-              <p>依據初稿回饋進行細節修改與版面調整，單次服務每案、月方案每組皆包含 3 次細節修改。確認文字、色彩與整體視覺都符合需求後，再進入最終檔案整理。</p>
+              <p>依初稿回饋調整文字、色彩與排版；單次每案、月方案每組含 3 次細節修改。</p>
         </div>
       </div>
       <div class="step reveal-stagger">
         <div class="step-number" role="img" aria-label="交付檔案">
-          <img src="assets/process-icons/delivery.png" alt="">
+          <img src="assets/process-icons/delivery.png" alt="" loading="lazy" decoding="async">
         </div>
         <div class="step-content">
           <h3>交付檔案</h3>
-              <p>完成修改與尾款確認後交付最終檔案，依服務項目提供 PNG / JPG / PDF 等適用格式。</p>
+              <p>確認定稿及尾款後，依服務項目交付 PNG、JPG 或 PDF 等正式檔案。</p>
         </div>
       </div>
     </div>
@@ -1593,7 +1674,7 @@ a { color: inherit; text-decoration: none; }
   <div class="container">
     <div class="section-header reveal">
       <h2>常見問題</h2>
-      <p>關於設計服務的疑問解答</p>
+      <p>合作前常見的費用、交付及素材問題。</p>
     </div>
     <div class="faq-list">
       
@@ -1651,6 +1732,18 @@ a { color: inherit; text-decoration: none; }
         </div>
       </div>
 
+      <div class="faq-item reveal-stagger">
+        <div class="faq-question">AI 輔助素材會另外收費嗎？</div>
+        <div class="faq-answer"><div class="faq-answer-content">若需求涉及 AI 輔助素材製作、合成或精修，會依製作難度及授權需求評估，相關費用於正式報價前確認。</div></div>
+      </div>
+      <div class="faq-item reveal-stagger">
+        <div class="faq-question">初稿後想更換整體設計風格怎麼辦？</div>
+        <div class="faq-answer"><div class="faq-answer-content">更換整體主視覺或設計方向不屬於 3 次細節修改的範圍，會依重製工作量重新評估費用，確認後才進行。</div></div>
+      </div>
+      <div class="faq-item reveal-stagger">
+        <div class="faq-question">可以加購可編輯原始檔嗎？</div>
+        <div class="faq-answer"><div class="faq-answer-content">一般交付不含原始檔；單次服務加購依基本設計費的 50% 計費，商品主圖套版僅含第一版（不含追加產品）。月方案依服務及數量另行確認。</div></div>
+      </div>
     </div>
   </div>
 </section>
@@ -1661,16 +1754,32 @@ a { color: inherit; text-decoration: none; }
     <h2>準備好開始合作了嗎<span class="cta-question-mark">？</span></h2>
     <p>無論是單次設計或長期配合，歡迎討論您的需求</p>
     <div style="margin-top: 2.5rem; display: flex; flex-direction: column; align-items: center; gap: 0.75rem;">
-      <img src="assets/embedded/87272102c4a651a7.webp" alt="LINE QR Code" style="width: 160px; height: 160px; border-radius: 12px; box-shadow: 0 4px 12px rgba(91,74,58,0.15);">
-      <p style="font-size: 0.92rem; color: var(--color-text-light); margin: 0; font-weight: 500;">掃描 QR Code 加 LINE 諮詢<br><span class="contact-or">或是</span></p>
+      <img loading="lazy" decoding="async" width="160" height="160" src="assets/embedded/87272102c4a651a7.webp" alt="LINE QR Code" style="width: 160px; height: 160px; border-radius: 12px; box-shadow: 0 4px 12px rgba(91,74,58,0.15);">
+      <p class="contact-qr-caption" style="font-size: 0.92rem; color: var(--color-text-light); margin: 0; font-weight: 500;">掃描 QR Code 加 LINE 諮詢，或直接點擊下方按鈕。</p>
       <div class="cta-buttons contact-buttons">
-        <a href="/samdesign-pricing/calculator/" class="btn btn-primary">立即試算</a>
+        <a href="/samdesign-pricing/calculator/" class="btn btn-primary">立即試算設計費用</a>
+        <a href="https://line.me/ti/p/th3zPeeCre" class="btn contact-line" target="_blank" rel="noopener noreferrer">透過 LINE 聯絡</a>
       </div>
     </div>
   </div>
 </section>
+<nav class="mobile-contact-bar" aria-label="快速詢價">
+  <a href="/samdesign-pricing/calculator/" class="btn btn-primary">立即試算</a>
+  <a href="https://line.me/ti/p/th3zPeeCre" class="btn btn-outline" target="_blank" rel="noopener noreferrer">LINE 聯絡</a>
+</nav>
 
 <script>
+  // 非識別性事件供日後串接分析平台，不在本頁引入第三方追蹤程式。
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href]');
+    if (!link) return;
+    const url = new URL(link.href, location.href);
+    const isQuote = url.origin === location.origin && /\/calculator\/?$/.test(url.pathname);
+    const isLine = url.hostname === 'line.me';
+    if (!isQuote && !isLine) return;
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({event: isQuote ? 'quote_entry_click' : 'line_contact_click', location: link.closest('.mobile-contact-bar') ? 'mobile_bar' : link.closest('.hero') ? 'hero' : link.closest('#monthly') ? 'monthly' : link.closest('#pricing') ? 'pricing' : 'contact'});
+  });
   // 作品輪播：可用滑鼠或手指拖曳，滑動速度會影響放開後的慣性速度
   const marqueeWrapper = document.querySelector('.marquee-wrapper');
   const marqueeTrack = document.querySelector('.marquee-track');
@@ -1703,6 +1812,7 @@ a { color: inherit; text-decoration: none; }
     let speed = reduceMotion.matches ? 0 : normalSpeed;
     let isDragging = false;
     let isHovering = false;
+    let manuallyPaused = reduceMotion.matches;
     let lastPointerX = 0;
     let lastPointerTime = 0;
     let lastFrameTime = performance.now();
@@ -1746,7 +1856,7 @@ a { color: inherit; text-decoration: none; }
     };
 
     const resumeMarquee = () => {
-      if (isAnimating || !isInViewport || !pageVisible || reduceMotion.matches) return;
+      if (isAnimating || !isInViewport || !pageVisible || reduceMotion.matches || manuallyPaused) return;
       isAnimating = true;
       lastFrameTime = performance.now();
       marqueeWrapper.classList.add('is-running');
@@ -1754,10 +1864,40 @@ a { color: inherit; text-decoration: none; }
     };
 
     const syncMarqueePlayback = () => {
-      if (isInViewport && pageVisible && !reduceMotion.matches) resumeMarquee();
+      if (isInViewport && pageVisible && !reduceMotion.matches && !manuallyPaused) resumeMarquee();
       else pauseMarquee();
     };
 
+    const pauseButton = document.getElementById('marqueePause');
+    const updatePlaybackButton = () => {
+      pauseButton.textContent = manuallyPaused || reduceMotion.matches ? '播放輪播' : '暫停播放';
+      pauseButton.setAttribute('aria-pressed', String(manuallyPaused || reduceMotion.matches));
+      pauseButton.disabled = reduceMotion.matches;
+    };
+    const manualMove = (direction) => {
+      manuallyPaused = true;
+      pauseMarquee();
+      speed = 0;
+      const first = marqueeItems[0];
+      const offsets = marqueeItems.slice(0, uniqueItemCount).map(item => item.offsetLeft - first.offsetLeft);
+      const current = -position;
+      const next = direction > 0
+        ? offsets.find(offset => offset > current + 2)
+        : offsets.slice().reverse().find(offset => offset < current - 2);
+      position = -(next ?? (direction > 0 ? 0 : offsets[offsets.length - 1] || 0));
+      wrapPosition();
+      marqueeTrack.style.transform = `translate3d(${position}px, 0, 0)`;
+      updatePlaybackButton();
+    };
+    document.getElementById('marqueePrev').addEventListener('click', () => manualMove(-1));
+    document.getElementById('marqueeNext').addEventListener('click', () => manualMove(1));
+    pauseButton.addEventListener('click', () => {
+      manuallyPaused = !manuallyPaused;
+      speed = manuallyPaused ? 0 : normalSpeed;
+      syncMarqueePlayback();
+      updatePlaybackButton();
+    });
+    updatePlaybackButton();
     marqueeWrapper.addEventListener('pointerdown', (event) => {
       isDragging = true;
       speed = 0;
@@ -1806,6 +1946,7 @@ a { color: inherit; text-decoration: none; }
     reduceMotion.addEventListener('change', () => {
       speed = reduceMotion.matches ? 0 : normalSpeed;
       syncMarqueePlayback();
+      updatePlaybackButton();
     });
     const marqueeObserver = new IntersectionObserver(([entry]) => {
       isInViewport = entry.isIntersecting;
@@ -1926,6 +2067,14 @@ a { color: inherit; text-decoration: none; }
   pricingTabButtons.forEach(tab => {
     tab.setAttribute('role', 'tab');
     tab.setAttribute('aria-selected', String(tab.classList.contains('active')));
+    tab.addEventListener('keydown', event => {
+      const index = pricingTabButtons.indexOf(tab);
+      const next = event.key === 'ArrowRight' ? (index + 1) % pricingTabButtons.length : event.key === 'ArrowLeft' ? (index + pricingTabButtons.length - 1) % pricingTabButtons.length : -1;
+      if (next < 0) return;
+      event.preventDefault();
+      pricingTabButtons[next].focus();
+      pricingTabButtons[next].click();
+    });
     tab.addEventListener('click', () => {
       pricingTabButtons.forEach(t => {
         t.classList.remove('active');
@@ -2208,3 +2357,4 @@ a { color: inherit; text-decoration: none; }
 
 </body>
 </html>
+

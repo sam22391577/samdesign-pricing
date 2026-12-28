@@ -985,6 +985,9 @@ const serviceDetailConfigs: Record<string, ServiceDetailConfig> = {
       { value: "a3-portrait", label: "A3 直式" },
       { value: "a3-landscape", label: "A3 橫式" },
       { value: "a2", label: "A2 海報" },
+      { value: "a1", label: "A1 海報" },
+      { value: "a0", label: "A0 海報" },
+      { value: "other-size", label: "自訂尺寸（另行確認）", pending: true },
       { value: "custom", label: "不確定，請協助建議", pending: true },
     ],
     contentLabel: "文字內容準備好了嗎？",
@@ -2268,6 +2271,37 @@ function createPdfFromJpegs(pages: Array<{ jpegBytes: Uint8Array; imageWidth: nu
   return new Blob([pdfBytes.buffer], { type: "application/pdf" });
 }
 
+// Optional analytics integration: only anonymous workflow events, no names, contact fields or quote content.
+function trackQuoteEvent(event: string, mode?: ProjectType) {
+  if (typeof window === "undefined") return;
+  const analyticsWindow = window as Window & { dataLayer?: Array<Record<string, unknown>> };
+  (analyticsWindow.dataLayer ??= []).push({ event, ...(mode ? { mode } : {}) });
+}
+
+const QUOTE_DRAFT_KEY = "samdesign-quote-draft-v1";
+const draftSteps = new Set<Step>([
+  "projectType", "category", "quantity", "ecommerceDetails", "printDetails", "serviceDetails",
+  "printPurpose", "printFormat", "printStructure", "printFold", "contentStatus", "imageStatus",
+  "versionCount", "complexity", "materials", "timeline", "printDeadline", "sourceFile",
+  "printProduction", "monthlyServices", "monthlySpecifications", "monthlyCadence", "result",
+]);
+type QuoteDraft = {
+  version: 1;
+  savedAt: number;
+  context: string;
+  step: Step;
+  answers: Answers;
+  messages: Message[];
+  journeyTimeline: HistoryEntry[];
+  journeyPosition: number;
+  journeyFlow?: ProjectType;
+  journeySnapshots: Partial<Record<JourneySection, HistoryEntry>>;
+  expandedServiceCategory: "ecommerce" | "print" | "other" | null;
+  activeMonthlySpecificationServiceId?: string;
+  confirmedSingleServiceIds: string[];
+  preferredPlanId?: string;
+};
+
 export default function Home() {
   const [step, setStep] = useState<Step>("projectType");
   const [answers, setAnswers] = useState<Answers>({ serviceIds: [], quantities: {}, ecommerceDesignDetails: {}, serviceDesignDetails: {}, sourceFileServiceIds: [], printDesignDetails: {}, printSpecifications: {}, monthlySourceFileQuantities: {} });
@@ -2289,6 +2323,13 @@ export default function Home() {
   const [expandedServiceCategory, setExpandedServiceCategory] = useState<"ecommerce" | "print" | "other" | null>(null);
   const [activeMonthlySpecificationServiceId, setActiveMonthlySpecificationServiceId] = useState<string>();
   const [isMobileSummaryExpanded, setIsMobileSummaryExpanded] = useState(false);
+  const [isMobileJourneyExpanded, setIsMobileJourneyExpanded] = useState(false);
+  const [preferredPlanId, setPreferredPlanId] = useState<string>();
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [draftSaved, setDraftSaved] = useState(false);
+  const draftContextRef = useRef("");
+  const workspaceRef = useRef<HTMLDivElement>(null);
   const [inquirySubmitState, setInquirySubmitState] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [inquirySubmitMessage, setInquirySubmitMessage] = useState("");
   const [lineCopyState, setLineCopyState] = useState<"idle" | "copied" | "failed">("idle");
@@ -2329,6 +2370,41 @@ export default function Home() {
     const serviceId = searchParams.get("service");
     const normalizedServiceId = serviceId === "flyer" ? "dm" : serviceId;
     const requestedMode = searchParams.get("mode");
+    const requestedPlan = monthlyPlans.find((item) => item.id === searchParams.get("plan"));
+    const context = [requestedMode ?? "", normalizedServiceId ?? "", requestedPlan?.id ?? ""].join("|");
+    draftContextRef.current = context;
+    setPreferredPlanId(requestedMode === "monthly" ? requestedPlan?.id : undefined);
+    setDraftReady(true);
+    // The draft is scoped to this browser tab. Contact form values are not included.
+    try {
+      const raw = sessionStorage.getItem(QUOTE_DRAFT_KEY);
+      const saved = raw ? JSON.parse(raw) as QuoteDraft : undefined;
+      if (saved && saved.version === 1 && Date.now() - saved.savedAt < 24 * 60 * 60 * 1000
+        && (context === "||" || saved.context === context)
+        && draftSteps.has(saved.step) && saved.step !== "projectType"
+        && Array.isArray(saved.answers?.serviceIds) && saved.answers.serviceIds.every((id) => services.some((service) => service.id === id))
+        && saved.answers.quantities && saved.answers.ecommerceDesignDetails && saved.answers.printDesignDetails
+        && saved.answers.serviceDesignDetails && saved.answers.printSpecifications && saved.answers.monthlySourceFileQuantities
+        && Array.isArray(saved.answers.sourceFileServiceIds)
+        && Array.isArray(saved.messages) && Array.isArray(saved.journeyTimeline)
+        && Number.isInteger(saved.journeyPosition) && saved.journeyPosition >= 0
+        && saved.journeyPosition < saved.journeyTimeline.length
+        && saved.journeySnapshots && Array.isArray(saved.confirmedSingleServiceIds)) {
+        setAnswers(saved.answers);
+        setStep(saved.step);
+        setMessages(saved.messages);
+        setJourneyTimeline(saved.journeyTimeline);
+        setJourneyPosition(saved.journeyPosition);
+        setJourneyFlow(saved.journeyFlow);
+        setJourneySnapshots(saved.journeySnapshots);
+        setExpandedServiceCategory(saved.expandedServiceCategory);
+        setActiveMonthlySpecificationServiceId(saved.activeMonthlySpecificationServiceId);
+        setConfirmedSingleServiceIds(saved.confirmedSingleServiceIds);
+        setPreferredPlanId(saved.preferredPlanId);
+        setDraftRestored(true);
+        return;
+      }
+    } catch { /* unavailable storage must not block quoting */ }
     const emptyAnswers: Answers = {
       serviceIds: [],
       quantities: {},
@@ -2390,6 +2466,7 @@ export default function Home() {
       setExpandedServiceCategory(null);
       setActiveMonthlySpecificationServiceId(undefined);
       setTransitionDirection("forward");
+      trackQuoteEvent("quote_start", "monthly");
       scrollToCurrentQuestion();
       return;
     }
@@ -2459,8 +2536,28 @@ export default function Home() {
     });
     setExpandedServiceCategory(service.category);
     setTransitionDirection("forward");
+    trackQuoteEvent("quote_start", "single");
     scrollToCurrentQuestion();
   }, []);
+
+  useEffect(() => {
+    if (!draftReady) return;
+    try {
+      if (step === "projectType" || inquirySubmitState === "success") {
+        sessionStorage.removeItem(QUOTE_DRAFT_KEY);
+        setDraftSaved(false);
+        return;
+      }
+      const draft: QuoteDraft = {
+        version: 1, savedAt: Date.now(), context: draftContextRef.current,
+        step, answers, messages, journeyTimeline, journeyPosition, journeyFlow, journeySnapshots,
+        expandedServiceCategory, activeMonthlySpecificationServiceId, confirmedSingleServiceIds, preferredPlanId,
+      };
+      sessionStorage.setItem(QUOTE_DRAFT_KEY, JSON.stringify(draft));
+      setDraftSaved(true);
+    } catch { setDraftSaved(false); }
+  }, [draftReady, step, answers, messages, journeyTimeline, journeyPosition, journeyFlow, journeySnapshots,
+    expandedServiceCategory, activeMonthlySpecificationServiceId, confirmedSingleServiceIds, preferredPlanId, inquirySubmitState]);
 
   const selectedServices = services.filter((item) => answers.serviceIds.includes(item.id));
   const activeMonthlySpecificationService = selectedServices.find((item) => item.id === activeMonthlySpecificationServiceId) ?? selectedServices[0];
@@ -2730,16 +2827,16 @@ export default function Home() {
   })();
 
   useEffect(() => {
-    const longFormSteps = new Set<Step>(["ecommerceDetails", "printDetails", "serviceDetails", "printProduction", "monthlyServices", "monthlySpecifications"]);
+    const longFormSteps = new Set<Step>(["category", "ecommerceDetails", "printDetails", "serviceDetails", "printProduction", "monthlyServices", "monthlySpecifications", "result"]);
     const frame = requestAnimationFrame(() => {
       const chatBody = chatBodyRef.current;
       if (!chatBody) return;
-      const target = longFormSteps.has(step) ? currentQuestionRef.current : chatEndRef.current;
+      const target = step === "result" ? chatBody.querySelector<HTMLElement>(".result-card") : longFormSteps.has(step) ? currentQuestionRef.current : chatEndRef.current;
       if (!target) return;
       const chatRect = chatBody.getBoundingClientRect();
       const targetRect = target.getBoundingClientRect();
       const inset = 10;
-      const isVisible = targetRect.top >= chatRect.top + inset && targetRect.bottom <= chatRect.bottom - inset;
+      const isVisible = step === "result" ? false : targetRect.top >= chatRect.top + inset && targetRect.bottom <= chatRect.bottom - inset;
       if (isVisible) return;
       const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const targetTop = longFormSteps.has(step)
@@ -2752,6 +2849,21 @@ export default function Home() {
     });
     return () => cancelAnimationFrame(frame);
   }, [messages, step]);
+
+  useEffect(() => {
+    setIsMobileJourneyExpanded(false);
+    if (step === "projectType" || !window.matchMedia("(max-width: 760px)").matches) return;
+    const frame = requestAnimationFrame(() => {
+      const space = workspaceRef.current;
+      if (!space) return;
+      const rect = space.getBoundingClientRect();
+      // Reveal the conversation and its in-flow summary without scrolling past results.
+      if (rect.top > 20 || rect.top < -80) {
+        window.scrollTo({ top: Math.max(0, window.scrollY + rect.top - 8), behavior: "auto" });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [step]);
 
   useEffect(() => {
     const list = journeyNavListRef.current;
@@ -2798,7 +2910,11 @@ export default function Home() {
     ];
     const destinationSnapshot: HistoryEntry = { step: next, answers: nextAnswers, messages: nextMessages };
     const applyMove = () => {
-      if (step === "projectType" && selectedProjectType) setJourneyFlow(selectedProjectType);
+      if (step === "projectType" && selectedProjectType) {
+        setJourneyFlow(selectedProjectType);
+        trackQuoteEvent("quote_start", selectedProjectType);
+      }
+      if (next === "result" && step !== "result") trackQuoteEvent("quote_complete", selectedProjectType);
       setJourneyTimeline((current) => {
         const updated = current.length > 0
           ? current.slice(0, journeyPosition + 1)
@@ -3191,6 +3307,16 @@ export default function Home() {
     runStepTransition("back", () => {
       setStep("projectType");
       setIsMobileSummaryExpanded(false);
+      setPreferredPlanId(undefined);
+      setDraftRestored(false);
+      setDraftSaved(false);
+      draftContextRef.current = "||";
+      try {
+        sessionStorage.removeItem(QUOTE_DRAFT_KEY);
+        const url = new URL(window.location.href);
+        ["mode", "service", "plan"].forEach((key) => url.searchParams.delete(key));
+        window.history.replaceState(window.history.state, "", url);
+      } catch { /* quoting continues if browser storage is unavailable */ }
       setAnswers({ serviceIds: [], quantities: {}, ecommerceDesignDetails: {}, serviceDesignDetails: {}, sourceFileServiceIds: [], printDesignDetails: {}, printSpecifications: {}, monthlySourceFileQuantities: {} });
       setMessages([
         {
@@ -4706,6 +4832,7 @@ export default function Home() {
     const form = event.currentTarget;
     const formData = new FormData(form);
     setInquirySubmitState("submitting");
+    trackQuoteEvent("inquiry_submit_start", answers.projectType);
     setInquirySubmitMessage("");
 
     try {
@@ -4744,6 +4871,7 @@ export default function Home() {
       const payload = await response.json() as { inquiry?: { id?: string }; error?: string };
       if (!response.ok) throw new Error(payload.error || "送出失敗，請稍後再試。");
       setInquirySubmitState("success");
+      trackQuoteEvent("inquiry_submit_success", answers.projectType);
       setInquirySubmitMessage(payload.inquiry?.id ? `需求編號 ${payload.inquiry.id}` : "已收到你的需求");
       form.reset();
     } catch (error) {
@@ -4753,6 +4881,7 @@ export default function Home() {
   }
 
   async function copyLineInquirySummary() {
+    trackQuoteEvent("line_contact_click", answers.projectType);
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
       await navigator.clipboard.writeText(lineInquirySummaryLines.join("\n"));
@@ -4763,6 +4892,7 @@ export default function Home() {
   }
 
   async function downloadEstimate() {
+    trackQuoteEvent("quote_download", answers.projectType);
     const now = new Date();
     const issuedAt = new Intl.DateTimeFormat("zh-TW", {
       timeZone: "Asia/Taipei",
@@ -5949,8 +6079,10 @@ export default function Home() {
             : monthlyPreviewPlan
             ? `目前符合${monthlyPreviewPlan.name}・${formatMonthlyDiscount(getMonthlyDiscountRate(Math.round(monthlyAllocatedGroupCount)))}`
             : "請確認每項服務數量";
+          const preferredPlan = monthlyPlans.find((item) => item.id === preferredPlanId);
           return (
             <div className="multi-select-wrap monthly-service-selector">
+              {preferredPlan && <p className="preferred-plan-hint"><strong>{preferredPlan.name}｜每月 {preferredPlan.minGroups}～{preferredPlan.maxGroups} 組</strong><span>你從此方案進入；可自由調整數量，系統依實際組數套用對應折扣。</span></p>}
               <div className={`monthly-allocation-status monthly-selection-status${monthlyRulesComplete ? " is-complete" : ""}`} aria-live="polite">
                 <span>每月 <strong>{formatGroupAmount(monthlyAllocatedGroupCount)}</strong> 組</span>
                 <span>{monthlySelectionStatus}</span>
@@ -6854,7 +6986,7 @@ export default function Home() {
                   <small>通常於 3 個工作日內回覆</small>
                 </summary>
                 <div className="inquiry-capture-body">
-                  <p>送出後會保留本次試算內容，並同步到需求管理後台，後續將會與您聯繫。</p>
+                  <p>送出後會保留本次試算內容與您提供的聯絡資料，僅用於確認設計需求、正式報價與後續合作聯繫。</p>
                   <form className="inquiry-form" onSubmit={submitInquiry}>
                     <label><span>姓名 *</span><input name="clientName" autoComplete="name" required maxLength={80} placeholder="怎麼稱呼你？" /></label>
                     <label><span>品牌／公司（選填）</span><input name="company" autoComplete="organization" maxLength={120} placeholder="可留空" /></label>
@@ -6933,14 +7065,14 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="quote-workspace">
+        <div className="quote-workspace" ref={workspaceRef}>
           <section className="chat-panel" aria-label="設計報價對話">
             <div className="chat-header">
               <div className="consultant">
                 <span className="avatar">S</span>
                 <span>
                   <strong>Sam 設計顧問</strong>
-                  <small><i /> 線上協助中</small>
+                  <small>自助估價系統</small>
                 </span>
               </div>
             </div>
@@ -6951,7 +7083,11 @@ export default function Home() {
                 <span>{progress}%</span>
               </div>
               <div className="progress-track"><span style={{ width: `${progress}%` }} /></div>
-              <nav className="journey-nav" aria-label="快速跳轉試算步驟">
+              <button className="journey-mobile-current" type="button" aria-expanded={isMobileJourneyExpanded} aria-controls="journey-navigation" onClick={() => setIsMobileJourneyExpanded((current) => !current)}>
+                <strong>{step === "projectType" ? "選擇合作方式" : `第 ${Math.max(1, journeySteps.findIndex((item) => item.current) + 1)}／${journeySteps.length} 步・${journeySteps.find((item) => item.current)?.label ?? "需求整理"}`}</strong>
+                <span>{isMobileJourneyExpanded ? "收合 −" : "調整步驟 ＋"}</span>
+              </button>
+              <nav id="journey-navigation" className={`journey-nav${isMobileJourneyExpanded ? " is-mobile-open" : ""}`} aria-label="快速跳轉試算步驟">
                 <span className="journey-nav-label">步驟</span>
                 <div
                   className="journey-nav-list"
@@ -6975,7 +7111,7 @@ export default function Home() {
                       disabled={item.current || !item.available}
                       aria-current={item.current ? "step" : undefined}
                       aria-label={item.current ? `目前步驟：${item.label}` : item.skipped ? `不適用：${item.label}` : !item.available ? `尚未到達：${item.label}` : `前往步驟：${item.label}`}
-                      onClick={() => item.available && jumpToJourneySection(item.section)}
+                      onClick={() => { if (item.available) { setIsMobileJourneyExpanded(false); jumpToJourneySection(item.section); } }}
                     >
                       <span aria-hidden="true">{item.current ? index + 1 : item.skipped ? "—" : !item.available ? index + 1 : "✓"}</span>
                       {item.label}
@@ -7033,6 +7169,7 @@ export default function Home() {
             </div>
 
             <div className="chat-footer">
+              {step !== "result" && draftSaved && <small className="draft-status" role="status">{draftRestored ? "已恢復上次試算" : "已暫存於此分頁"}</small>}
               {step === "result" && <button type="button" onClick={goBack} disabled={history.length === 0}>← 返回上一步</button>}
               <button type="button" onClick={restart}>
                 重新試算
@@ -7180,3 +7317,4 @@ export default function Home() {
     </main>
   );
 }
+
