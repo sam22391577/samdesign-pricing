@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>作品案例 · Design Studio</title>
-  <meta name="description" content="Design Studio 設計作品案例">
+  <title>作品案例 · Sam Design Studio</title>
+  <meta name="description" content="Sam Design Studio 的網頁 Banner、社群圖與個人／企業名片設計。查看系列作品，試算同類設計費用。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/works.css">
   <style>
     :root {
       --color-surface: #faf8f6;
@@ -70,63 +71,110 @@
       font-size: 1.08rem;
       line-height: 1.9;
     }
+    .topbar .container, .case-meta, .collaboration, .brand-example {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .studio-name {
+      font: 600 0.84rem "Cormorant Garamond", serif;
+      letter-spacing: 0.14em;
+    }
     .case-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 270px));
-      gap: 2.75rem 1.5rem;
-      margin-top: 5rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2rem 1.5rem;
+      margin-top: 3rem;
     }
-    .case-card {
-      position: relative;
-      display: flex;
-      aspect-ratio: 1.25 / 1;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 0;
-      padding: 3.9rem 1.2rem 0.85rem;
-      overflow: visible;
-      text-align: center;
+    .case-card, .collaboration {
       background: rgba(250,248,246,0.9);
       border: 1px solid var(--color-border);
       border-radius: var(--radius);
       box-shadow: 0 14px 35px rgba(91,74,58,0.08);
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
-    .case-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--color-border-strong);
-      box-shadow: 0 18px 42px rgba(91,74,58,0.13);
+    .case-card {
+      --inset: clamp(1rem, 2vw, 1.55rem);
+      display: flex;
+      flex-direction: column;
+      padding: 0 0 var(--inset);
+      overflow: hidden;
     }
-    .profile-image {
-      position: absolute;
-      top: -54px;
-      left: 50%;
-      width: 120px;
-      height: 120px;
-      object-fit: cover;
-      border: 5px solid var(--color-surface);
-      border-radius: 50%;
-      box-shadow: 0 8px 22px rgba(91,74,58,0.18);
-      transform: translateX(-50%);
+    .case-preview { display: block; cursor: zoom-in; }
+    .case-preview img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      background: var(--color-surface-alt);
     }
-    .case-label {
-      margin-bottom: 0.22rem;
+    .case-preview .banner { aspect-ratio: 1.84; background: transparent; }
+    .case-meta {
+      margin: var(--inset) var(--inset) 0;
       color: var(--color-text-light);
-      font-size: 0.78rem;
+      font-size: 0.86rem;
       font-weight: 600;
-      letter-spacing: 0.1em;
+      line-height: 1.6;
     }
-    .case-name { font-size: 1.15rem; font-weight: 600; line-height: 1.5; }
-    .case-username { margin-top: 0.15rem; color: var(--color-text-light); font-size: 0.9rem; }
-    .view-text { margin-top: 0.45rem; color: var(--color-accent); font-size: 0.85rem; font-weight: 600; }
-
-    @media (max-width: 560px) {
-      main { padding-top: 2.5rem; }
-      .case-grid {
-        grid-template-columns: minmax(0, 270px);
-        justify-content: center;
+    .case-meta span:last-child { white-space: nowrap; color: var(--color-accent); }
+    .case-card h2, .collaboration h2 {
+      margin: 0.6rem var(--inset, 0px) 0.5rem;
+      font-size: clamp(1.25rem, 2.1vw, 1.6rem);
+      font-weight: 600;
+      line-height: 1.45;
+    }
+    .case-card p, .collaboration p {
+      margin: 0 var(--inset, 0px) 1.25rem;
+      color: var(--color-text-light);
+      font-size: 1rem;
+      line-height: 1.8;
+    }
+    .case-quote {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      padding: 0.6rem 1.05rem;
+      min-height: 44px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1px solid var(--color-border-strong);
+      color: var(--color-text);
+    }
+    .case-card .case-quote { align-self: flex-start; margin: auto var(--inset) 0; }
+    .case-quote:hover { background: var(--color-surface-alt); }
+    .collaboration { margin-top: 2rem; padding: clamp(1.4rem, 4vw, 2.5rem); gap: 2rem; }
+    .collaboration h2 { margin-top: 0; }
+    .collaboration .case-quote { background: var(--color-text); color: var(--color-surface); }
+    .brand-example { justify-content: flex-start; gap: 1rem; flex-shrink: 0; }
+    .brand-example img {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      border: 4px solid var(--color-surface);
+      box-shadow: 0 8px 22px rgba(91,74,58,0.15);
+    }
+    .brand-example small { display: block; color: var(--color-text-light); }
+    .brand-example strong { display: block; margin: 0.25rem 0; font-weight: 600; }
+    .brand-example:hover strong, .case-preview:hover .case-meta span:last-child { text-decoration: underline; text-underline-offset: 4px; }
+    a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+    .case-preview:focus-visible { outline-offset: -3px; }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .case-card { transition: transform 260ms ease, box-shadow 260ms ease; }
+      .case-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 18px 42px rgba(91,74,58,0.13);
       }
+    }
+    @media (max-width: 760px) {
+      .case-grid { grid-template-columns: minmax(0, 1fr); margin-top: 2rem; gap: 1.5rem; }
+      .case-preview .banner { aspect-ratio: auto; }
+      .collaboration { flex-direction: column; align-items: flex-start; margin-top: 1.5rem; gap: 1.5rem; }
+      main { padding: 2.5rem 0 4rem; }
+      .studio-name { font-size: 0.7rem; letter-spacing: 0.06em; }
+      .brand-example img { width: 68px; height: 68px; }
+      .case-meta { font-size: 0.82rem; }
     }
   </style>
 </head>
@@ -134,27 +182,66 @@
   <header class="topbar">
     <div class="container">
       <a class="back-link" href="index.html">← 返回服務價目</a>
+      <span class="studio-name">SAM DESIGN STUDIO</span>
     </div>
   </header>
-
   <main>
     <div class="container">
       <p class="eyebrow">Selected Works</p>
       <h1>作品案例</h1>
-      <p class="intro">點選下方帳號，即可前往 IG 查看實際設計作品與應用案例。</p>
+      <p class="intro">依服務項目瀏覽作品，點選圖片放大預覽，或直接試算同類設計費用。</p>
 
       <div class="case-grid">
-        <a class="case-card" href="https://www.instagram.com/elbowdao_bono/" target="_blank" rel="noopener">
-          <img class="profile-image" src="assets/instagram/elbowdao-bono-profile.jpg" alt="BONO｜肘道 運動按摩頭貼">
-          <div>
-            <p class="case-label">INSTAGRAM</p>
-            <h2 class="case-name">BONO｜肘道 運動按摩</h2>
-            <p class="case-username">@elbowdao_bono</p>
-            <p class="view-text">查看作品 →</p>
-          </div>
-        </a>
+        <article class="case-card">
+          <a class="case-preview" href="assets/embedded/13f882c5c0d75d83.webp" aria-haspopup="dialog">
+            <img class="banner" src="assets/embedded/13f882c5c0d75d83.webp" width="1200" height="628" alt="夏日檸檬飲品上市橫幅">
+            <span class="case-meta"><span>夏日飲品上市 · 概念設計</span><span>放大作品 ↗</span></span>
+          </a>
+          <h2>網頁 Banner</h2>
+          <p>依據品牌風格與活動需求，整合商品特色及行銷資訊，打造適用於網站與電商平台的主視覺。</p>
+          <a class="case-quote" href="calculator/?service=banner" aria-label="試算同類設計，飲品上市橫幅">試算同類設計 <span aria-hidden="true">→</span></a>
+        </article>
+        <article class="case-card">
+          <a class="case-preview" href="assets/portfolio/fashion-sale-simple.webp" aria-haspopup="dialog">
+            <img class="banner" src="assets/portfolio/fashion-sale-simple.webp" width="1672" height="941" alt="服飾年末優惠在桌機版網頁的應用">
+            <span class="case-meta"><span>服飾年末折扣 · 概念設計</span><span>查看 4 張 ↗</span></span>
+          </a>
+          <h2>網頁 Banner</h2>
+          <p>依據品牌風格與活動需求，整合商品特色及行銷資訊，打造適用於網站與電商平台的主視覺。</p>
+          <a class="case-quote" href="calculator/?service=banner" aria-label="試算同類設計，服飾促銷橫幅">試算同類設計 <span aria-hidden="true">→</span></a>
+        </article>
+        <article class="case-card">
+          <a class="case-preview" href="assets/embedded/a00833e3d1c7e860.webp" aria-haspopup="dialog">
+            <img src="assets/embedded/a00833e3d1c7e860.webp" alt="BONO 羽球專題社群圖文" width="1800" height="1800" loading="lazy">
+            <span class="case-meta"><span>BONO｜肘道運動按摩 · 品牌案例</span><span>查看 4 張 ↗</span></span>
+          </a>
+          <h2>社群圖</h2>
+          <p>結合品牌調性與內容主題，透過一致的視覺編排，建立具辨識度的社群形象。</p>
+          <a class="case-quote" href="calculator/?service=social" aria-label="試算同類設計，社群圖文">試算同類設計 <span aria-hidden="true">→</span></a>
+        </article>
+        <article class="case-card">
+          <a class="case-preview" href="assets/embedded/8030fa6de15f5cd5.webp" aria-haspopup="dialog">
+            <img src="assets/embedded/8030fa6de15f5cd5.webp" alt="橙白雙面名片的正反面" width="1254" height="1254" loading="lazy">
+            <span class="case-meta"><span>雙面名片展示 · 平面設計</span><span>查看 2 張 ↗</span></span>
+          </a>
+          <h2>個人／企業名片</h2>
+          <p>依據個人風格或企業品牌識別，透過細緻的版面編排與色彩搭配，呈現兼具質感與辨識度的專業形象。</p>
+          <a class="case-quote" href="calculator/?service=card" aria-label="試算同類設計，個人／企業名片">試算同類設計 <span aria-hidden="true">→</span></a>
+        </article>
       </div>
+      <section class="collaboration">
+        <div>
+          <h2>長期合作</h2>
+          <p>每月固定發布社群貼文或更新活動橫幅，可以依照預計的篇數與張數試算月方案。</p>
+          <a class="case-quote" href="calculator/?mode=monthly">試算月方案 <span aria-hidden="true">→</span></a>
+        </div>
+        <a class="brand-example" href="https://www.instagram.com/elbowdao_bono/" target="_blank" rel="noopener">
+          <img src="assets/instagram/elbowdao-bono-profile.jpg" alt="" width="100" height="100" loading="lazy">
+          <span><small>Instagram · 品牌應用</small><strong>BONO｜肘道 運動按摩 ↗</strong><small>@elbowdao_bono</small></span>
+        </a>
+      </section>
     </div>
   </main>
+  <script src="assets/works.js"></script>
 </body>
 </html>
